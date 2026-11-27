@@ -53,6 +53,8 @@ Every template tells the agent the same limits: never upload or talk to the plat
 | `runsDir` | `".runs"` | Folder of locks and logs, relative to the project. |
 | `keepAwake` | `true` | Keep the machine awake during a run. |
 | `keepEnv` | `["ANTHROPIC_API_KEY"]` | Variables kept in the agent's environment although they end in `_API_KEY` or are a provider key; the agent CLI may sign in with `ANTHROPIC_API_KEY`. |
+| `agentEnv` | `{}` | Variables added to the agent's environment (`{"NAME": "value"}`). |
+| `pinModel` | `false` | With `model` set: keep the whole run on that one model. The launcher sets the claude agent CLI's model variables (`ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_FABLE_MODEL`, `ANTHROPIC_SMALL_FAST_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`) to the model, forces it on every subagent (`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`) and turns the advisor tool off (`CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`), so no alias, background task, subagent or advisor uses another model. Off by default: nothing changes for a project that does not set it. |
 
 ## Turning it off
 

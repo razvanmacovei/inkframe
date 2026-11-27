@@ -23,7 +23,10 @@ Settings of the `ops` module: `agent` (the agent CLI, default claude), `model` (
 default), `effort`, `permissionMode` (default = the CLI's own mode with its prompts; `bypass` = no
 permission prompts at all, a deliberate choice of the owner because fetched third-party text could
 then try to steer the agent; any other value is passed as --permission-mode), `allowedTools`,
-`extraArgs`, `outputFormat`, `runsDir`, `keepAwake`, `keepEnv`.
+`extraArgs`, `outputFormat`, `runsDir`, `keepAwake`, `keepEnv`, `agentEnv`, `pinModel`.
+`agentEnv` ({name: value}) adds variables to the agent's environment. `pinModel` (default false) with a
+`model` set keeps the whole run on that one model: the model aliases, the background model and every
+subagent resolve to it and the advisor tool is off (PIN_VARS; read by the claude agent CLI).
 
 Bypassing permissions is refused for the run kinds that read fetched or untrusted data
 (the setting `untrustedKinds`, default UNTRUSTED_KINDS) and for a run from your own prompt file. The agent runs with a reduced environment: every variable ending in _API_KEY
@@ -52,6 +55,13 @@ VALUE_OPTS = ("--video", "--topic", "--pitch", "--set", "--name", "--effort")
 UNTRUSTED_KINDS = frozenset({"topic", "scan", "analytics", "ritual", "publish-check", "report"})
 BYPASS_FLAGS = ("--dangerously-skip-permissions", "--allow-dangerously-skip-permissions")
 PID = re.compile(r"\bpid (\d+)\b")
+# With ops.pinModel (and ops.model set) every one of these is set to the model, so no part of a run
+# (aliases, background tasks, subagents, teammates) switches to another model; the advisor tool,
+# which consults a second model, is turned off. Variable names of the claude agent CLI.
+PIN_VARS = ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
+            "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_FABLE_MODEL", "ANTHROPIC_SMALL_FAST_MODEL",
+            "CLAUDE_CODE_SUBAGENT_MODEL")
+PIN_FLAGS = {"CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1", "CLAUDE_CODE_DISABLE_ADVISOR_TOOL": "1"}
 
 
 # An untrusted-data run (strict) fails closed: only these permission modes, only these extra options.
@@ -98,12 +108,18 @@ def bypasses_permissions(cmd: list[str]) -> bool:
 def child_env(c, m: dict, base: dict | None = None) -> dict:
     """The agent's environment: `base` (default os.environ) without any *_API_KEY variable and
     without the voice provider key variables. The names in the `keepEnv` setting stay: by default
-    ANTHROPIC_API_KEY, because the agent CLI (claude) may sign in with it instead of a stored login."""
+    ANTHROPIC_API_KEY, because the agent CLI (claude) may sign in with it instead of a stored login.
+    Then the `agentEnv` variables, then (with `pinModel` and a `model`) the model pins."""
     env = dict(os.environ if base is None else base)
     keep = set(m.get("keepEnv") or [])
     providers = (c.voice().get("providers") or {}).values()
     drop = {p.get("env") for p in providers if isinstance(p, dict) and p.get("env")}
-    return {k: v for k, v in env.items() if k in keep or not (k.endswith("_API_KEY") or k in drop)}
+    out = {k: v for k, v in env.items() if k in keep or not (k.endswith("_API_KEY") or k in drop)}
+    out.update({str(k): str(v) for k, v in (m.get("agentEnv") or {}).items()})
+    if m.get("pinModel") and m.get("model"):
+        out.update({k: str(m["model"]) for k in PIN_VARS})
+        out.update(PIN_FLAGS)
+    return out
 
 
 def keep_awake_prefix(m: dict) -> list[str]:

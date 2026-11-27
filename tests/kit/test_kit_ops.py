@@ -345,3 +345,21 @@ def test_the_supervisor_checks_again_right_before_the_agent_starts(project, monk
     assert launch.main(["--supervise", str(runs), "x", str(runs / "x-prompt.md"), "", "strict"]) == 2
     assert ran == [] and (runs / "x.exit").read_text().startswith("exit 2") and not (runs / "x.lock").exists()
     assert launch.main(["--supervise", str(runs), "x", str(runs / "x-prompt.md"), "", ""]) == 0 and len(ran) == 1
+
+
+def test_pin_model_keeps_every_part_of_a_run_on_the_model(project):
+    project(config={"modules": {"ops": {"model": "model-x", "pinModel": True, "agentEnv": {"EXTRA_SETTING": "1"}}}})
+    from _ctx import ctx
+    c = ctx()
+    env = launch.child_env(c, c.module("ops"), {"HOME": "/h", "CLAUDE_CODE_SUBAGENT_MODEL": "other"})
+    assert all(env[k] == "model-x" for k in launch.PIN_VARS)
+    assert env["CLAUDE_CODE_SUBAGENT_MODEL_FORCE"] == "1" and env["CLAUDE_CODE_DISABLE_ADVISOR_TOOL"] == "1"
+    assert env["EXTRA_SETTING"] == "1" and env["HOME"] == "/h"
+
+
+def test_without_pin_model_the_environment_is_unchanged(project):
+    project(config={"modules": {"ops": {"model": "model-x"}}})
+    from _ctx import ctx
+    c = ctx()
+    env = launch.child_env(c, c.module("ops"), {"HOME": "/h"})
+    assert env == {"HOME": "/h"}

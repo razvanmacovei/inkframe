@@ -20,6 +20,8 @@
     "allowedTools": [],
     "extraArgs": [],
     "untrustedKinds": ["topic", "scan", "analytics", "ritual", "publish-check", "report"],
+    "agentEnv": {},
+    "pinModel": false,
     "keepEnv": [
       "ANTHROPIC_API_KEY"
     ]
