@@ -7,6 +7,9 @@ Fields (docs/CONTRACT.md, section 7), all optional on a beat:
           recovery}: seconds from the beat start, strictly increasing on distinct frames
   holds   [{reason, from?, until}]: seconds from the beat start, a declared rest
   hook    true: the opening check also runs on this beat
+  shot    {size: establishing|wide|medium|closeup|insert, move?: cut|pan|push|pull|hold, mascot?: bool}
+          the beat's shot in film grammar (src/motion/shot.tsx): its size, how the camera arrives or
+          moves, and whether the mascot is in it (false: an establishing or insert shot without it)
 
 Rules: the lead id changes from one beat to the next; a lead stays at most `leadMaxS` seconds unless
 it declares `hold` (a reason); `demotes` names the previous beat's lead.
@@ -25,6 +28,9 @@ except ImportError:  # run as a script
 TAKEOVERS = ("wipe", "transform", "replace", "reframe", "contact")
 PHASES = ("anticipation", "contact", "consequence", "delayed_response", "recovery")
 TEXT = ("meaning", "before", "change", "hold_exit")
+# the same lists as src/motion/shot.tsx SHOT_SIZES and MOVE_KINDS
+SHOT_SIZES = ("establishing", "wide", "medium", "closeup", "insert")
+MOVE_KINDS = ("cut", "pan", "push", "pull", "hold")
 
 
 def num(v) -> bool:
@@ -77,6 +83,19 @@ def action_errors(a, fps: int = 30) -> list[str]:
     return e
 
 
+def shot_errors(sh) -> list[str]:
+    if not isinstance(sh, dict):
+        return ["shot must be an object {size, move?, mascot?}"]
+    e = []
+    if sh.get("size") not in SHOT_SIZES:
+        e.append(f"shot.size must be one of {', '.join(SHOT_SIZES)}")
+    if "move" in sh and sh["move"] not in MOVE_KINDS:
+        e.append(f"shot.move must be one of {', '.join(MOVE_KINDS)}")
+    if "mascot" in sh and not isinstance(sh["mascot"], bool):
+        e.append("shot.mascot must be true or false")
+    return e
+
+
 def holds_errors(h) -> list[str]:
     if not isinstance(h, list):
         return ["holds must be a list of {reason, from?, until}"]
@@ -126,6 +145,9 @@ def check(script: dict, tl: dict | None, s: dict) -> Report:
                 rep.fail(f"{where}: {m}")
         if "holds" in b:
             for m in holds_errors(b["holds"]):
+                rep.fail(f"{where}: {m}")
+        if "shot" in b:
+            for m in shot_errors(b["shot"]):
                 rep.fail(f"{where}: {m}")
         if "hook" in b and not isinstance(b["hook"], bool):
             rep.fail(f"{where}: hook must be true or false")

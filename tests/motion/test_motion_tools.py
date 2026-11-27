@@ -264,3 +264,12 @@ def test_module_settings_have_sources():
         assert f"`{k}`" in readme, k
     mf = json.loads((common.ctx().home / "kit" / "motion" / "module.json").read_text())
     assert all(g["severity"] == "warn" for g in mf["gates"])
+
+
+def test_fields_shot_grammar():
+    ok = fields.check(script(beat(lead={"id": "a", "takeover": "wipe"}, shot={"size": "establishing", "move": "pan", "mascot": False}),
+                             beat(lead={"id": "b", "takeover": "replace"}, shot={"size": "medium", "move": "push"})), tl_for(3, 3), S)
+    assert "FAIL" not in kinds(ok)
+    bad = fields.check(script(beat(lead={"id": "a", "takeover": "wipe"}, shot={"size": "extreme", "move": "zoom", "mascot": "no"})), tl_for(3), S)
+    msgs = " ".join(m for k, m in bad.lines if k == "FAIL")
+    assert "shot.size" in msgs and "shot.move" in msgs and "shot.mascot" in msgs
