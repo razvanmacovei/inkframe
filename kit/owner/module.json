@@ -1,0 +1,52 @@
+{
+  "name": "owner",
+  "description": "The owner's touchpoints as data and commands: inbox, pitches, approvals, feedback",
+  "requires": [],
+  "defaults": {
+    "inbox": "inbox/INBOX.md",
+    "feedback": "feedback/FEEDBACK.md",
+    "pitches": "pitches",
+    "ideas": 3,
+    "pickTimeoutHours": 0,
+    "defaultToFirst": false,
+    "approvals": [
+      "shorts",
+      "preview"
+    ],
+    "statusFile": "status.json",
+    "shortsDir": "shorts",
+    "inboxStatuses": [
+      "new",
+      "done",
+      "rejected",
+      "parked"
+    ]
+  },
+  "commands": [
+    {
+      "name": "owner",
+      "run": [
+        "python",
+        "tools/owner.py"
+      ],
+      "args": "inbox [list|add|triage] | pitch check|pick|status <file> | approve|reject <video> <what> [--note text] | approvals <video> | feedback [add]",
+      "help": "Inbox triage, pitch validation and pick, approval stamps, the feedback log"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "publish",
+      "id": "owner.shorts-approved",
+      "run": [
+        "python",
+        "tools/owner.py",
+        "gate",
+        "shorts"
+      ],
+      "severity": "fail"
+    }
+  ],
+  "skills": [
+    "owner-feedback"
+  ]
+}

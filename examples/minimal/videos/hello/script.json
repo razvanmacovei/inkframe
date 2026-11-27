@@ -1,0 +1,28 @@
+{
+  "title": "A Drawn Hello",
+  "format": "long",
+  "music": false,
+  "beatGap": 0.15,
+  "leadIn": 0.4,
+  "endCardLine": "that was the minimal example",
+  "scenes": [
+    {
+      "id": "intro",
+      "chapter": "A drawn hello",
+      "beats": [
+        {"text": "Every frame here is drawn in code.", "visual": "The mascot walks in under the title DRAWN IN CODE."},
+        {"text": "A mascot walks in and waves.", "visual": "The mascot waves; a handwritten hello rises beside it."},
+        {"text": "Things pop in, then leave cleanly.", "visual": "A question mark drops in, a heart pops in, an arrow joins them."}
+      ]
+    },
+    {
+      "id": "how",
+      "chapter": "How it works",
+      "beats": [
+        {"text": "One beat is one sentence and one picture.", "visual": "Title ONE BEAT with the tag ONE PICTURE; the mascot points at it."},
+        {"text": "The clock keeps time for every word.", "visual": "A clock with a spinning hand; a note names the timeline."},
+        {"text": "And that is the whole idea.", "visual": "A green check pops in; the mascot grins."}
+      ]
+    }
+  ]
+}

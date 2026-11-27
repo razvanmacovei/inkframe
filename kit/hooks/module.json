@@ -1,0 +1,37 @@
+{
+  "name": "hooks",
+  "description": "One hook taxonomy for long videos and Shorts, read from the project's hook bank",
+  "requires": [],
+  "defaults": {
+    "bank": "hooks/HOOK_BANK.md",
+    "requireType": true,
+    "rotate": true
+  },
+  "commands": [
+    {
+      "name": "hooks",
+      "run": [
+        "python",
+        "tools/hookbank.py"
+      ],
+      "args": "",
+      "help": "List the hook types of the project's hook bank"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "check",
+      "id": "hooks.type",
+      "run": [
+        "python",
+        "tools/hookbank.py",
+        "--gate"
+      ],
+      "severity": "fail",
+      "when": "before"
+    }
+  ],
+  "skills": [
+    "hook-advisor"
+  ]
+}

@@ -1,0 +1,42 @@
+[
+ {
+  "id": "intro-0",
+  "comp": "Main",
+  "frame": 70
+ },
+ {
+  "id": "intro-1",
+  "comp": "Main",
+  "frame": 150
+ },
+ {
+  "id": "intro-2",
+  "comp": "Main",
+  "frame": 235
+ },
+ {
+  "id": "chapter-card",
+  "comp": "Main",
+  "frame": 290
+ },
+ {
+  "id": "how-0",
+  "comp": "Main",
+  "frame": 385
+ },
+ {
+  "id": "how-1",
+  "comp": "Main",
+  "frame": 465
+ },
+ {
+  "id": "how-2",
+  "comp": "Main",
+  "frame": 540
+ },
+ {
+  "id": "end-card",
+  "comp": "Main",
+  "frame": 620
+ }
+]

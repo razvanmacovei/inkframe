@@ -1,0 +1,96 @@
+---
+name: animate-shots
+description: Draw and animate the visuals of a video in code as Remotion SVG components, one shot per narration beat, with the engine's drawing library, the project theme and the directing primitives of the motion module. Use when asked to create, storyboard, draw, animate or fix scenes or shots, add a prop, or as the shots stage of create-video.
+---
+
+# Draw the shots (one per beat)
+
+Input: `script.json` (beats with their planned visuals) and `timeline.json` (real durations). Output: `shots/index.ts(x)` and the shot files it imports. **Every visual is drawn in code.** No generated images, no downloaded images, no stock footage, no third-party artwork, in any shot, thumbnail or Short.
+
+## 0. What is on
+Run `inkframe modules` (or read `modules` in `inkframe.config.json`) first. Drawing, the typecheck, the design check and the motion checks are core and always on.
+- `assets` on: run `motion-graphics` first. The asset manifest must pass `inkframe assets <video>` before the first shot and again after the last. `assets` off: no manifest and no gate, but still search the engine library before drawing anything new.
+- `reference` on and a reference exists for this video: `motion-graphics` turns it into a motion brief first. `reference` off: the theme and the motion rules below are the baseline.
+- `script` off: the structure marks (`gag`, `set`, `enter`, `insert`, `build`) are not checked by a gate. Draw to them anyway when the script carries them.
+- `owner` on: the Animation block of the feedback checklist applies (`owner-feedback`).
+
+Read, in this order: the project's `CLAUDE.md` (the look and the lead character's rules), the project theme (`theme/tokens.json`, `theme/index.tsx`; it falls back to `themes/default` in the engine), then **`src/motion/README.md`** in the engine: the directing primitives and the motion checks of the `motion` module are documented there, and nowhere in this skill in full. Read the signatures in the source before using a component.
+
+## 1. How the engine uses shots
+- `shots/index.ts(x)` exports `SCENES: Record<sceneId, SceneDef>`. The keys are the scene ids of `script.json`.
+- `SceneDef = {bg?, shots, stage?}`. `shots[i]` is drawn during beat `i`. A shot is a component `({d}) => ...` (`d` is the beat length in frames), or `{bg, C}` to override the scene background for that beat. `stage` is an optional layer drawn for the whole scene, over the background and under the shots, so what lives there (the mascot, a persistent diagram) is never cut between beats. It receives `{b, starts, d}`: `b(i, off)` is the frame of beat `i` plus `off`.
+- Shots render inside one SVG canvas (1920x1080 for a long video, 1080x1920 for a Short). Return SVG elements only. No HTML.
+- Inside a shot the frame counter starts at 0 when the beat starts. The frame rate is the theme token `timing.fps`.
+- The engine adds the camera drift, the chapter cards, the captions, the end card and the audio. Do not draw those.
+- Import only from `react`, `remotion` and the aliases: `@engine/*` or `inkframe/*` (the engine's `src/`), `@theme` (the project theme: `Mascot`, and optionally `ChapterCard`, `EndCard`, `Wordmark`, extra props), `@video/*` (this video folder). The directing primitives come from `inkframe/motion`.
+
+## 2. File conventions
+- **Every shot starts with a comment `// <beat index> <what we see>`**, so a reader, a reviewer and the generated docs can map shots to beats.
+- A handful of scenes per file, in script order. Components this video draws for itself live in the kit file (setting `kitFile` of `assets`, default: `shots/kit.tsx`), named for reuse.
+
+## 3. The library
+| Where | What |
+|---|---|
+| `src/draw/Character.tsx` | The character rig (expressions, arm and leg poses, contact points). The project's lead character is the theme's `Mascot`, built on it. Other people are drawn with `Character`. |
+| `src/draw/stage.tsx` | The stage system: `Show` (enter and exit presets), `Title`, `Tag`, `Note` (text), `Focus` and `Dim`, the layout zones `Z` (long) and `ZS` (Shorts), `Fit`, `LiveMascot` (the mascot living on the scene stage). |
+| `src/draw/anim.tsx`, `src/draw/motion.tsx` | Animation helpers: pops, slides, moves, walks, reactions, squash, anticipation, drops with gravity, camera moves, parallax layers, diagrams that build in steps, `LoopSeam` for Shorts. |
+| `src/draw/set.tsx` | Drawn sets with depth layers and a set camera. |
+| `src/draw/props.tsx`, `src/draw/backgrounds.tsx`, `src/draw/Face.tsx` | Props, backgrounds, and a face any prop can wear for a dry reaction. |
+| `src/draw/rough.tsx` | Hand-drawn primitives for new drawings (circles, rectangles, polygons, curves, lines, all with line boil). |
+| `src/motion/` | The directing primitives (for example `track`, `Relay`, `Stagger`, `Gesture`, `Connector`). `src/motion/README.md`. |
+| the theme tokens | Palette, line weights, type sizes, spacing, the layout grid, timing, the motion thresholds. One copy, read through `src/theme.ts` and `src/tokens.ts`. |
+
+With `assets` on, `inkframe assets --library [word]` searches all of it, including the kits of earlier videos.
+
+## 4. Directing (the `motion` module)
+The full rules are in `src/motion/README.md`. In short:
+- **One lead per beat.** A beat may carry `lead: {id, takeover, demotes}` in `script.json`: the one pictured subject of that beat, and how it takes over from the previous one (`wipe`, `transform`, `replace`, `reframe` or `contact`).
+- **The action card.** A beat may carry `action: {kind, meaning, before, change, hold_exit, sound}`: what physically or visually changes in this beat, what it means, the state before, the change, and how it holds and leaves. Write it before drawing a beat that matters.
+- **Motion has a reason.** A stage or shot layer declares `motion={{role, reason}}` (role `actor`, `prop` or `information`). Only such layers earn principal-motion credit in the checks. Decoration does not count.
+- The motion checks are gates on the `design` and `qa` stages. A new check ships as a warning until it is calibrated: read the warnings anyway.
+
+## 5. Composition rules
+- **Every element enters and exits.** Nothing pops in and nothing vanishes in one frame. Use the enter and exit presets (`Show` and the stage text components). Exits play at the end of the beat while the next beat enters, so there is no hard cut. The design check fails a top-level element without an entrance and an exit, and the pop check fails a pop-in or a cut on the render.
+- **One focus at a time.** One new thing per beat, entering on the word that names it. When two things share the screen, the one not named dims (`Focus`, `Dim`).
+- **The layout grid.** Anchor from the zones of the theme's `layout` token: text in the title zone, the mascot in its zone, the explanation in the diagram zone, or the mirrored pair for a whole chapter. Everything stays inside the safe area, above the caption band and away from the edges (the camera drifts and zooms).
+- **The mascot lives on the scene stage** (`LiveMascot` in `SceneDef.stage`), keyed to the words: it breathes, blinks, reacts and moves between beats without being cut. A shot draws the mascot itself only when it must do something the stage cannot (sit on a prop); then hide the stage mascot for that beat.
+- **Calm, not busy.** One clear idea per shot. Two or three elements, not ten. Big.
+- **Motion density.** Something changes on screen at a regular interval and nothing holds still for long (theme tokens `motion.staticMaxS`, `motion.minEventsPerMinute`; a new composition often enough, `reference.compositionMeanMaxS` and `reference.compositionMaxS`). A long beat needs a second event inside it, timed to the word that names it. Prefer action over decoration: a walk into frame, a reaction on the word that surprises, a drop for anything that falls, a diagram that builds as the narrator lists, a push-in on the detail.
+- **Physics.** Objects obey gravity (never a linear fall), heavy things anticipate more and overshoot less, nothing teleports between consecutive shots (move it, or note `// continuity: <why>`), nothing floats unless floating is the joke, scale stays consistent across a scene. Squash on landings and pose changes.
+- **Contact.** Characters physically touch what they use: feet on the floor or the pedals, hands on handles, seated on seats, never hovering or dangling. Use the rigged props or pass contact points to the rig. A character that sits or holds without contact points carries a `// support: <what it rests on>` note. Check it on the frames (`inkframe contact` covers the rigged props).
+- **Tokens only.** Colors from the palette, fonts and sizes from the tokens. A video may declare a few extra colors in its kit file (the limit is the theme token `palette_ext_max`), each with a comment saying why. A raw color or font name fails the design check.
+- **Time reveals to words.** Look up the word's start in `timeline.json`, subtract the beat's start, multiply by the frame rate.
+- **On-screen words.** One to three words, exactly matching what the narrator says or sharpening it. A hedged claim gets a visible hedge ("small study", "debated"). No label is ever stronger than its source, and no em dashes or banned words on screen (the script check reads the string literals of the shots).
+- **Labels size themselves.** Use the engine's pill and label components, which measure their text from the font metrics. Never draw your own text box with a guessed width. `inkframe labels <video>` fails a letter outside or crammed against its pill.
+- **Sets and builds** (when the script carries `set`, `enter`, `insert`, `build`): every scene is a drawn place with depth layers and props (the minimums are the `sets` settings of `assets` and the theme's `reference` token), the story moves through the sets by camera moves, the set sits at lower contrast behind the beat's focus, a diagram on a flat background is an insert (`"insert": "diagram"`) and stays rare, and a `build` beat builds its diagram in the steps the script names.
+- Vary backgrounds between chapters and keep them stable inside one. Change the mascot's expression nearly every beat. Never the same composition for two beats in a row, and never a scene copied from another video (a component from an earlier kit is fine, a scene is not).
+- No real brands. No realistic people: a historical person is drawn with the character rig and a name label.
+
+## 6. Gags
+- Beats marked `"gag": true` are visual jokes, dry and self-aware. The drawing carries the joke while the narrator stays calm: a deadpan stare, a figure of speech drawn literally, a label that undercuts the narration, an absurd scale. Give the punchline its own entrance timed to the word, and hold it long enough to read.
+- A prop that reacts gets a face with a dry mood: an unimpressed glance or a slow look at the mascot carries the joke. One reacting object per scene at most. Never cute.
+- A gag may carry a sound cue (the beat's `sound` field, `sound/README.md`). Run `inkframe sound <video>` after adding one.
+
+## 7. New props and upgrades
+- Draw with the rough primitives, the ink outline and flat fills from the palette.
+- Could another video use it? Then it belongs in the engine's prop library, video-agnostic and brand-free, typechecked, with a few frames of an older video re-rendered to confirm nothing moved. Only this video (a specific chart)? Then the kit file.
+- A prop a character sits on, rides or holds defines its contact points and drives the rider's hands and feet from them.
+- Build the one or two craft upgrades listed in `status.md` and note what was done.
+
+## 8. Check as you go
+```
+inkframe design <video>              # static checks on the shots: palette, fonts, motion events, enter and exit, safe area
+inkframe typecheck <video>
+inkframe frame <video> <seconds>     # one frame at that time
+inkframe frames <video> [scene ...]  # one still per beat of those scenes, as sheets under build/frames/
+inkframe labels <video>              # label fit
+inkframe studio <video>              # live preview, when a human is watching
+```
+- After each scene: typecheck, then render two frames per beat for a few beats (early and late in the beat) and look at them. Beat times are in `timeline.json`.
+- Check: nothing cut off, nothing under the captions, text readable, the entrance finished by the late frame, the visual matches the words.
+- **Visual checklist per scene, by eye:** the mascot's expression changed since the previous beat; something is moving at the early frame and something else has happened by the late frame; every character touches what it uses; no prop teleported from the previous shot; nothing floats by accident; one focus; the palette and fonts look like every other video of the project; the composition differs from the neighbouring beats.
+- A missing shot shows up as an empty background, a missing scene id as a render error naming the scene.
+
+The render needs the audio to exist: `inkframe voice <video>` and `inkframe sound <video>` first.
+
+Next: set `status.md` to state `render` and continue with `render-video`.

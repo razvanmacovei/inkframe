@@ -1,0 +1,33 @@
+{
+  "name": "draw",
+  "description": "Drawing: the composition, captions (semantic grouping, caption check) and the native portrait layout of a Short (portrait check)",
+  "requires": [],
+  "defaults": {
+    "phoneWidthPx": 360,
+    "minTextPx": 9,
+    "firstFrameShare": 0.35,
+    "portraitScale": 0.25,
+    "actionMin": 0.03,
+    "subjectMinH": 0.28,
+    "emptyMax": 0.2,
+    "captionCapMin": 60,
+    "contrastScale": 0.5,
+    "contrastText": 4.5,
+    "contrastNonText": 3.0,
+    "contrastColorblind": 3.0
+  },
+  "commands": [
+    {"name": "captions", "run": ["python", "tools/captioncheck.py"], "args": "<video> [--list]",
+     "help": "rebuild the burned-in caption chunks and report orphans, stranded function words, split number and unit, brief and wide chunks"},
+    {"name": "portrait", "run": ["python", "tools/portraitcheck.py"], "args": "<video> [--no-render] [--verbose] [--keep dir]",
+     "help": "a Short's portrait layout: focal layers and captions in the safe area, the subject's share of frame 0, visible action per beat, text size at phone width"},
+    {"name": "contrast", "run": ["python", "tools/contrast.py"], "args": "<video> [--no-render] [--keep dir] [--json]",
+     "help": "caption, label and character contrast measured on rendered stills (WCAG 4.5:1 text, 3:1 non-text), with protanopia and deuteranopia simulated"}
+  ],
+  "gates": [
+    {"stage": "docs", "id": "draw.captions", "run": ["python", "tools/captioncheck.py"], "severity": "warn"},
+    {"stage": "design", "id": "draw.portrait", "run": ["python", "tools/portraitcheck.py"], "severity": "warn"},
+    {"stage": "qa", "id": "draw.contrast", "run": ["python", "tools/contrast.py"], "severity": "warn"}
+  ],
+  "skills": []
+}

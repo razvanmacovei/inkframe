@@ -1,0 +1,35 @@
+{
+  "title": "The Same Scene, Wide",
+  "format": "long",
+  "music": false,
+  "leadIn": 0,
+  "scenes": [
+    {
+      "id": "short",
+      "chapter": "A short that loops",
+      "beats": [
+        {
+          "text": "This one is vertical.",
+          "visual": "Title IT LOOPS over a big mascot on the night hills, settled on frame 0."
+        },
+        {
+          "text": "A clock drops into the meadow.",
+          "visual": "A big clock drops into the meadow sky; the mascot looks up."
+        },
+        {
+          "text": "Inside, the room is drawn for a phone.",
+          "visual": "A bedroom drawn for the tall frame: window high on the wall, the tag NOT A CROP."
+        },
+        {
+          "text": "In the lab, a tag swings in.",
+          "visual": "The lab: the tag NO END CARD swings in, the mascot points at it."
+        },
+        {
+          "text": "Then it ends where it began.",
+          "visual": "Back on the night hills; the opening title fades back for the loop."
+        }
+      ]
+    }
+  ],
+  "endCardLine": "the same shots, drawn wide"
+}

@@ -1,0 +1,29 @@
+{
+  "engine": "^0.1",
+  "name": "Showcase",
+  "paths": {"videos": "videos", "data": "channel"},
+  "owner": {"label": "The owner"},
+  "profile": "showcase",
+  "profiles": {
+    "showcase": {
+      "script": {
+        "long": {"minSeconds": 60, "targetMaxSeconds": 120, "warnSeconds": 120, "words": [150, 330], "sections": [3, 6]},
+        "staging": {"minBuilds": 3}
+      },
+      "qa": {"longMinS": 60, "longTargetMaxS": 120, "longWarnS": 120},
+      "preview": {"seconds": 12}
+    }
+  },
+  "voice": {
+    "default": "placeholder",
+    "fallback": false,
+    "providers": {}
+  },
+  "sound": {"music": "library", "sfx": "library"},
+  "modules": {
+    "topic": true, "script": true, "hooks": true, "assets": true, "thumbnail": true,
+    "publish": true, "shorts": true, "analytics": true,
+    "schedule": {"enabled": true, "shortDays": {"Mon": ["Tue"], "Fri": ["Sat"]}},
+    "owner": true, "preview": true, "reference": true, "ops": true
+  }
+}

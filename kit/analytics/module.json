@@ -1,0 +1,46 @@
+{
+  "name": "analytics",
+  "description": "Own-outlier flags from a results CSV, and the lessons log",
+  "requires": [],
+  "defaults": {
+    "dir": "analytics",
+    "results": "results.csv",
+    "window": 7,
+    "minSample": 3,
+    "viewsX": 2.0,
+    "ctrX": 1.5,
+    "ctrMinViewsX": 1.3,
+    "apvX": 1.3,
+    "apvMinViewsX": 1.0,
+    "followUpDays": 7,
+    "swipeWindowDays": 2,
+    "swipeMaxPct": 50,
+    "lessons": "lessons.md"
+  },
+  "commands": [
+    {
+      "name": "analytics",
+      "run": [
+        "python",
+        "tools/analytics.py",
+        "report"
+      ],
+      "args": "[--window N] [--kind long|short]",
+      "help": "Flag the channel's own outliers from the results CSV"
+    },
+    {
+      "name": "lessons",
+      "run": [
+        "python",
+        "tools/analytics.py",
+        "lessons"
+      ],
+      "args": "[list | add \"<lesson>\" [--video name] [--kind standing|result]]",
+      "help": "Read or append the lessons log"
+    }
+  ],
+  "gates": [],
+  "skills": [
+    "publish-and-track"
+  ]
+}

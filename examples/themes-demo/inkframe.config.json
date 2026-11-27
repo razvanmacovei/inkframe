@@ -1,0 +1,14 @@
+{
+  "engine": "^0.1",
+  "name": "Themes Demo",
+  "paths": {"videos": "videos", "data": "channel"},
+  "profile": "default",
+  "profiles": {"default": {}},
+  "voice": {"default": "placeholder"},
+  "sound": {"music": "synth", "sfx": "synth"},
+  "modules": {
+    "script": false, "hooks": false, "topic": false, "assets": false, "thumbnail": false,
+    "publish": false, "shorts": false, "schedule": false, "analytics": false,
+    "preview": false, "reference": false, "owner": false, "ops": false
+  }
+}

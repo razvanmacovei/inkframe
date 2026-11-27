@@ -1,0 +1,32 @@
+[
+ {
+  "id": "wide-first",
+  "comp": "Main",
+  "frame": 0
+ },
+ {
+  "id": "wide-1",
+  "comp": "Main",
+  "frame": 100
+ },
+ {
+  "id": "wide-2",
+  "comp": "Main",
+  "frame": 190
+ },
+ {
+  "id": "wide-3",
+  "comp": "Main",
+  "frame": 320
+ },
+ {
+  "id": "wide-4",
+  "comp": "Main",
+  "frame": 410
+ },
+ {
+  "id": "end-card",
+  "comp": "Main",
+  "frame": 520
+ }
+]

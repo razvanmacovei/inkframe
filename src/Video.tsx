@@ -1,0 +1,349 @@
+import React from 'react';
+import {AbsoluteFill, Audio, Easing, getInputProps, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+// Per-video data comes from the folder selected with VIDEO_DIR (see remotion.config.ts):
+//   @video/timeline.json  real audio timings, written by the voice stage
+//   @video/script.json    title and optional settings (format, music, endCardLine)
+//   @video/shots          SCENES: one SceneDef per scene id, one shot per beat
+// The mascot, the chapter card and the end card come from the theme (src/slots.tsx).
+import timeline from '@video/timeline.json';
+import script from '@video/script.json';
+import {SCENES} from '@video/shots';
+import {C} from './theme';
+import fontMetrics from '@theme/fonts/metrics.json';
+import {CAPTION_STYLE, buildChunks as buildCaptionChunks, captionConfig, captionLook, chunkAt, shortCaptionBand, type CaptionBox, type Chunk} from './captions';
+import {chapterCardRules, chapterCardSeconds} from './cards';
+import {Background} from './draw/backgrounds';
+import {BeatCtx} from './draw/stage';
+import {ChapterCard, EndCard, Overlay} from './slots';
+import {FPS, T} from './tokens';
+import {ISOLATING, IsolateStyle} from './motion/isolate';
+import type {Scene, ScriptMeta, ShotDef, Timeline} from './types';
+
+export const TL = timeline as Timeline;
+const META = script as unknown as ScriptMeta;
+const HAS_MUSIC = META.music !== false;
+
+/**
+ * Composition format, from script.json "format". A Short is vertical, keeps everything out of the
+ * Shorts player UI, has no chapter cards and no end card, and loops (last frame = first frame).
+ */
+export const SHORT = META.format === 'short';
+/** Sound effects premixed into audio/sfx.wav; their cue list sits in timeline.json. */
+const HAS_SFX = (TL.sfx?.length ?? 0) > 0;
+/** The sound stage wrote the finished audio/mix.wav (timeline "mix": true): play only that. */
+const HAS_MIX = TL.mix === true;
+export const W = SHORT ? T.space.short[0] : T.space.frame[0];
+export const H = SHORT ? T.space.short[1] : T.space.frame[1];
+/**
+ * Shorts caption band (insets and font size): a band above the player's own text, clear of the buttons on
+ * the right. Native Shorts: tokens short.zones.captions at short.captionSize; compat: space.shortBand.
+ */
+export const SHORT_CAPTION_BAND = shortCaptionBand(T as Record<string, any>);
+
+/**
+ * Layer probe for the portrait check (tools/portraitcheck.py), from the input prop `portraitProbe`:
+ * "bg" draws only the backgrounds (same camera), "fg" everything but the captions. The difference of
+ * the two is what a Short puts in front of its background.
+ */
+const PROBE = (getInputProps() as {portraitProbe?: string}).portraitProbe;
+const BG_ONLY = PROBE === 'bg';
+// "nocap": everything but the captions, the theme's Overlay kept (the contrast check's caption-less frame)
+const NO_CAPTIONS = PROBE === 'bg' || PROBE === 'fg' || PROBE === 'nocap';
+/**
+ * Input prop `stillCamera: true`: the camera holds still as in an isolate render (no drift), so probe
+ * stills of one frame (full, fg, bg, isolate) register pixel for pixel. Normal renders never set it.
+ */
+const STILL_CAM = (getInputProps() as {stillCamera?: boolean}).stillCamera === true;
+
+export {FPS};
+const fr = (s: number) => Math.round(s * FPS);
+
+// ------------------------------------------------------------ captions
+// Chunking lives in captions.ts (pure, shared with tools/captioncheck.py and the .srt). The grouping
+// is the theme token captions.grouping: "semantic" or "length" (the original chunking, bit-exact).
+export const CAPTIONS = captionConfig(T as Record<string, any>, SHORT, fontMetrics as Record<string, unknown>);
+export const buildChunks = (): Chunk[] => buildCaptionChunks(TL.scenes, CAPTIONS);
+
+const CHUNKS = buildChunks();
+/** The caption look (tokens captions.style; without it the original white, ink-stroked hand lettering). */
+const LOOK = captionLook(T as Record<string, any>);
+
+/** A #rgb or #rrggbb color at an opacity, as rgba() (any other color string is returned as is). */
+const withAlpha = (hex: string, a: number): string => {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const h = m[1].length === 3 ? m[1].replace(/./g, (c) => c + c) : m[1];
+  return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`;
+};
+const boxStyle = (b: CaptionBox): React.CSSProperties => ({
+  background: withAlpha(b.fill, b.opacity ?? 1),
+  borderRadius: b.radius,
+  padding: `${b.padY}px ${b.padX}px`,
+  ...(b.border ? {border: `${b.borderWidth ?? 2}px solid ${b.border}`} : {}),
+});
+
+const Captions: React.FC = () => {
+  const frame = useCurrentFrame();
+  const t = frame / FPS;
+  // show chunk from its start until next chunk start (or its end + 0.4s)
+  const idx = chunkAt(CHUNKS, t, CAPTIONS);
+  if (idx < 0) return null;
+  const ch = CHUNKS[idx];
+  const age = t - ch.start;
+  const k = interpolate(age, [-CAPTIONS.lead, 0.12], [0.85, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.back(2))});
+  const band = SHORT_CAPTION_BAND;
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        display: 'flex',
+        justifyContent: 'center',
+        transform: `scale(${k})`,
+        ...(SHORT
+          ? {left: band.left, right: band.right, top: band.top, height: band.bottom - band.top, alignItems: 'center'}
+          : {left: 0, right: 0, bottom: 46}),
+      }}
+    >
+      <div
+        style={{
+          fontFamily: LOOK.family,
+          fontSize: SHORT ? SHORT_CAPTION_BAND.size : T.type.caption,
+          lineHeight: 1.05,
+          color: LOOK.fill,
+          WebkitTextStroke: `${LOOK.strokeWidth}px ${LOOK.stroke}`,
+          paintOrder: 'stroke fill',
+          textAlign: 'center',
+          maxWidth: SHORT ? W - band.left - band.right : CAPTION_STYLE.longMaxWidth,
+          letterSpacing: CAPTION_STYLE.letterSpacing,
+          ...(LOOK.uppercase ? {textTransform: 'uppercase'} : {}),
+          ...(LOOK.shadow ? {textShadow: LOOK.shadow} : {}),
+          ...(LOOK.box ? boxStyle(LOOK.box) : {}),
+        }}
+      >
+        {ch.words.map((w, i) => {
+          const active = t >= w.s - 0.03 && t < (ch.words[i + 1]?.s ?? ch.end + CAPTIONS.tail);
+          return (
+            <span key={i} style={{color: active ? LOOK.active : LOOK.fill, display: 'inline-block', ...(LOOK.activeCue === 'underline' ? {position: 'relative' as const} : {}), margin: `0 ${CAPTION_STYLE.margin}px`, transform: active && LOOK.activeLift ? `translateY(-${LOOK.activeLift}px)` : undefined}}>
+              {w.w}
+              {active && LOOK.activeCue === 'underline' && (
+                // the non-hue cue: a bar under the spoken word, outlined like the letters (no layout change)
+                <span
+                  style={{
+                    position: 'absolute', left: '0.06em', right: '0.06em', bottom: '-0.04em', height: '0.13em',
+                    background: LOOK.active, border: `${Math.max(2, Math.round(LOOK.strokeWidth / 3))}px solid ${LOOK.stroke}`, borderRadius: '0.07em',
+                  }}
+                />
+              )}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// ------------------------------------------------------------ chapter cards
+// Between two scenes of a long video the theme's ChapterCard plays: long enough to read its title
+// (chapterCardSeconds). The pause between scenes is sized so most of the card plays over silence,
+// and the card holds a short moment while the next scene's narration starts. timeline.chapterCards
+// carries the written timings; without them the card is placed from the scene start.
+const HOLD_INTO_NARRATION = chapterCardRules.holdIntoNarration;
+
+export {chapterCardSeconds};
+
+/** Where and how long a chapter card plays, in seconds. */
+export const chapterCardTiming = (sc: Scene, written?: {start: number; duration: number}): {start: number; duration: number} => {
+  if (written) return {start: written.start, duration: written.duration};
+  const want = chapterCardSeconds(sc.chapter);
+  return {start: sc.start - (want - HOLD_INTO_NARRATION), duration: want};
+};
+
+/** Beats overlap by this many frames, so a beat's exits play under the next beat's entrances. */
+const BEAT_TAIL = T.enterExit.beatTail;
+
+// ------------------------------------------------------------ backgrounds
+// A Short draws each background's portrait composition (tokens short.backgrounds "native"), or,
+// with "cover", the 1920x1080 composition scaled to cover the vertical frame (a centered crop).
+const NATIVE_BG = (T as {short?: {backgrounds?: string}}).short?.backgrounds !== 'cover';
+const Bg: React.FC<{name: string}> = ({name}) => {
+  if (!SHORT) return <Background name={name} />;
+  if (NATIVE_BG) return <Background name={name} portrait />;
+  const k = H / 1080;
+  return (
+    <g transform={`translate(${(W - 1920 * k) / 2},0) scale(${k})`}>
+      <Background name={name} />
+    </g>
+  );
+};
+
+// ------------------------------------------------------------ scene renderer
+const BeatView: React.FC<{shot: ShotDef; dur: number}> = ({shot, dur}) => {
+  const Comp = typeof shot === 'function' ? shot : shot.C;
+  const bg = typeof shot === 'function' ? undefined : shot.bg;
+  return (
+    <>
+      {bg && <Bg name={bg} />}
+      {!BG_ONLY && <Comp d={dur} />}
+    </>
+  );
+};
+
+/** The scene layer: drawn for the whole scene, over the background and under the shots. */
+const StageLayer: React.FC<{def: (typeof SCENES)[string]; scene: Scene; s0: number; total: number}> = ({def, scene, s0, total}) => {
+  const starts = scene.beats.map((b, i) => (i === 0 ? 0 : fr(b.start) - s0));
+  const b = (i: number, off = 0) => (starts[Math.max(0, Math.min(starts.length - 1, i))] ?? 0) + off;
+  const Stage = def.stage!;
+  return <Stage b={b} starts={starts} d={total} />;
+};
+
+// ------------------------------------------------------------ camera drift
+/** Rounded so the default tokens give exactly the original numbers (1.045 +/- 0.025, pan 14, 8). */
+const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
+const driftTokens = T.timing as {driftZoom?: number[]; driftPan?: number[]};
+const [ZMIN, ZMAX] = driftTokens.driftZoom ?? [1.02, 1.07];
+const [PANX, PANY] = driftTokens.driftPan ?? [14, 8];
+/** The camera drift of every scene, from tokens timing.driftZoom and timing.driftPan. Equal zooms and pan [0, 0]: a still camera. */
+export const DRIFT = {
+  zoom: r6((ZMIN + ZMAX) / 2),
+  swing: r6((ZMAX - ZMIN) / 2),
+  panX: PANX,
+  panY: PANY,
+  shortSwing: r6(((ZMAX - ZMIN) / 2) * 0.8),
+  shortPanX: r6((PANX * 6) / 7),
+  shortPanY: r6(PANY / 2),
+};
+
+const SceneView: React.FC<{scene: Scene; sceneIdx: number; seqFrom: number}> = ({scene, sceneIdx, seqFrom}) => {
+  const f = useCurrentFrame();
+  const {durationInFrames} = useVideoConfig();
+  const def = SCENES[scene.id];
+  if (!def) throw new Error(`No shots for scene "${scene.id}". Add it to SCENES in the video's shots/index.ts.`);
+  const s0 = seqFrom; // frame at which this scene's Sequence starts
+  // A Short has no tail: its last shot ends exactly on the last frame, so `d` is true and
+  // LoopSeam (anim.tsx) can land the frame-0 composition on the very last frame.
+  const total = SHORT && sceneIdx === TL.scenes.length - 1 ? durationInFrames - s0 : fr(scene.end) - s0 + 30;
+  // gentle continuous camera drift for the whole scene. A Short loops, so its drift
+  // runs whole cycles over the video (phase 0 at frame 0 and at the end) and the seam does not jump.
+  // The ranges are the tokens timing.driftZoom [min, max] and timing.driftPan [x, y]; a Short drifts a
+  // little less (0.8 of the zoom swing, 6/7 of the x pan, half of the y pan).
+  let z: number, px: number, py: number;
+  if (ISOLATING || STILL_CAM) {
+    // a layer rendered alone for the motion checks, or a still-camera probe: the camera holds still
+    z = DRIFT.zoom;
+    px = 0;
+    py = 0;
+  } else if (SHORT) {
+    const ph = (2 * Math.PI * (f + seqFrom)) / durationInFrames;
+    z = DRIFT.zoom + DRIFT.shortSwing * Math.sin(ph);
+    px = Math.sin(ph) * DRIFT.shortPanX;
+    py = (Math.cos(2 * ph) - 1) * DRIFT.shortPanY;
+  } else {
+    z = DRIFT.zoom + DRIFT.swing * Math.sin(f / 170 + sceneIdx); // never below driftZoom[0], so pans never expose edges
+    px = Math.sin(f / 230 + sceneIdx * 2) * DRIFT.panX;
+    py = Math.cos(f / 260 + sceneIdx) * DRIFT.panY;
+  }
+  return (
+    <AbsoluteFill>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{position: 'absolute'}}>
+        <g transform={`translate(${W / 2},${H / 2}) scale(${z}) translate(${-W / 2 + px},${-H / 2 + py})`}>
+          {def.bg && <Bg name={def.bg} />}
+          {def.stage && !BG_ONLY && <StageLayer def={def} scene={scene} s0={s0} total={total} />}
+          {scene.beats.map((b, i) => {
+            const from = i === 0 ? 0 : fr(b.start) - s0;
+            const last = i + 1 >= scene.beats.length;
+            const to = !last ? fr(scene.beats[i + 1].start) - s0 : total;
+            const shot = def.shots[i];
+            if (!shot) return null;
+            // a beat keeps playing BEAT_TAIL frames under the next one, so its exits are seen
+            const tail = last ? 0 : BEAT_TAIL;
+            return (
+              <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from + tail)} layout="none">
+                <BeatCtx.Provider value={{d: to - from, tail}}>
+                  <BeatView shot={shot} dur={to - from} />
+                </BeatCtx.Provider>
+              </Sequence>
+            );
+          })}
+        </g>
+        {!BG_ONLY && PROBE !== 'fg' && <Overlay w={W} h={H} short={SHORT} />}
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+// ------------------------------------------------------------ music ducking
+// The bed sits quietly under the voice and comes up a little in the pauses: speech intervals from the
+// word timings (gaps under 0.35 s merged), 0.2 s attack, 0.45 s release.
+const SPEECH: [number, number][] = (() => {
+  const iv: [number, number][] = [];
+  for (const sc of TL.scenes) for (const b of sc.beats) for (const w of b.words) {
+    const last = iv[iv.length - 1];
+    if (last && w.s - last[1] < 0.35) last[1] = Math.max(last[1], w.e);
+    else iv.push([w.s, w.e]);
+  }
+  return iv;
+})();
+const DUCKED = 0.05;
+const OPEN = 0.1;
+export const duckLevel = (f: number): number => {
+  const t = f / FPS;
+  let k = 0; // 1 = fully ducked
+  for (const [a, b] of SPEECH) {
+    if (t < a - 0.2) break;
+    if (t <= b) {
+      k = Math.max(k, Math.min(1, (t - (a - 0.2)) / 0.2));
+    } else if (t < b + 0.45) {
+      k = Math.max(k, 1 - (t - b) / 0.45);
+    }
+  }
+  return OPEN + (DUCKED - OPEN) * k;
+};
+
+export const MainVideo: React.FC = () => {
+  const {durationInFrames} = useVideoConfig();
+  return (
+    <AbsoluteFill style={{background: C.paper}}>
+      {TL.scenes.map((sc, i) => {
+        const from = i === 0 ? 0 : fr(sc.start);
+        const next = TL.scenes[i + 1];
+        const to = next ? fr(next.start) : durationInFrames;
+        return (
+          <Sequence key={sc.id} from={from} durationInFrames={to - from} name={sc.id}>
+            <SceneView scene={sc} sceneIdx={i} seqFrom={from} />
+          </Sequence>
+        );
+      })}
+      {!SHORT && !BG_ONLY && TL.scenes.slice(1).map((sc, i) => {
+        const timing = chapterCardTiming(sc, TL.chapterCards?.find((c) => c.sceneId === sc.id));
+        const durFrames = Math.max(1, fr(timing.duration));
+        return (
+          <Sequence key={'sw' + sc.id} from={fr(timing.start)} durationInFrames={durFrames} name={'chapter-' + sc.id}>
+            <ChapterCard title={sc.chapter} index={i + 1} duration={durFrames} first={i === 0} />
+          </Sequence>
+        );
+      })}
+      {!SHORT && !BG_ONLY && (
+        <Sequence from={fr(TL.scenes[TL.scenes.length - 1].end)} name="endcard">
+          <EndCard line={META.endCardLine} />
+        </Sequence>
+      )}
+      {!NO_CAPTIONS && <Captions />}
+      {ISOLATING && <IsolateStyle />}
+      {HAS_MIX && <Audio src={staticFile('mix.wav')} />}
+      {!HAS_MIX && <Audio src={staticFile('narration.wav')} />}
+      {!HAS_MIX && HAS_SFX && <Audio src={staticFile('sfx.wav')} />}
+      {!HAS_MIX && HAS_MUSIC && <Audio
+        src={staticFile('music.wav')}
+        volume={(f) => {
+          const endStart = fr(TL.scenes[TL.scenes.length - 1].end);
+          // a Short loops: very short fades so the bed does not dip at the seam, and no end lift
+          const [fin, fout] = SHORT ? [6, 9] : [45, 60];
+          const fadeIn = interpolate(f, [0, fin], [0, 1], {extrapolateRight: 'clamp'});
+          const lift = SHORT ? 0 : interpolate(f, [endStart, endStart + 20], [0, 0.22], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+          const fadeOut = interpolate(f, [durationInFrames - fout, durationInFrames - 1], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+          return (duckLevel(f) + lift) * fadeIn * fadeOut;
+        }}
+      />}
+    </AbsoluteFill>
+  );
+};

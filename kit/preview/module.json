@@ -1,0 +1,40 @@
+{
+  "name": "preview",
+  "description": "A short opening preview for the owner before the full production spend",
+  "requires": [
+    "owner"
+  ],
+  "defaults": {
+    "seconds": 20,
+    "wordsPerSecond": 0,
+    "creditsPerCharacter": 1.0,
+    "plan": "build/preview-plan.json",
+    "approval": "preview"
+  },
+  "commands": [
+    {
+      "name": "preview",
+      "run": [
+        "python",
+        "tools/preview.py"
+      ],
+      "args": "<video> [--seconds N] [--plan-only]",
+      "voiceKeys": true,
+      "help": "Plan the opening preview, voice only those beats, mix and render them -> build/preview.mp4 (--plan-only: the plan alone)"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "voice",
+      "id": "preview.approved",
+      "run": [
+        "python",
+        "tools/preview.py",
+        "--gate"
+      ],
+      "severity": "fail",
+      "when": "before"
+    }
+  ],
+  "skills": []
+}

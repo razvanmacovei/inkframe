@@ -1,0 +1,63 @@
+{
+ "fps": 30,
+ "total": 5.0,
+ "audioDur": 3.95,
+ "leadIn": 0,
+ "scenes": [
+  {
+   "id": "spark",
+   "chapter": "One small spark",
+   "start": 0.0,
+   "end": 5.0,
+   "beats": [
+    {
+     "text": "Every big idea starts with one small spark.",
+     "start": 0.0,
+     "dur": 5.0,
+     "words": [
+      {
+       "w": "Every",
+       "s": 0.45,
+       "e": 0.845
+      },
+      {
+       "w": "big",
+       "s": 0.905,
+       "e": 1.23
+      },
+      {
+       "w": "idea",
+       "s": 1.29,
+       "e": 1.65
+      },
+      {
+       "w": "starts",
+       "s": 1.71,
+       "e": 2.14
+      },
+      {
+       "w": "with",
+       "s": 2.2,
+       "e": 2.56
+      },
+      {
+       "w": "one",
+       "s": 2.62,
+       "e": 2.945
+      },
+      {
+       "w": "small",
+       "s": 3.005,
+       "e": 3.4
+      },
+      {
+       "w": "spark.",
+       "s": 3.46,
+       "e": 3.89
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+{
+ "fps": 30,
+ "total": 22.9,
+ "audioDur": 18.4,
+ "leadIn": 0.4,
+ "scenes": [
+  {
+   "id": "intro",
+   "chapter": "A drawn hello",
+   "start": 0.4,
+   "end": 8.3,
+   "beats": [
+    {
+     "text": "Every frame here is drawn in code.",
+     "start": 0.4,
+     "dur": 2.6,
+     "words": [
+      {"w": "Every", "s": 0.4, "e": 0.685},
+      {"w": "frame", "s": 0.736, "e": 1.021},
+      {"w": "here", "s": 1.071, "e": 1.357},
+      {"w": "is", "s": 1.407, "e": 1.692},
+      {"w": "drawn", "s": 1.743, "e": 2.028},
+      {"w": "in", "s": 2.079, "e": 2.364},
+      {"w": "code.", "s": 2.414, "e": 2.7}
+     ]
+    },
+    {
+     "text": "A mascot walks in and waves.",
+     "start": 3.15,
+     "dur": 2.4,
+     "words": [
+      {"w": "A", "s": 3.15, "e": 3.455},
+      {"w": "mascot", "s": 3.508, "e": 3.813},
+      {"w": "walks", "s": 3.867, "e": 4.171},
+      {"w": "in", "s": 4.225, "e": 4.53},
+      {"w": "and", "s": 4.583, "e": 4.888},
+      {"w": "waves.", "s": 4.942, "e": 5.246}
+     ]
+    },
+    {
+     "text": "Things pop in, then leave cleanly.",
+     "start": 5.7,
+     "dur": 2.6,
+     "words": [
+      {"w": "Things", "s": 5.7, "e": 6.033},
+      {"w": "pop", "s": 6.092, "e": 6.425},
+      {"w": "in,", "s": 6.483, "e": 6.816},
+      {"w": "then", "s": 6.875, "e": 7.208},
+      {"w": "leave", "s": 7.267, "e": 7.6},
+      {"w": "cleanly.", "s": 7.658, "e": 7.991}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "how",
+   "chapter": "How it works",
+   "start": 10.5,
+   "end": 18.4,
+   "beats": [
+    {
+     "text": "One beat is one sentence and one picture.",
+     "start": 10.5,
+     "dur": 2.8,
+     "words": [
+      {"w": "One", "s": 10.5, "e": 10.771},
+      {"w": "beat", "s": 10.819, "e": 11.09},
+      {"w": "is", "s": 11.137, "e": 11.408},
+      {"w": "one", "s": 11.456, "e": 11.727},
+      {"w": "sentence", "s": 11.775, "e": 12.046},
+      {"w": "and", "s": 12.094, "e": 12.365},
+      {"w": "one", "s": 12.412, "e": 12.683},
+      {"w": "picture.", "s": 12.731, "e": 13.002}
+     ]
+    },
+    {
+     "text": "The clock keeps time for every word.",
+     "start": 13.45,
+     "dur": 2.6,
+     "words": [
+      {"w": "The", "s": 13.45, "e": 13.735},
+      {"w": "clock", "s": 13.786, "e": 14.071},
+      {"w": "keeps", "s": 14.121, "e": 14.407},
+      {"w": "time", "s": 14.457, "e": 14.742},
+      {"w": "for", "s": 14.793, "e": 15.078},
+      {"w": "every", "s": 15.129, "e": 15.414},
+      {"w": "word.", "s": 15.464, "e": 15.75}
+     ]
+    },
+    {
+     "text": "And that is the whole idea.",
+     "start": 16.2,
+     "dur": 2.2,
+     "words": [
+      {"w": "And", "s": 16.2, "e": 16.476},
+      {"w": "that", "s": 16.525, "e": 16.801},
+      {"w": "is", "s": 16.85, "e": 17.126},
+      {"w": "the", "s": 17.175, "e": 17.451},
+      {"w": "whole", "s": 17.5, "e": 17.776},
+      {"w": "idea.", "s": 17.825, "e": 18.101}
+     ]
+    }
+   ]
+  }
+ ]
+}

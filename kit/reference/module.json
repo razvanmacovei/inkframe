@@ -1,0 +1,41 @@
+{
+  "name": "reference",
+  "description": "Measure a reference video and compare ours against it: cut cadence, density, palette, line weight",
+  "requires": [],
+  "defaults": {
+    "dir": "references",
+    "captionBox": [
+      0.22,
+      0.74,
+      0.78,
+      0.93
+    ],
+    "every": 3,
+    "target": "",
+    "tolerance": 0.25
+  },
+  "commands": [
+    {
+      "name": "reference",
+      "run": [
+        "python",
+        "tools/reference/run.py"
+      ],
+      "args": "cuts|density|palette|lineweight|metrics|contactsheet|pair|measure|compare ...",
+      "help": "Reference measurements and the comparison of our render against them"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "qa",
+      "id": "reference.match",
+      "run": [
+        "python",
+        "tools/reference/run.py",
+        "gate"
+      ],
+      "severity": "warn"
+    }
+  ],
+  "skills": []
+}

@@ -1,0 +1,79 @@
+{
+  "name": "sound",
+  "description": "Sound: licensed library (fetched, never committed), synthesized music and effects, the per-scene sound script, the mixer and the credit block",
+  "requires": [],
+  "defaults": {
+    "lufs": -14.0,
+    "lufsTolerance": 0.3,
+    "lufsGateTolerance": 1.0,
+    "truePeakDb": -1.5,
+    "truePeakMax": -1.0,
+    "monoLossMaxDb": 3.0,
+    "musicUnderDb": 20.0,
+    "bedUnderDb": 20.0,
+    "duckDb": 6.0,
+    "duckAttack": 0.06,
+    "duckRelease": 0.45,
+    "duckHold": 0.15,
+    "moodXfade": 2.5,
+    "musicFadeIn": 2.0,
+    "musicFadeOut": 3.0,
+    "bedFade": 1.0,
+    "cutFadeOut": 0.25,
+    "cutFadeIn": 0.8,
+    "cueDbMin": -36.0,
+    "cueDbMax": 0.0,
+    "beforeLead": 0.12,
+    "pauseNeed": 0.25,
+    "pauseMoveMax": 1.2,
+    "minCueGap": 0.15,
+    "tailWarn": 0.75,
+    "varyTakes": 4,
+    "maxRepeats": 3,
+    "defaultMood": "calm",
+    "timelineCues": true,
+    "minFreeGb": 3.0
+  },
+  "commands": [
+    {
+      "name": "sound",
+      "run": [
+        "python",
+        "sound/mix.py"
+      ],
+      "args": "<video> [--music synth|library] [--no-music] [--sfx synth|library] [--no-sfx] [--repick] [--dry-run]",
+      "help": "Build audio/music.wav, sfx.wav and mix.wav, sound-manifest.json and credits.md from the narration and the sound script"
+    },
+    {
+      "name": "sounds",
+      "run": [
+        "python",
+        "sound/library.py"
+      ],
+      "args": "fetch | verify | search <words> | show <id> | recommend --intent <name> | intents | status",
+      "help": "The sound library: fetch into the cache, verify hashes, search, recommend for an intent"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "sound",
+      "id": "sound.script",
+      "run": [
+        "python",
+        "sound/gate.py",
+        "script"
+      ],
+      "when": "before"
+    },
+    {
+      "stage": "qa",
+      "id": "sound.mix",
+      "run": [
+        "python",
+        "sound/gate.py",
+        "mix"
+      ]
+    }
+  ],
+  "skills": []
+}

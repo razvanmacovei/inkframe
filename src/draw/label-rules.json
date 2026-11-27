@@ -1,0 +1,6 @@
+{
+  "_note": "Label sizing rules shared by src/draw/text.ts (render) and the label fit check (QA). All lengths in px at 1920x1080 unless marked em (fraction of the font size).",
+  "pill": {"hRatio": 1.5, "lineGap": 1.1, "baseline": 0.34, "sw": 7, "amp": 2.5, "margin": 0.2, "maxW": 1500, "shrinkFloor1": 0.85, "minScale": 0.72},
+  "pillS": {"hRatio": 1.55, "lineGap": 1.1, "baseline": 0.35, "sw": 9, "amp": 2.5, "margin": 0.2, "maxW": 1500, "shrinkFloor1": 0.85, "minScale": 0.72},
+  "frame": {"w": 1920, "h": 1080, "captionTop": 880, "edge": 20}
+}

@@ -1,0 +1,19 @@
+{
+ "title": "One Beat, Ten Themes",
+ "format": "long",
+ "music": false,
+ "leadIn": 0.3,
+ "scenes": [
+  {
+   "id": "spark",
+   "chapter": "One small spark",
+   "beats": [
+    {
+     "text": "Every big idea starts with one small spark.",
+     "visual": "The mascot enters, a light bulb arrives beside it and lights up; the mascot reacts."
+    }
+   ]
+  }
+ ],
+ "endCardLine": "one beat, ten looks"
+}

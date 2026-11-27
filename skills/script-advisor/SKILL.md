@@ -1,0 +1,76 @@
+---
+name: script-advisor
+description: Review a long-video script against the retention structure (hook with no intro, stakes, the lead character's mission, re-hooks, payoff, tease, length) and record PASS or FIX with beat-level fixes. Use after the script is written and before any voice credits are spent, or when asked to review, tighten or restructure a script.
+---
+
+# Script advisor
+
+A weak script cannot be fixed by animation. This skill is the second reader after the author: harsh, specific, and it ends in a verdict of pass or fix with one line. It checks the structure every long video follows, the pacing that holds viewers, and what the channel's own numbers taught.
+
+## 0. What is on
+Run `inkframe modules` (or read `modules` in `inkframe.config.json`) first. This skill comes with the `script` module.
+- `script` off: there is no `inkframe check`, no stamp and no voice gate. The reading checks of section 3 still apply to any script; write the verdict in `status.md` only.
+- `hooks` off: there is no hook advisor before this one and no hook bank. Judge the hook here, by the rules in section 2.
+- `owner` off: skip the feedback file. `analytics` off: skip the lessons command and read the project's lessons file if it keeps one.
+- `topic` off: there is no scorecard phrase to find in the title.
+
+**The gate is real.** With `script` on, `inkframe voice <video>` is refused until every advisor named in the `advisors` setting passed on the current script. The stamps are tied to a hash of the title and every narration line.
+
+Inputs: `script.json`, `research.md` (the fact table and the angle), `status.md` (title and thumbnail ideas, the hook type), the project's `CLAUDE.md` (voice, audience, writing rules, the retention target if the project states one), the lessons (`inkframe lessons list`), the owner's feedback file.
+
+## 1. Run the machine checks first
+```
+inkframe check <video>            # must pass: it checks the structure below
+inkframe review <video> status    # the advisors before this one must already be pass on the current script
+```
+A failure in the check is a FIX here, no discussion.
+
+## 2. The structure (every long video)
+Every number is a setting of the `script` module; the engine defaults are in `kit/script/module.json`.
+
+| Part | Where | Marked in `script.json` | What the advisor reads for |
+|---|---|---|---|
+| Hook | the first seconds | `hook_type` (with `hooks` on); the first beat, at most `hook.maxWords` words (default: 15), with a `visual` | the strongest fact shown, one concrete image, no intro |
+| Promise | early (`hook.promiseWindowSeconds`, default: 20) | `"promise": true` | the journey in one line |
+| Stakes | early (`hook.stakesWindowSeconds`, default: 30) | `"stakes": true` | why the viewer should care, in their own life, without fear and without advice the project rules out |
+| Mission | first scene to last | loop `mission`, opened in the first scene, paid off in the last | a goal the lead character chases or a problem it keeps failing to solve; visual; advanced by every section |
+| Re-hooks | at a regular interval (warn over `loops.rehookWarnSeconds`, default: 60; fail over `loops.rehookFailSeconds`, default: 90) | a new `loop_open`, or `"rehook": true` | is each one a real new question, a reveal or a turn, or only a label? |
+| Mini payoffs | between the re-hooks | `loop_payoff`, `gag` | a question answered, a reveal, a gag that lands a fact |
+| Payoff | last scene | loop `title` paid off | the title question answered plainly, as strongly as the source allows, matching the title's promise |
+| Tease | last lines | `"tease": true` or `"handoff": true` | a fresh question that makes the next video wanted; it names a next video only if that video's folder with a written script exists |
+| Length | the whole script | the check's estimate | inside `long.minSeconds` to `long.warnSeconds` and `long.words`; nothing padded, nothing repeated |
+
+## 3. What the advisor judges by reading (not machine-checkable)
+- **The opening is the strongest part of the video.** If a later section has a stronger fact, move it up.
+- **One thread.** Every section moves the one narrative forward. A fact that hangs off the thread is cut.
+- **Mechanics sections** stay short, with a question or a gag inside them at a regular interval, and never delay the strongest reveal.
+- **Each section ends on a hook into the next:** the last beat of a scene opens or sharpens a question.
+- **Every loop is paid off**, and the payoff is a real answer, not a change of subject.
+- **Humor in every section**, dry and visual: the drawing does the joke.
+- **No recap, no repetition**, no sentence that says again what a previous one said.
+- **One beat is one or two short sentences and one new visual.** A beat with two ideas is split.
+- **Claims:** every beat maps to a fact-table row and the hedge travels with the claim. No beat and no planned label is stronger than its source. A correlation is not proof. Debated stays debated.
+- **Voice:** short sentences, second person, plain words, numbers the viewer can picture, no hype, no narrator phrases.
+- **Retention risk map:** mark the two beats where viewers are most likely to leave (a long explanation, a stretch with nothing new opened) and say what fixes them.
+- **Lessons and feedback:** every standing lesson and every item of the owner's checklist that applies to a script is met.
+
+## 4. Verdict
+In `status.md`, under the notes:
+```
+Script advisor (YYYY-MM-DD): PASS | FIX
+Structure: hook <type> / stakes at <time> / mission "<one line>" / longest gap between re-hooks <n> s / payoff at <time> / tease "<line>"
+Length: <n> words, estimated <time>. Retention risks: <beat ids and why>.
+Fixes (on FIX): <beat id>: <what to change>, ...
+```
+Then record it on the current script:
+```
+inkframe review <video> stamp script-advisor pass --note "longest re-hook gap <n> s, <n> words"
+inkframe review <video> stamp script-advisor fix --note "<the main reason in one line>"
+```
+On FIX: the author fixes the script and runs `inkframe check <video>` again; then the hook advisor (if the cold open changed), this advisor and the remaining advisors run again, because any narration edit voids every stamp. After the advisors passed, the script is ready for the owner's read: note it under "For the owner" in `status.md`. The assistant records the owner's answer with `inkframe review <video> stamp owner <approved|changes|pending>`; whether it blocks the voice is the `ownerReadRequired` setting.
+
+## Do not
+- Do not pass a script that the check fails, or that only passes because markers were sprinkled on beats that do not do the job. A `"rehook": true` on a sentence that opens nothing is a FIX.
+- Do not lengthen a script to reach the minimum with padding. Add a real section on the same thread.
+- Do not pass a script because its author is sure of it, and never stamp a verdict for a read that did not happen.
+- Do not copy another channel's script structure or lines. Their outliers are evidence of demand only.

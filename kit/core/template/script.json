@@ -1,0 +1,24 @@
+{
+  "title": "WORKING TITLE",
+  "format": "long",
+  "music": true,
+  "beatGap": 0.15,
+  "scenes": [
+    {
+      "id": "cold",
+      "chapter": "The question",
+      "beats": [
+        {"text": "One concrete line that lands in under five seconds.", "visual": "The one drawing that carries the hook, on screen from frame 1"},
+        {"text": "Why it matters to the viewer.", "visual": "The mascot in the everyday situation"}
+      ]
+    },
+    {
+      "id": "answer",
+      "chapter": "The answer",
+      "beats": [
+        {"text": "The answer, said plainly.", "visual": "The diagram that explains it, built step by step"},
+        {"text": "One line that sends the viewer off.", "visual": "The mascot waves"}
+      ]
+    }
+  ]
+}

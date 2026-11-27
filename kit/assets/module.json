@@ -1,0 +1,57 @@
+{
+  "name": "assets",
+  "description": "The asset manifest: what a video needs drawn, checked against the library before any shot",
+  "requires": [],
+  "defaults": {
+    "manifest": "assets.md",
+    "required": true,
+    "kinds": [
+      "mascot-pose",
+      "prop",
+      "background",
+      "character",
+      "effect",
+      "text"
+    ],
+    "kitFile": "shots/kit.tsx",
+    "sets": {
+      "required": true,
+      "minLayers": 3,
+      "minProps": 4,
+      "flatBackgrounds": [
+        "paper",
+        "plain",
+        "flat",
+        "white",
+        "solid",
+        "none"
+      ]
+    }
+  },
+  "commands": [
+    {
+      "name": "assets",
+      "run": [
+        "python",
+        "tools/assets.py"
+      ],
+      "args": "[video] [--library [word]]",
+      "help": "Check the video's asset manifest, or list what the library already has"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "assets",
+      "id": "assets.manifest",
+      "run": [
+        "python",
+        "tools/assets.py",
+        "--gate"
+      ],
+      "severity": "fail"
+    }
+  ],
+  "skills": [
+    "motion-graphics"
+  ]
+}

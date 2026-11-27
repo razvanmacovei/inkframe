@@ -1,0 +1,91 @@
+{
+  "name": "shorts",
+  "description": "Native vertical Shorts: scaffolding and the anti-template fingerprint against the last N Shorts",
+  "requires": [],
+  "defaults": {
+    "dir": "shorts",
+    "metadata": "metadata.md",
+    "compareLast": 10,
+    "distinct": true,
+    "hashtagsMax": 2,
+    "gagTypes": [
+      "failed-button",
+      "progress-stall",
+      "unimpressed-object",
+      "you-are-data",
+      "object-mirrors",
+      "wrong-tool",
+      "label-sticks",
+      "scale-swap",
+      "failed-escape",
+      "demo-gone-wrong"
+    ],
+    "genericDrawings": [
+      "mascot"
+    ],
+    "similarity": {
+      "minShared": 2,
+      "jaccardWithShared": 0.4,
+      "jaccard": 0.5
+    },
+    "inheritKeys": [
+      "profile",
+      "voice",
+      "provider",
+      "model",
+      "voice_settings",
+      "rate",
+      "beatGap"
+    ]
+  },
+  "commands": [
+    {
+      "name": "new-short",
+      "run": [
+        "python",
+        "tools/shorts.py",
+        "new"
+      ],
+      "args": "<video> <slug>",
+      "help": "Scaffold a native vertical Short inside a video folder"
+    },
+    {
+      "name": "unique",
+      "run": [
+        "python",
+        "tools/shorts.py",
+        "unique"
+      ],
+      "args": "<video> (a video or one of its Shorts)",
+      "help": "Fingerprint check: not too similar to the last N Shorts, distinct within the video"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "check",
+      "id": "shorts.fingerprint",
+      "run": [
+        "python",
+        "tools/shorts.py",
+        "fingerprint",
+        "--gate"
+      ],
+      "severity": "fail",
+      "when": "before"
+    },
+    {
+      "stage": "publish",
+      "id": "shorts.unique",
+      "run": [
+        "python",
+        "tools/shorts.py",
+        "unique",
+        "--gate"
+      ],
+      "severity": "fail"
+    }
+  ],
+  "skills": [
+    "make-shorts"
+  ]
+}

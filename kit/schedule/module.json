@@ -1,0 +1,58 @@
+{
+  "name": "schedule",
+  "description": "The publishing slots, defined once: days, time and timezone are settings",
+  "requires": [],
+  "defaults": {
+    "timezone": "UTC",
+    "time": "18:00",
+    "longDays": [
+      "Mon",
+      "Fri"
+    ],
+    "shortDays": {
+      "Mon": [
+        "Tue",
+        "Wed",
+        "Thu"
+      ],
+      "Fri": [
+        "Sat",
+        "Sun"
+      ]
+    },
+    "show": [
+      [
+        "UTC",
+        "UTC"
+      ]
+    ],
+    "weeks": 2,
+    "kitFile": "upload-kit.md",
+    "shortsDir": "shorts"
+  },
+  "commands": [
+    {
+      "name": "slots",
+      "run": [
+        "python",
+        "tools/schedule.py",
+        "slots"
+      ],
+      "args": "[--weeks N] [--from YYYY-MM-DD] | shorts-for YYYY-MM-DD",
+      "help": "The next long-video and Shorts slots in the configured timezone"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "publish",
+      "id": "schedule.slot",
+      "run": [
+        "python",
+        "tools/schedule.py",
+        "--gate"
+      ],
+      "severity": "fail"
+    }
+  ],
+  "skills": []
+}

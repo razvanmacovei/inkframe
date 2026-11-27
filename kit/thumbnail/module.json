@@ -1,0 +1,114 @@
+{
+  "name": "thumbnail",
+  "description": "Three thumbnail concepts and the phone-size check",
+  "requires": [],
+  "defaults": {
+    "files": [
+      "thumbnail",
+      "thumbnail-alt1",
+      "thumbnail-alt2"
+    ],
+    "source": "shots/thumbnails.tsx",
+    "kitFile": "upload-kit.md",
+    "phone": [
+      168,
+      94
+    ],
+    "preview": [
+      320,
+      180
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "maxWords": 3,
+    "pillMaxWords": 2,
+    "textTags": [
+      "Big",
+      "PillS"
+    ],
+    "pillTags": [
+      "PillS"
+    ],
+    "plainChars": "^[A-Z0-9 ?!.,'’]+$",
+    "bigMin": 150,
+    "bigFail": 120,
+    "requireMascot": true,
+    "strongExpressions": [
+      "surprised",
+      "scared",
+      "worried",
+      "dazed",
+      "smug",
+      "grin",
+      "yawn",
+      "happy",
+      "curious"
+    ],
+    "mildExpressions": [
+      "happy",
+      "curious"
+    ],
+    "contrastMin": 140,
+    "stdMin": 35,
+    "edgeMax": 0.32,
+    "diffMin": 30,
+    "diffWarn": 45,
+    "mascotAreaMin": 0.45,
+    "mascotAreaTarget": 0.6,
+    "mascotBox": {
+      "halfWidth": 110,
+      "hairAbove": 30
+    },
+    "conceptsTable": true,
+    "noTitleWords": true,
+    "signatureTags": [],
+    "requireNumber": false,
+    "numberTags": [
+      "Stopwatch",
+      "Timer",
+      "Clock",
+      "Counter",
+      "Countdown"
+    ],
+    "warmMin": 0.0,
+    "coolMax": 1.0
+  },
+  "commands": [
+    {
+      "name": "thumbcheck",
+      "run": [
+        "python",
+        "tools/thumbcheck.py"
+      ],
+      "args": "<video> [--out DIR]",
+      "help": "The three thumbnails at phone size: words, mascot, contrast, clutter, three concepts"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "qa",
+      "id": "thumbnail.phone-size",
+      "run": [
+        "python",
+        "tools/thumbcheck.py",
+        "--gate"
+      ],
+      "severity": "warn"
+    },
+    {
+      "stage": "publish",
+      "id": "thumbnail.check",
+      "run": [
+        "python",
+        "tools/thumbcheck.py",
+        "--gate"
+      ],
+      "severity": "fail"
+    }
+  ],
+  "skills": [
+    "thumbnails-and-titles"
+  ]
+}

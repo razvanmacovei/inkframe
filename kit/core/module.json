@@ -1,0 +1,91 @@
+{
+  "name": "core",
+  "description": "What every project needs to make a video: voice, typecheck, frames, render, mux, docs",
+  "requires": [],
+  "defaults": {
+    "beatGap": 0.22,
+    "sceneGap": 0.95,
+    "leadIn": 0.4,
+    "endCard": 4.5,
+    "short": {"sceneGap": 0.5, "leadIn": 0, "endCard": 0},
+    "clipHead": 0.05,
+    "clipTail": 0.16,
+    "chapterCards": true,
+    "render": {"crf": 18, "jpegQuality": 92, "draftScale": 0.5, "audioBitrate": "192k"},
+    "mix": {"musicGain": 0.06, "sfxGain": 1.0, "lufs": -14, "limit": 0.82},
+    "voice": {
+      "default": "elevenlabs",
+      "fallback": "edge",
+      "configDir": "~/.config/inkframe",
+      "providers": {
+        "elevenlabs": {
+          "kind": "elevenlabs",
+          "label": "ElevenLabs",
+          "voice": "",
+          "model": "eleven_multilingual_v2",
+          "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true, "speed": 1.0},
+          "env": "ELEVENLABS_API_KEY",
+          "keyFile": "elevenlabs.env",
+          "ledger": "elevenlabs_usage.json",
+          "limit": 0,
+          "lowWaterShare": 0.2,
+          "creditsPerVideo": 0,
+          "concurrency": 2
+        },
+        "edge": {
+          "kind": "edge",
+          "label": "edge-tts (free, unofficial endpoint)",
+          "voice": "en-US-AndrewNeural",
+          "rate": "-3%",
+          "concurrency": 3
+        },
+        "kokoro": {
+          "kind": "kokoro",
+          "label": "Kokoro (local, free)",
+          "voice": "am_michael",
+          "speed": 1.0,
+          "lang": "en-us",
+          "modelDir": "~/.cache/inkframe/kokoro",
+          "model": "kokoro-v1.0.onnx",
+          "voices": "voices-v1.0.bin"
+        },
+        "placeholder": {
+          "kind": "placeholder",
+          "label": "placeholder (a tone per word, no network: layout, previews, tests)",
+          "voice": "tone",
+          "wps": 2.8
+        }
+      }
+    }
+  },
+  "commands": [
+    {"name": "voice", "run": ["python", "tools/tts.py"], "args": "[video] [--redo <scene>[:<beat>]] [--beats <ids>] [--force] [--no-fallback] [--dry-run] [--provider <name>] | check [--live] [--provider <name>]", "voiceKeys": true,
+     "help": "one clip per beat (cached by text hash) -> audio/narration.wav and timeline.json; `voice check` reports keys and credits"},
+    {"name": "credits", "run": ["python", "tools/elevenlabs.py", "credits"], "args": "", "voiceKeys": true,
+     "help": "ElevenLabs credits remaining (API or local ledger)"},
+    {"name": "typecheck", "run": ["tsx", "cli/core.ts", "typecheck"], "args": "<video>",
+     "help": "tsc over the engine, the theme and the video's shots"},
+    {"name": "frame", "run": ["tsx", "cli/core.ts", "frame"], "args": "<video> <seconds> [out.jpg]",
+     "help": "render one frame (fast visual check)"},
+    {"name": "frames", "run": ["node", "tools/frames.mjs"], "args": "<video> [scene ...] [--at 0.8] [--phone]",
+     "help": "one still per beat of the given scenes -> build/frames/sheet_NN.jpg"},
+    {"name": "stills", "run": ["tsx", "cli/core.ts", "stills"], "args": "<video>",
+     "help": "thumbnail.png, thumbnail-alt1.png, thumbnail-alt2.png (when shots/thumbnails.tsx exists)"},
+    {"name": "studio", "run": ["tsx", "cli/core.ts", "studio"], "args": "<video>",
+     "help": "Remotion Studio preview"},
+    {"name": "render", "run": ["tsx", "cli/render.ts", "render"], "args": "<video> [--no-cache] [--frames=a-b] [--scale=n]",
+     "help": "silent picture by scene segments (cached in build/segments) -> build/picture.mp4, then mux with audio/mix.wav -> video.mp4"},
+    {"name": "draft", "run": ["tsx", "cli/render.ts", "draft"], "args": "<video> [--scale=n]",
+     "help": "the whole video at half size (setting render.draftScale) with the mix -> build/draft.mp4, and the full-render estimate"},
+    {"name": "mux", "run": ["python", "tools/finalize.py"], "args": "<video>",
+     "help": "redo only the last step: build/picture.mp4 + audio -> video.mp4 (no frames rendered)"},
+    {"name": "docs", "run": ["python", "tools/build_docs.py"], "args": "<video>",
+     "help": "script.md, captions.srt, chapters.txt from the real timings"},
+    {"name": "clean", "run": ["tsx", "cli/core.ts", "clean"], "args": "<video>",
+     "help": "delete regenerable files: build/ and audio/*.wav (the voice cache is kept)"},
+    {"name": "setup", "run": ["tsx", "cli/core.ts", "setup"], "args": "",
+     "help": "install node_modules and the Python venv (once per machine)"}
+  ],
+  "gates": [],
+  "skills": []
+}

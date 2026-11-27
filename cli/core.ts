@@ -1,0 +1,175 @@
+// The core commands written in TypeScript: typecheck, frame, stills, studio, clean, setup (render and
+// draft live in cli/render.ts).
+// Declared in kit/core/module.json as ["tsx", "cli/core.ts", "<name>"]; the CLI passes the video
+// folder first and sets INKFRAME_HOME, INKFRAME_PROJECT, INKFRAME_CONFIG, INKFRAME_THEME, VIDEO_DIR.
+import {spawnSync} from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const home = process.env.INKFRAME_HOME ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const bin = (name: string) => path.join(home, 'node_modules', '.bin', name);
+const python = path.join(home, '.venv', 'bin', 'python');
+
+/** The persistent webpack cache costs about 250 MB per video and theme pair: every bundle here is built without it. */
+const NO_CACHE = '--bundle-cache=false';
+
+class Stop extends Error {}
+const stop = (msg: string): never => {
+  throw new Stop(msg);
+};
+
+function run(cmd: string, args: string[], cwd = home): number {
+  const r = spawnSync(cmd, args, {cwd, stdio: 'inherit', env: process.env});
+  if (r.error) stop(`could not run ${cmd}: ${r.error.message}`);
+  return r.status ?? 1;
+}
+const must = (cmd: string, args: string[], cwd = home): void => {
+  const code = run(cmd, args, cwd);
+  if (code !== 0) process.exit(code);
+};
+
+function videoDir(arg: string | undefined): string {
+  const dir = arg && !arg.startsWith('-') ? path.resolve(arg) : process.env.VIDEO_DIR;
+  if (!dir || !fs.existsSync(path.join(dir, 'script.json'))) stop(`a video folder with script.json is required (got ${arg ?? 'nothing'})`);
+  process.env.VIDEO_DIR = dir;
+  return dir!;
+}
+const needModules = (): void => {
+  if (!fs.existsSync(path.join(home, 'node_modules', 'remotion'))) stop('node_modules missing. Run: inkframe setup');
+};
+function timeline(video: string): {fps?: number; total: number} {
+  const f = path.join(video, 'timeline.json');
+  if (!fs.existsSync(f)) stop(`timeline.json missing. Run: inkframe voice ${path.basename(video)}`);
+  return JSON.parse(fs.readFileSync(f, 'utf8'));
+}
+/** The folder Remotion serves as static files: the video's audio (made if missing, so stills work before the mix). */
+function publicDir(video: string): string {
+  const dir = path.join(video, 'audio');
+  fs.mkdirSync(dir, {recursive: true});
+  return dir;
+}
+const themeDir = (): string => process.env.INKFRAME_THEME ?? path.join(home, 'themes', 'default');
+
+// ------------------------------------------------------------------ typecheck
+/** The tsconfig of one video: the engine, the theme and the video's shots, with the bundle's aliases. */
+export function videoTsconfig(engine: string, video: string, theme: string): Record<string, unknown> {
+  const src = path.join(engine, 'src');
+  const dflt = path.join(engine, 'themes', 'default');
+  const themes = path.resolve(theme) === dflt ? [dflt] : [path.resolve(theme), dflt];
+  const nm = path.join(engine, 'node_modules');
+  return {
+    extends: path.join(engine, 'tsconfig.json'),
+    compilerOptions: {
+      paths: {
+        '@engine/*': [`${src}/*`],
+        'inkframe/*': [`${src}/*`],
+        // a video without shots/thumbnails.tsx (a Short) falls back to the engine's empty stand-in
+        '@video/shots/thumbnails': [`${video}/shots/thumbnails`, `${src}/noThumbnails`],
+        '@video/*': [`${video}/*`],
+        '@theme': themes.map((t) => `${t}/index`),
+        '@theme/*': themes.map((t) => `${t}/*`),
+        // shots and themes live outside the engine: point their bare imports at the engine's node_modules
+        react: [`${nm}/@types/react`],
+        'react/*': [`${nm}/@types/react/*`],
+        '*': [`${nm}/*`],
+      },
+      typeRoots: [path.join(nm, '@types')],
+    },
+    include: [src, `${video}/shots`, ...themes],
+    exclude: [nm],
+  };
+}
+
+function typecheck(args: string[]): void {
+  const video = videoDir(args[0]);
+  needModules();
+  const outDir = path.join(process.env.INKFRAME_PROJECT ?? video, '.inkframe');
+  fs.mkdirSync(outDir, {recursive: true});
+  const file = path.join(outDir, 'tsconfig.video.json');
+  fs.writeFileSync(file, JSON.stringify(videoTsconfig(home, video, themeDir()), null, 1));
+  must(bin('tsc'), ['-p', file]);
+  console.log('typecheck ok');
+}
+
+// ------------------------------------------------------------------ frame, stills, studio
+function frame(args: string[]): void {
+  const video = videoDir(args[0]);
+  needModules();
+  const sec = Number(args[1]);
+  if (args[1] === undefined || Number.isNaN(sec)) stop('Usage: inkframe frame <video> <seconds> [out.jpg]');
+  const tl = timeline(video);
+  const out = args[2] ? path.resolve(process.env.INKFRAME_CWD ?? process.cwd(), args[2]) : path.join(video, 'build', 'frames', `f_${args[1]}.jpg`);
+  fs.mkdirSync(path.dirname(out), {recursive: true});
+  must(bin('remotion'), ['still', 'src/index.ts', 'Main', out, `--frame=${Math.round(sec * (tl.fps ?? 30))}`, '--image-format=jpeg', `--public-dir=${publicDir(video)}`, '--log=error', NO_CACHE]);
+  console.log(out);
+}
+
+function stills(args: string[]): void {
+  const video = videoDir(args[0]);
+  if (!['tsx', 'ts'].some((x) => fs.existsSync(path.join(video, 'shots', `thumbnails.${x}`)))) {
+    console.log('stills: no shots/thumbnails.tsx in this video, nothing to render');
+    return;
+  }
+  needModules();
+  timeline(video);
+  const empty = path.join(video, 'build', 'empty-public');
+  fs.mkdirSync(empty, {recursive: true});
+  for (const [id, file] of [['Thumb1', 'thumbnail.png'], ['Thumb2', 'thumbnail-alt1.png'], ['Thumb3', 'thumbnail-alt2.png']]) {
+    must(bin('remotion'), ['still', 'src/index.ts', id, path.join(video, file), `--public-dir=${empty}`, '--log=error', NO_CACHE]);
+  }
+}
+
+function studio(args: string[]): void {
+  const video = videoDir(args[0]);
+  needModules();
+  timeline(video);
+  process.exit(run(bin('remotion'), ['studio', 'src/index.ts', `--public-dir=${publicDir(video)}`, NO_CACHE, ...args.slice(1)]));
+}
+
+// ------------------------------------------------------------------ clean, setup
+function clean(args: string[]): void {
+  const video = videoDir(args[0]);
+  fs.rmSync(path.join(video, 'build'), {recursive: true, force: true});
+  for (const f of ['narration.wav', 'music.wav', 'sfx.wav', 'mix.wav']) fs.rmSync(path.join(video, 'audio', f), {force: true});
+  // the mix is gone, so the composition must not ask for it (timeline.json "mix", set by the mixer)
+  const tlFile = path.join(video, 'timeline.json');
+  if (fs.existsSync(tlFile)) {
+    const tl = JSON.parse(fs.readFileSync(tlFile, 'utf8'));
+    if ('mix' in tl) {
+      delete tl.mix;
+      fs.writeFileSync(tlFile, JSON.stringify(tl, null, 1));
+    }
+  }
+  console.log(`cleaned ${video} (the voice cache is kept: inkframe voice rebuilds the narration offline)`);
+}
+
+function setup(): void {
+  // exactly the versions of package-lock.json (npm ci), never a fresh resolve
+  must('npm', ['ci', '--no-audit', '--no-fund']);
+  if (!fs.existsSync(python)) must('python3', ['-m', 'venv', path.join(home, '.venv')]);
+  must(python, ['-m', 'pip', 'install', '-q', '--upgrade', 'pip']);
+  const req = path.join(home, 'requirements.txt');
+  if (fs.existsSync(req)) must(python, ['-m', 'pip', 'install', '-q', '-r', req]);
+  else console.log(`WARNING: ${req} is missing, no Python packages installed`);
+  for (const tool of ['ffmpeg', 'ffprobe']) {
+    if (spawnSync(tool, ['-version'], {stdio: 'ignore'}).status !== 0) console.log(`WARNING: ${tool} not found (for example: brew install ffmpeg)`);
+  }
+  console.log('setup done (inkframe doctor checks the result)');
+}
+
+const COMMANDS: Record<string, (args: string[]) => void> = {typecheck, frame, stills, studio, clean, setup};
+
+const invoked = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invoked) {
+  const [name, ...args] = process.argv.slice(2);
+  const fn = COMMANDS[name];
+  try {
+    if (!fn) stop(`unknown core command "${name}" (${Object.keys(COMMANDS).join(', ')})`);
+    fn(args);
+  } catch (e) {
+    if (!(e instanceof Stop)) throw e;
+    console.error(`inkframe ${name ?? ''}: ${e.message}`);
+    process.exit(1);
+  }
+}

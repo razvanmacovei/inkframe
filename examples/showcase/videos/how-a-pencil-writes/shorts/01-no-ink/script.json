@@ -1,0 +1,86 @@
+{
+ "title": "A Pencil Holds No Ink",
+ "format": "short",
+ "parent": "how-a-pencil-writes",
+ "fingerprint": {
+  "hook": "contrarian",
+  "gag": "wrong-tool",
+  "drawings": [
+   "pencil",
+   "graphite-sheets",
+   "glass-pane"
+  ]
+ },
+ "beatGap": 0.15,
+ "music": true,
+ "leadIn": 0,
+ "endCard": 0,
+ "sceneGap": 0.5,
+ "facts": [
+  "a pencil core is graphite mixed with clay; graphite is carbon in flat sheets that slide over each other",
+  "paper fibres scrape the sheets off the tip; a smooth surface such as glass takes almost nothing"
+ ],
+ "scenes": [
+  {
+   "id": "short",
+   "chapter": "No ink",
+   "sound": {
+    "music": "bgm-morning"
+   },
+   "beats": [
+    {
+     "text": "A pencil does not hold any ink at all.",
+     "visual": "A giant upright pencil fills the frame from frame 0; the mascot looks up at it.",
+     "from": "mark[0]",
+     "lead": {
+      "id": "s-pencil",
+      "takeover": "replace"
+     }
+    },
+    {
+     "text": "Its tip is graphite, carbon stacked in flat sheets like a deck of cards.",
+     "visual": "Sheets stack up beside the tip, one by one.",
+     "from": "new",
+     "lead": {
+      "id": "s-sheets",
+      "takeover": "replace"
+     }
+    },
+    {
+     "text": "Paper fibres scrape those sheets off the tip, one thin layer at a time.",
+     "visual": "The tip drags across a strip of fibres; flakes catch on them.",
+     "from": "new",
+     "lead": {
+      "id": "s-scrape",
+      "takeover": "replace"
+     }
+    },
+    {
+     "text": "Try writing on glass and nothing comes off, because there is nothing to scrape.",
+     "visual": "The mascot tries the pencil on a pane of glass; it skates and leaves no mark.",
+     "gag": true,
+     "from": "new",
+     "sound": [
+      {
+       "cue": "gag",
+       "at": "after"
+      }
+     ],
+     "lead": {
+      "id": "s-glass",
+      "takeover": "replace"
+     }
+    },
+    {
+     "text": "So every grey line you write is a trail of torn sheets, ready for an eraser.",
+     "visual": "The grey line, drawn as tiny sheets; the camera returns to the upright pencil, the frame-0 composition.",
+     "from": "new",
+     "lead": {
+      "id": "s-trail",
+      "takeover": "replace"
+     }
+    }
+   ]
+  }
+ ]
+}

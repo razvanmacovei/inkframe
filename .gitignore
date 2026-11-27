@@ -1,0 +1,22 @@
+node_modules/
+.venv/
+__pycache__/
+.DS_Store
+*.env
+.env*
+# generated per video
+**/build/
+**/audio/
+**/video.mp4
+*.wav
+*.mp3
+*.ogg
+*.flac
+# local state
+.inkframe/
+.runs/
+.remember/
+.claude/settings.local.json
+
+# machine-local config overrides (a voice id, provider settings): never committed
+inkframe.local.json

@@ -1,0 +1,144 @@
+"""The one way an Inkframe tool reads its configuration (docs/CONTRACT.md, section 4).
+
+    from _ctx import ctx
+    c = ctx()
+    c.project, c.home, c.video          # pathlib.Path (video may be None)
+    c.path("data")                      # a configured project path
+    c.setting("thumbnail", "maxWords")  # module setting, after profile overrides
+    c.enabled("topic")                  # is a module on
+    c.tokens()                          # merged theme tokens
+    c.owner_label                       # "The owner" unless configured
+    c.voice()                           # voice config: default, fallback, configDir, providers
+    c.mascot_tags()                     # the tags a shot uses for the mascot (tokens.mascot.tags)
+
+The CLI writes the resolved config to <project>/.inkframe/resolved.json and passes its path in
+INKFRAME_CONFIG. Without that variable (a tool run by hand, a unit test) ctx() falls back to the
+engine defaults, with the current directory as the project.
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+HOME = Path(__file__).resolve().parent.parent
+
+
+def _deep_merge(base, over):
+    out = dict(base)
+    for k, v in (over or {}).items():
+        out[k] = _deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def _module_defaults():
+    out = {}
+    for mf in sorted((HOME / "kit").glob("*/module.json")):
+        m = json.loads(mf.read_text())
+        out[m["name"]] = dict(m.get("defaults") or {})
+    return out
+
+
+def _load_tokens(theme_dir):
+    tokens = json.loads((HOME / "themes" / "default" / "tokens.json").read_text())
+    if theme_dir:
+        f = Path(theme_dir) / "tokens.json"
+        if f.exists() and f.resolve() != (HOME / "themes" / "default" / "tokens.json").resolve():
+            tokens = _deep_merge(tokens, json.loads(f.read_text()))
+    return tokens
+
+
+class Ctx:
+    def __init__(self, cfg, video=None):
+        self.cfg = cfg
+        self.home = Path(cfg.get("home") or HOME)
+        self.project = Path(cfg.get("project") or os.getcwd())
+        self.video = Path(video).resolve() if video else None
+        self.name = cfg.get("name") or self.project.name
+        self.theme_dir = Path(cfg.get("themeDir") or self.home / "themes" / "default")
+        self.owner = cfg.get("owner") or {}
+        self.owner_label = self.owner.get("label") or "The owner"
+        # the same label inside a sentence: "tell the owner", "tell Sam"
+        self.owner_in_sentence = "the" + self.owner_label[3:] if self.owner_label.startswith("The ") else self.owner_label
+        self._tokens = cfg.get("tokens")
+        self._script = None
+        self._warned = False
+
+    # paths ---------------------------------------------------------------------------------
+    def path(self, key):
+        """A configured project path ("videos", "data", or any key of config.paths)."""
+        defaults = {"videos": "videos", "data": "channel"}
+        p = (self.cfg.get("paths") or {}).get(key) or defaults.get(key) or key
+        p = Path(p)
+        return p if p.is_absolute() else self.project / p
+
+    def data(self, *parts):
+        """A file or folder under the project's data path (kit data: topics, hooks, lessons...)."""
+        return self.path("data").joinpath(*parts)
+
+    # the video's script and profile ---------------------------------------------------------
+    def script(self):
+        if self._script is None:
+            f = self.video / "script.json" if self.video else None
+            self._script = json.loads(f.read_text()) if f and f.exists() else {}
+        return self._script
+
+    @property
+    def profile(self):
+        """The video's profile if its script.json names one, else the project default. A name the
+        config does not define is warned about once (on stderr) and applies no overrides."""
+        name = self.script().get("profile") or self.cfg.get("profile") or "default"
+        known = self.cfg.get("profiles")
+        if isinstance(known, dict) and name not in known and name != "default" and not self._warned:
+            self._warned = True
+            print(f'WARNING: script.json names the profile "{name}", which the config does not define '
+                  f'(defined: {", ".join(known) or "none"}); no profile overrides apply', file=sys.stderr)
+        return name
+
+    # modules --------------------------------------------------------------------------------
+    def module(self, name):
+        """All settings of a module: manifest defaults, then config.modules.<name>, then the profile."""
+        base = _module_defaults().get(name, {})
+        raw = (self.cfg.get("modules") or {}).get(name)
+        merged = _deep_merge(base, raw if isinstance(raw, dict) else {})
+        prof = ((self.cfg.get("profiles") or {}).get(self.profile) or {}).get(name)
+        return _deep_merge(merged, prof if isinstance(prof, dict) else {})
+
+    def setting(self, module, key, default=None):
+        return self.module(module).get(key, default)
+
+    def enabled(self, name):
+        if name in ("core", "draw", "motion", "sound", "qa"):
+            return True
+        raw = (self.cfg.get("modules") or {}).get(name)
+        if isinstance(raw, dict):
+            return bool(raw.get("enabled", True))
+        return bool(raw)
+
+    # theme ----------------------------------------------------------------------------------
+    def tokens(self):
+        if self._tokens is None:
+            self._tokens = _load_tokens(self.theme_dir)
+        return self._tokens
+
+    def mascot_tags(self):
+        """The JSX tags that draw the mascot in shot source (docs/CONTRACT.md, section 6)."""
+        return list((self.tokens().get("mascot") or {}).get("tags") or ["Mascot", "LiveMascot"])
+
+    # voice ----------------------------------------------------------------------------------
+    def voice(self):
+        """The voice config: the providers built into the core module, then config.voice, then the
+        video's profile ("voice" key of the profile). `configDir` is absolute."""
+        v = _deep_merge({"default": "elevenlabs", "providers": {}}, self.module("core").get("voice") or {})
+        v = _deep_merge(v, self.cfg.get("voice") or {})
+        prof = ((self.cfg.get("profiles") or {}).get(self.profile) or {}).get("voice")
+        v = _deep_merge(v, prof if isinstance(prof, dict) else {})
+        d = Path(v.get("configDir") or "~/.config/inkframe").expanduser()
+        v["configDir"] = str(d if d.is_absolute() else self.project / d)
+        return v
+
+
+def ctx(video=None):
+    """Build the context. `video` defaults to VIDEO_DIR."""
+    f = os.environ.get("INKFRAME_CONFIG")
+    cfg = json.loads(Path(f).read_text()) if f and Path(f).exists() else {"home": str(HOME), "project": os.environ.get("INKFRAME_PROJECT") or os.getcwd()}
+    return Ctx(cfg, video or os.environ.get("VIDEO_DIR"))

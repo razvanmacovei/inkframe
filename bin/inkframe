@@ -1,0 +1,21 @@
+#!/bin/bash
+# Inkframe launcher: runs cli/main.ts with the engine's own tsx, from any directory.
+set -euo pipefail
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+ENGINE="$(cd -P "$(dirname "$SOURCE")/.." && pwd)"
+TSX="$ENGINE/node_modules/tsx/dist/cli.mjs"
+command -v node >/dev/null || { echo "inkframe: node is not installed (need Node 20 or newer)" >&2; exit 1; }
+if [ ! -f "$TSX" ]; then
+  if [ "${1:-}" = "setup" ]; then
+    (cd "$ENGINE" && npm install --no-audit --no-fund)
+  else
+    echo "inkframe: node_modules missing in $ENGINE. Run: $ENGINE/bin/inkframe setup" >&2
+    exit 1
+  fi
+fi
+exec node "$TSX" "$ENGINE/cli/main.ts" "$@"

@@ -1,0 +1,8 @@
+{
+  "minSeconds": 2.5,
+  "secondsPerWord": 0.3,
+  "baseSeconds": 1.2,
+  "enterSeconds": 0.6,
+  "exitSeconds": 0.5,
+  "holdIntoNarration": 0.45
+}

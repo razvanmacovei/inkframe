@@ -1,0 +1,33 @@
+{
+  "name": "inkframe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A modular engine for hand-drawn explainer videos: every frame drawn in code (Remotion + React), with an optional production kit.",
+  "bin": {"inkframe": "./bin/inkframe"},
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "test": "vitest run",
+    "test:py": ".venv/bin/python -m pytest tests -q",
+    "typecheck": "tsc -p tsconfig.json",
+    "brand-gate": "bash tests/brand-gate.sh",
+    "test:e2e": "vitest run --config tests/e2e/vitest.config.ts",
+    "test:golden": "vitest run --config tests/render/vitest.config.ts"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.542",
+    "@remotion/cli": "4.0.542",
+    "@remotion/renderer": "4.0.542",
+    "@types/react": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.542",
+    "typescript": "^7.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "pngjs": "^7.0.0",
+    "tsx": "^4.20.0",
+    "vitest": "^3.2.0"
+  }
+}

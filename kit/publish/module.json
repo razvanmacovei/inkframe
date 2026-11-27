@@ -1,0 +1,133 @@
+{
+  "name": "publish",
+  "description": "The upload kit: titles, description, chapters, hashtag and tag rules, pinned comment, and the credits gate",
+  "requires": [],
+  "defaults": {
+    "kitFile": "upload-kit.md",
+    "creditsFile": "credits.md",
+    "titles": {
+      "min": 3,
+      "max": 5,
+      "maxChars": 60,
+      "phraseWindow": 40,
+      "patterns": [],
+      "titleCase": true,
+      "requirePhrase": true
+    },
+    "hashtagsMax": 2,
+    "tagsMaxChars": 500,
+    "tagsWarnCount": 8,
+    "chapters": {
+      "min": 3,
+      "minSeconds": 10
+    },
+    "audience": "",
+    "pinnedComment": true,
+    "reminders": []
+  },
+  "commands": [
+    {
+      "name": "chapters",
+      "run": [
+        "python",
+        "tools/publishkit.py",
+        "chapters"
+      ],
+      "args": "<video> [--from timeline|srt] [--out FILE]",
+      "help": "Chapters from the final timings, validated against the platform's chapter rules"
+    },
+    {
+      "name": "titles",
+      "run": [
+        "python",
+        "tools/publishkit.py",
+        "titles"
+      ],
+      "args": "<video> [--check]",
+      "help": "Keyword title scaffolds around the search phrase, or lint the kit's title options"
+    },
+    {
+      "name": "kit",
+      "run": [
+        "python",
+        "tools/meta.py",
+        "kit"
+      ],
+      "args": "<video>",
+      "help": "Lint the upload kit: description, hashtags, tags, pinned comment, audience"
+    },
+    {
+      "name": "credits-check",
+      "run": [
+        "python",
+        "tools/meta.py",
+        "credits"
+      ],
+      "args": "<video>",
+      "help": "The credits gate: the description carries the credit block of credits.md"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "publish",
+      "id": "publish.chapters-sync",
+      "run": [
+        "python",
+        "tools/publishkit.py",
+        "chapters",
+        "--sync",
+        "--gate"
+      ],
+      "severity": "fail",
+      "when": "before"
+    },
+    {
+      "stage": "publish",
+      "id": "publish.kit",
+      "run": [
+        "python",
+        "tools/meta.py",
+        "kit",
+        "--gate"
+      ],
+      "severity": "fail"
+    },
+    {
+      "stage": "publish",
+      "id": "publish.titles",
+      "run": [
+        "python",
+        "tools/publishkit.py",
+        "titles",
+        "--check",
+        "--gate"
+      ],
+      "severity": "fail"
+    },
+    {
+      "stage": "publish",
+      "id": "publish.chapters",
+      "run": [
+        "python",
+        "tools/publishkit.py",
+        "chapters",
+        "--gate"
+      ],
+      "severity": "fail"
+    },
+    {
+      "stage": "publish",
+      "id": "publish.credits",
+      "run": [
+        "python",
+        "tools/meta.py",
+        "credits",
+        "--gate"
+      ],
+      "severity": "fail"
+    }
+  ],
+  "skills": [
+    "upload-kit"
+  ]
+}

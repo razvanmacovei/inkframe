@@ -1,0 +1,40 @@
+{
+  "name": "ops",
+  "description": "Headless launcher for an agent run: lock file, log, keep-awake",
+  "requires": [],
+  "defaults": {
+    "agent": "claude",
+    "model": "",
+    "effort": "medium",
+    "permissionMode": "default",
+    "runsDir": ".runs",
+    "keepAwake": true,
+    "outputFormat": "stream-json",
+    "efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "allowedTools": [],
+    "extraArgs": [],
+    "untrustedKinds": ["topic", "scan", "analytics", "ritual", "publish-check", "report"],
+    "keepEnv": [
+      "ANTHROPIC_API_KEY"
+    ]
+  },
+  "commands": [
+    {
+      "name": "run",
+      "run": [
+        "python",
+        "tools/launch.py"
+      ],
+      "args": "<kind> [--video v] [--topic slug] [--pitch file] [--set k=v] [--name n] [--effort e] [--dry] | <name> <prompt-file> [effort] | kinds | status",
+      "help": "Start a headless agent run (a run kind from its prompt template, or your own prompt file) with a lock file and a log"
+    }
+  ],
+  "gates": [],
+  "skills": []
+}

@@ -1,0 +1,216 @@
+{
+  "name": "topic",
+  "description": "Search-first topic scorecards: fetched evidence, a 0 to 100 score, knock-outs, the production gate, the ranking and the outlier scan of other channels",
+  "requires": [],
+  "defaults": {
+    "dir": "topics",
+    "ranking": "TOPIC_RANKING.md",
+    "channelsFile": "research/outlier-channels.md",
+    "externalData": "research/outliers-external.json",
+    "externalReport": "research/OUTLIERS-EXTERNAL.md",
+    "ownOutliers": "analytics/outliers.json",
+    "exceptionsFile": "video-ideas.md",
+    "exceptionsHeading": "Exceptions log",
+    "requireTopic": true,
+    "keepPassedGate": false,
+    "language": "en",
+    "region": "us",
+    "wikipediaProject": "en.wikipedia",
+    "weights": {
+      "search_demand": 25,
+      "outlier_evidence": 25,
+      "competition_gap": 10,
+      "series_fit": 10,
+      "watch_time": 10,
+      "animation": 15,
+      "safety": 5
+    },
+    "minScore": 60,
+    "minOutliers": 2,
+    "minAnimation": 8,
+    "minVisualBeats": 3,
+    "outlier": {
+      "smallSubs": 50000,
+      "maxAgeDays": 365,
+      "minRatio": 3.0,
+      "minViews": 2000,
+      "minSeconds": 60,
+      "points": [
+        0,
+        10,
+        18
+      ],
+      "bigHitPoints": 5,
+      "huntMinViews": 500
+    },
+    "wikiPoints": [
+      [
+        30000,
+        5
+      ],
+      [
+        10000,
+        4
+      ],
+      [
+        5000,
+        3
+      ],
+      [
+        2000,
+        2
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "searchFirst": {
+      "required": true,
+      "risingWikiRatio": 1.1,
+      "risingRecentDays": 180,
+      "risingOutlierFloor": 1.0,
+      "lowCompMinGap": 4,
+      "lowCompLongSeconds": 480,
+      "lowCompBigViews": 500000,
+      "lowCompMaxBig": 2
+    },
+    "ideaReview": {
+      "required": true,
+      "lines": [
+        "Most people think",
+        "Stakes",
+        "Mission",
+        "Packaging test"
+      ]
+    },
+    "bonus": {
+      "followUp": 10,
+      "external": 5
+    },
+    "wave": {
+      "superMin": 10.0,
+      "superMax": 100.0,
+      "superPoints": 3,
+      "superCount": 2,
+      "youngDays": 60,
+      "youngPoints": 2,
+      "youngCount": 2,
+      "cloneEarly": [
+        3,
+        5
+      ],
+      "cloneEarlyPoints": 5,
+      "cloneCrowded": 21,
+      "cloneCrowdedPoints": -8,
+      "structurePoints": 3,
+      "velocityMinDays": 2,
+      "velocityMaxDays": 4,
+      "velocityPoints": 4,
+      "risingPoints": 3
+    },
+    "safetyItems": [
+      "no medical, legal or financial advice needed to answer it",
+      "no politics, no news, no outrage",
+      "no real people as characters",
+      "citable primary sources exist",
+      "evergreen (still true and still searched in five years)"
+    ],
+    "safetyKnockouts": [
+      0,
+      1,
+      2
+    ],
+    "sourcesItem": 3,
+    "seeds": [],
+    "questionFrames": [
+      "what actually happens when you",
+      "what actually happens if you",
+      "what happens when you",
+      "what happens if you",
+      "what actually happens when",
+      "what happens when",
+      "what happens if",
+      "why can't you",
+      "why can't we",
+      "why do we",
+      "why do i",
+      "why do you",
+      "why do people",
+      "why does your",
+      "why does the",
+      "why does",
+      "why do",
+      "why is",
+      "why are",
+      "how does your",
+      "how does",
+      "how do",
+      "where does",
+      "where do",
+      "what is",
+      "what are"
+    ],
+    "variantTemplates": [
+      "why do we {r}",
+      "why do i {r}",
+      "why do you {r}",
+      "what happens when you {r}",
+      "what happens if you {r}",
+      "{c} explained",
+      "what causes {c}"
+    ],
+    "candidatePattern": "^(why|what|how|where|when|can|does|do|is|are)\\b",
+    "stopWords": [
+      "a", "an", "the", "do", "does", "did", "we", "you", "your", "i", "my", "is", "are", "it", "to", "of",
+      "in", "on", "at", "when", "why", "what", "how", "happens", "happen", "actually", "really", "get",
+      "gets", "so", "can", "can't", "cant", "and", "or", "if", "every", "explained", "with", "up", "out"
+    ],
+    "smallWords": ["and", "or", "of", "the", "a", "an", "to", "in", "on", "at", "for", "by", "but"],
+    "scan": {
+      "ratio": 2.0,
+      "minSample": 3,
+      "minAgeDays": 2,
+      "minViews": 1000,
+      "maxAgeDays": 365
+    }
+  },
+  "commands": [
+    {
+      "name": "topic",
+      "run": [
+        "python",
+        "tools/topics.py"
+      ],
+      "args": "new|fetch|outlier|hunt|score|gate|rank|seeds|list|mark <slug> [...]",
+      "help": "Topic scorecards: create, fetch free evidence, record outliers, score, gate, rank"
+    },
+    {
+      "name": "scan",
+      "run": [
+        "python",
+        "tools/scan.py"
+      ],
+      "args": "[--only a,b] [--verify] [--render] [--ratio N]",
+      "help": "Outlier scan of the channels listed in the project's channels file"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "check",
+      "id": "topic.gate",
+      "run": [
+        "python",
+        "tools/topics.py",
+        "check-video"
+      ],
+      "severity": "fail",
+      "when": "before"
+    }
+  ],
+  "skills": [
+    "new-video-idea",
+    "idea-advisor",
+    "idea-ritual"
+  ]
+}

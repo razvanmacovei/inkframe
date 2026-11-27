@@ -1,0 +1,22 @@
+{
+  "_doc": "Banned in narration (script.json title and beat text), in on-screen text (string literals and JSX text in shots/*.tsx) and in titles. Read through tools/kitlib.py (lint_rules, text_hits) by the script and publish modules; any hit is a FAIL. Matching is case-insensitive on whole words. A project extends or replaces these lists with its own file (setting script.lintRules, default <data>/lint-rules.json): a key replaces the list of the same name, a key ending in _add extends it. The em dash ban is built in.",
+  "exclamation": true,
+  "hype": [
+    "incredible", "incredibly", "shocking", "shockingly", "insane", "insanely", "unbelievable", "unbelievably",
+    "mind-blowing", "mind blowing", "mind-blown", "mind blown", "blow your mind", "jaw-dropping", "jaw dropping",
+    "you won't believe", "you will not believe", "crazy", "amazing", "epic", "terrifying", "game changer", "game-changer"
+  ],
+  "narrator": [
+    "in this video", "in today's video", "in today's episode", "welcome back", "welcome to the channel",
+    "let's dive in", "let's dive into", "let us dive in", "dive right in", "let's get into it", "let's get started",
+    "here's the thing", "here is the thing", "without further ado", "before we begin", "before we get started",
+    "smash that", "like and subscribe", "don't forget to subscribe", "hit the bell", "stay tuned", "buckle up",
+    "did you know"
+  ],
+  "_openers": "Banned only at the start of the first beat of a long video: the cold open is a pattern interrupt, never a greeting or a frame.",
+  "openers": [
+    "hello", "hi there", "hi,", "hey", "hey there", "welcome", "today we", "today i", "today,", "in this episode",
+    "have you ever wondered", "ever wondered", "have you ever noticed", "you might be wondering", "so,", "okay so", "ok so",
+    "let's talk about", "let us talk about", "my name is", "i'm", "we're going to", "we are going to"
+  ]
+}

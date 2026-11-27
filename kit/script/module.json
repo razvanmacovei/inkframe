@@ -1,0 +1,175 @@
+{
+  "name": "script",
+  "description": "Script structure and lint before any money is spent, and the advisor review stamps that gate the voice",
+  "requires": [],
+  "defaults": {
+    "wordsPerSecond": 3.1,
+    "wpsBySpeed": [],
+    "lintRules": "lint-rules.json",
+    "long": {
+      "minSeconds": 420,
+      "targetMaxSeconds": 540,
+      "warnSeconds": 570,
+      "words": [
+        1150,
+        1600
+      ],
+      "sections": [
+        5,
+        7
+      ],
+      "maxBeatWords": 25,
+      "chapterMaxChars": 34,
+      "endCardSeconds": 4.5
+    },
+    "hook": {
+      "maxWords": 15,
+      "requireVisual": true,
+      "windowSeconds": 40,
+      "minLoops": 2,
+      "targetLoops": 3,
+      "stakesWindowSeconds": 30,
+      "promiseWindowSeconds": 20
+    },
+    "loops": {
+      "required": [
+        "title",
+        "mission"
+      ],
+      "maxSpanSeconds": 90,
+      "rehookWarnSeconds": 60,
+      "rehookFailSeconds": 90
+    },
+    "ending": {
+      "requireTease": true
+    },
+    "gags": {
+      "maxGapSeconds": 30,
+      "warnGapSeconds": 25
+    },
+    "mechanics": {
+      "maxGapSeconds": 30,
+      "maxSceneSeconds": 75
+    },
+    "staging": {
+      "requireSets": true,
+      "flatBackgrounds": [
+        "paper",
+        "plain",
+        "flat",
+        "white",
+        "solid",
+        "none"
+      ],
+      "maxDiagramBeatShare": 0.35,
+      "minBuilds": 5,
+      "minBuildSteps": 3
+    },
+    "short": {
+      "words": [
+        50,
+        80
+      ],
+      "seconds": [
+        20,
+        35
+      ],
+      "firstLineMaxWords": 15,
+      "firstLineTargetWords": 10,
+      "noQuestionOpen": true,
+      "bannedPhrases": [
+        "full video"
+      ],
+      "requireFacts": true,
+      "requireGag": true
+    },
+    "claimWords": [
+      "strong evidence",
+      "proven",
+      "proves",
+      "proof",
+      "science says",
+      "scientists agree",
+      "confirmed",
+      "definitely",
+      "settled",
+      "exactly that",
+      "the real reason",
+      "evidence is strong",
+      "undeniable",
+      "undeniably",
+      "100%",
+      "the answer is"
+    ],
+    "advisors": [
+      "hook-advisor",
+      "script-advisor",
+      "owner-feedback"
+    ],
+    "shortAdvisors": [
+      "hook-advisor",
+      "owner-feedback"
+    ],
+    "ownerReadRequired": false,
+    "reviewFile": "script-review.md"
+  },
+  "commands": [
+    {
+      "name": "check",
+      "run": [
+        "python",
+        "tools/scriptcheck.py"
+      ],
+      "args": "<video>",
+      "help": "Script self-check: words, runtime estimate, structure, loops, gags, banned words"
+    },
+    {
+      "name": "review",
+      "run": [
+        "python",
+        "tools/review.py"
+      ],
+      "args": "<video> [status | stamp <advisor> <verdict> [--by who] [--note text] | gate]",
+      "help": "Advisor verdicts tied to a hash of the narration; the voice gate"
+    }
+  ],
+  "gates": [
+    {
+      "stage": "check",
+      "id": "script.check",
+      "run": [
+        "python",
+        "tools/scriptcheck.py",
+        "--gate"
+      ],
+      "severity": "fail",
+      "when": "before"
+    },
+    {
+      "stage": "voice",
+      "id": "script.voice-gate",
+      "run": [
+        "python",
+        "tools/review.py",
+        "gate"
+      ],
+      "severity": "fail",
+      "when": "before"
+    },
+    {
+      "stage": "qa",
+      "id": "script.render",
+      "run": [
+        "python",
+        "tools/scriptcheck.py",
+        "--gate",
+        "--rendered"
+      ],
+      "severity": "fail"
+    }
+  ],
+  "skills": [
+    "research-and-script",
+    "script-advisor"
+  ]
+}

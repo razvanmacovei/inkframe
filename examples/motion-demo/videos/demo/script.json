@@ -1,0 +1,140 @@
+{
+ "title": "Motion Demo",
+ "format": "long",
+ "music": false,
+ "beatGap": 0.15,
+ "leadIn": 0.4,
+ "endCardLine": "old way, then new way",
+ "scenes": [
+  {
+   "id": "old",
+   "chapter": "The old way",
+   "beats": [
+    {
+     "text": "A habit starts with a tiny cue.",
+     "visual": "Old way: title, tag, clock and note pop together, the camera drifts over the whole beat."
+    },
+    {
+     "text": "The cue sets off a routine, almost on its own.",
+     "visual": "Old way: title and tag again, a question mark eases across the frame for the whole sentence."
+    },
+    {
+     "text": "Then a reward locks the loop in place.",
+     "visual": "Old way: title and tag again, heart, check and arrow pop together, the camera drifts."
+    }
+   ]
+  },
+  {
+   "id": "new",
+   "chapter": "The new way",
+   "beats": [
+    {
+     "text": "A habit starts with a tiny cue.",
+     "visual": "An alarm clock lifts, drops and rings; the note 'cue' rises after the ring.",
+     "lead": {
+      "id": "clock",
+      "takeover": "replace"
+     },
+     "action": {
+      "kind": "physical",
+      "meaning": "a small trigger starts everything",
+      "before": "an empty stage, the clock hanging high",
+      "change": "the clock winds up, drops, lands with a squash and rings",
+      "hold_exit": "it rests, then slides out under the mascot's entrance",
+      "sound": "ring",
+      "phases": {
+       "anticipation": 0.45,
+       "contact": 0.95,
+       "consequence": 1.1,
+       "delayed_response": 1.45,
+       "recovery": 2.0
+      }
+     },
+     "hook": true,
+     "holds": [
+      {
+       "reason": "the landed clock reads as the cue before the mascot answers it",
+       "from": 1.2,
+       "until": 3.4
+      }
+     ]
+    },
+    {
+     "text": "The cue sets off a routine, almost on its own.",
+     "visual": "The clock slides out under the mascot's entrance; the mascot recoils as it lands, then steps forward.",
+     "lead": {
+      "id": "hero",
+      "takeover": "replace"
+     }
+    },
+    {
+     "text": "Then a reward locks the loop in place.",
+     "visual": "A check pops in on 'reward' while the mascot points and dims; two arrows close the loop between them.",
+     "lead": {
+      "id": "reward",
+      "takeover": "replace",
+      "demotes": "hero"
+     }
+    }
+   ]
+  },
+  {
+   "id": "example",
+   "chapter": "Worked example",
+   "beats": [
+    {
+     "text": "The mascot talks while it explains the idea.",
+     "visual": "The mascot rises in, talks (mouth from the levels), points on 'idea' with a head dip and a jolt that holds its extreme.",
+     "lead": {
+      "id": "talker",
+      "takeover": "replace"
+     }
+    },
+    {
+     "text": "A heavy book drops and flattens the gremlin.",
+     "visual": "A book falls on a gremlin: the gremlin flattens (entry, extreme, recovery), the book squashes on contact and holds before it settles.",
+     "lead": {
+      "id": "gremlin",
+      "takeover": "replace"
+     },
+     "action": {
+      "kind": "physical",
+      "meaning": "a weight lands and the gremlin takes the hit",
+      "before": "the gremlin alone, the book high",
+      "change": "the book falls and the gremlin flattens",
+      "hold_exit": "it pops back, the book rests on it, both leave at the end",
+      "phases": {
+       "anticipation": 0.6,
+       "contact": 0.95,
+       "consequence": 1.1,
+       "delayed_response": 1.45,
+       "recovery": 1.85
+      }
+     }
+    },
+    {
+     "text": "Then a reward locks the loop in place.",
+     "visual": "The README worked example: the guide points on 'reward', the prize drops and squashes, two arrows close the loop.",
+     "lead": {
+      "id": "prize",
+      "takeover": "replace"
+     },
+     "action": {
+      "kind": "physical",
+      "meaning": "the reward closes the loop",
+      "before": "the guide alone",
+      "change": "a check drops on 'reward' and lands with a squash",
+      "hold_exit": "it rests while the arrows close the loop",
+      "phases": {
+       "anticipation": 0.55,
+       "contact": 0.85,
+       "consequence": 0.95,
+       "delayed_response": 1.25,
+       "recovery": 1.7
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,248 @@
+{
+ "title": "How Does a Pencil Write?",
+ "format": "long",
+ "topic": "how-a-pencil-writes",
+ "hook_type": "contrarian",
+ "beatGap": 0.15,
+ "leadIn": 0.6,
+ "endCardLine": "every frame here is drawn in code",
+ "sound": {
+  "mood": "calm"
+ },
+ "scenes": [
+  {
+   "id": "mark",
+   "chapter": "The grey line",
+   "set": "a desk by a window",
+   "sound": {
+    "music": "bgm-morning"
+   },
+   "beats": [
+    {
+     "text": "A pencil does not hold any ink at all.",
+     "visual": "A giant pencil drops onto the desk and squashes on contact; the mascot jumps back.",
+     "loop_open": [
+      "title",
+      "mission"
+     ],
+     "stakes": true,
+     "promise": true,
+     "gag": true,
+     "hook": true,
+     "lead": {
+      "id": "pencil",
+      "takeover": "replace"
+     },
+     "action": {
+      "kind": "physical",
+      "meaning": "the pencil arrives as the subject",
+      "before": "an empty desk, the pencil hanging high",
+      "change": "the pencil winds up, drops and lands with a squash",
+      "hold_exit": "it rests while the mascot recovers",
+      "phases": {
+       "anticipation": 0.06,
+       "contact": 0.32,
+       "consequence": 0.42,
+       "delayed_response": 0.75,
+       "recovery": 1.2
+      }
+     },
+     "sound": [
+      {
+       "cue": "action",
+       "at": -0.28
+      }
+     ]
+    },
+    {
+     "text": "So where does the grey line come from?",
+     "visual": "The mascot points at a grey line drawn across the paper; a question mark pops beside it.",
+     "loop_open": "line",
+     "build": 3,
+     "lead": {
+      "id": "question",
+      "takeover": "replace"
+     }
+    },
+    {
+     "text": "It is torn off the tip, one thin layer at a time.",
+     "visual": "Three thin layers peel off the tip one after another, each with an arrow to the paper.",
+     "build": 3,
+     "lead": {
+      "id": "layers",
+      "takeover": "transform",
+      "hold": "the three layers stay while the arrows land on the line"
+     }
+    }
+   ]
+  },
+  {
+   "id": "core",
+   "chapter": "Inside the core",
+   "set": "inside the pencil tip",
+   "enter": "zoom",
+   "beats": [
+    {
+     "text": "The core is graphite mixed with clay.",
+     "visual": "A cutaway of the tip: two labels, GRAPHITE and CLAY, stagger in.",
+     "build": 3,
+     "lead": {
+      "id": "cutaway",
+      "takeover": "reframe"
+     }
+    },
+    {
+     "text": "Graphite is carbon stacked in flat sheets, like a deck of cards.",
+     "visual": "A stack of flat sheets builds up card by card.",
+     "build": 4,
+     "lead": {
+      "id": "sheets",
+      "takeover": "replace"
+     }
+    },
+    {
+     "text": "The sheets hold on to each other very weakly.",
+     "visual": "The top sheet slides off the stack; the mascot shrugs.",
+     "gag": true,
+     "loop_payoff": "line",
+     "lead": {
+      "id": "slide",
+      "takeover": "contact"
+     },
+     "sound": [
+      {
+       "cue": "transition",
+       "at": "word:3"
+      }
+     ]
+    },
+    {
+     "text": "Press harder and more sheets tear off at once, so the line gets darker.",
+     "visual": "The mascot leans on the pencil; a thicker trail of sheets spills onto the paper.",
+     "build": 3,
+     "lead": {
+      "id": "press",
+      "takeover": "contact"
+     }
+    },
+    {
+     "text": "More clay makes a harder, paler line.",
+     "visual": "Two pencils side by side, labelled H and B, draw a pale and a dark line.",
+     "loop_open": "hard",
+     "lead": {
+      "id": "grades",
+      "takeover": "replace"
+     }
+    }
+   ]
+  },
+  {
+   "id": "paper",
+   "chapter": "The rough paper",
+   "set": "a close look at paper",
+   "enter": "pan",
+   "sound": {
+    "music": "bgm-easy-lemon"
+   },
+   "beats": [
+    {
+     "text": "Paper looks smooth, but up close it is a field of tiny fibres.",
+     "visual": "The paper zooms into a tangle of fibres, drawn as crossing strokes.",
+     "build": 3,
+     "rehook": true,
+     "lead": {
+      "id": "fibres",
+      "takeover": "reframe"
+     }
+    },
+    {
+     "text": "The fibres act like a file and scrape the sheets away.",
+     "visual": "The tip drags across the fibres; flakes of grey catch on them.",
+     "gag": true,
+     "lead": {
+      "id": "scrape",
+      "takeover": "contact"
+     }
+    },
+    {
+     "text": "On smooth glass there is nothing to scrape against, so the tip just slides.",
+     "visual": "The pencil skates across a pane of glass and leaves no mark; the mascot frowns.",
+     "gag": true,
+     "lead": {
+      "id": "glass",
+      "takeover": "replace"
+     }
+    },
+    {
+     "text": "That is why a hard pencil leaves less behind.",
+     "visual": "The H pencil drags and leaves only a few flakes; a check pops in.",
+     "loop_payoff": "hard",
+     "lead": {
+      "id": "hard-tip",
+      "takeover": "replace"
+     },
+     "sound": [
+      {
+       "cue": "payoff",
+       "at": "after"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "answer",
+   "chapter": "The answer",
+   "set": "a desk by a window",
+   "enter": "pan",
+   "beats": [
+    {
+     "text": "So a pencil line is a trail of torn graphite sheets.",
+     "visual": "The grey line again, now drawn as tiny sheets lying on the fibres.",
+     "loop_payoff": [
+      "title",
+      "mission"
+     ],
+     "lead": {
+      "id": "trail",
+      "takeover": "transform"
+     }
+    },
+    {
+     "text": "Each word you write leaves behind thousands of these tiny sheets.",
+     "visual": "A handwritten word, with a magnifier showing the sheets inside one letter.",
+     "build": 3,
+     "lead": {
+      "id": "word",
+      "takeover": "reframe"
+     }
+    },
+    {
+     "text": "And that is why an eraser can lift the line off again.",
+     "visual": "An eraser rubs once and the sheets roll up into crumbs; the mascot grins.",
+     "gag": true,
+     "lead": {
+      "id": "eraser",
+      "takeover": "replace"
+     },
+     "sound": [
+      {
+       "cue": "erase",
+       "at": "word:5"
+      }
+     ]
+    },
+    {
+     "text": "But why does ink never come off like that?",
+     "visual": "A pen appears; the mascot looks at it, curious.",
+     "tease": true,
+     "lead": {
+      "id": "pen",
+      "takeover": "replace",
+      "hold": "the tease holds on the pen to the last frame"
+     }
+    }
+   ]
+  }
+ ]
+}
