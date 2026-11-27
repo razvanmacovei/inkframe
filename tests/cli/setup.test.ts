@@ -22,7 +22,7 @@ describe('setup extras', () => {
   it('installs the base pins first and each extra after them, into the engine venv', () => {
     const py = path.join(HOME, '.venv', 'bin', 'python');
     const plain = setupSteps(HOME, [], true);
-    expect(plain[0]).toEqual(['npm', ['ci', '--no-audit', '--no-fund']]);
+    expect(plain[0]).toEqual([py, ['-m', 'pip', 'install', '-q', '--upgrade', 'pip']]);
     expect(plain.at(-1)).toEqual([py, ['-m', 'pip', 'install', '-q', '-r', path.join(HOME, 'requirements.txt')]]);
     const withK = setupSteps(HOME, ['kokoro'], true);
     expect(withK.slice(0, plain.length)).toEqual(plain);
