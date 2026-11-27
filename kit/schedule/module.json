@@ -26,6 +26,11 @@
         "UTC"
       ]
     ],
+    "cadence": null,
+    "shortOffsets": [
+      0,
+      1
+    ],
     "weeks": 2,
     "kitFile": "upload-kit.md",
     "shortsDir": "shorts"
