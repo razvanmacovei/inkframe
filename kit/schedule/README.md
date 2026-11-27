@@ -30,11 +30,11 @@ The publishing slots, defined once. Days, time and timezone are settings; nothin
 
 ## An interval cadence
 
-A long video every two days from Sunday 29 November 2026, at 20:00 Bucharest time, with one Short on
+A long video every two days from Sunday 29 November 2026, at 20:00 Lisbon time, with one Short on
 the release day and one the day after:
 
 ```jsonc
-"modules": {"schedule": {"enabled": true, "timezone": "Europe/Bucharest", "time": "20:00",
+"modules": {"schedule": {"enabled": true, "timezone": "Europe/Lisbon", "time": "20:00",
                          "cadence": {"everyDays": 2, "anchor": "2026-11-29"}, "shortOffsets": [0, 1]}}
 ```
 

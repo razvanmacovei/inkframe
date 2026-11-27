@@ -120,7 +120,7 @@ and exits 2. Details in `kit/<module>/README.md`.
 | publish | `kit <video>` | Lints the upload kit: description, hashtags, tags, pinned comment, audience. |
 | publish | `credits-check <video>` | The description carries the credit block of `credits.md`. |
 | reference | `reference cuts\|density\|palette\|lineweight\|metrics\|contactsheet\|pair\|measure\|compare ...` | Reference measurements and the comparison of a render against them. |
-| schedule | `slots [--weeks N] [--from YYYY-MM-DD] \| shorts-for YYYY-MM-DD` | The next long-video and Shorts slots in the configured timezone. |
+| schedule | `slots [--weeks N] [--from YYYY-MM-DD] \| shorts-for YYYY-MM-DD` | The next long-video and Shorts slots in the configured timezone (weekdays, or an interval `cadence`). |
 | script | `check <video>` | Script self-check: words, runtime estimate, structure, loops, gags, banned words. |
 | script | `review <video> [status \| stamp <advisor> <verdict> [--by who] [--note text] \| gate]` | Advisor verdicts tied to a hash of the narration; the voice gate. |
 | shorts | `new-short <video> <slug>` | Scaffolds a native vertical Short inside a video folder. |
