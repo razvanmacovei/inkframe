@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {SHOT_SIZES, boxOnScreen, clampToBounds, frameOn, moveErrors, shotCam, toScreenAt, type Box, type Move} from '../../src/motion/shot';
+import {SHOT_SIZES, shotOpacities, boxOnScreen, clampToBounds, frameOn, moveErrors, shotCam, toScreenAt, type Box, type Move} from '../../src/motion/shot';
 
 const close = (a: number, b: number, eps = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(eps);
 
@@ -92,5 +92,18 @@ describe('frameOn', () => {
     const p = frameOn([0, 500, 3000, 520], 'insert', {picture: pic});
     const b = boxOnScreen(p, [0, 500, 3000, 520]);
     close(b[2] - b[0], 0.9 * 1920);
+  });
+});
+
+describe('shotOpacities', () => {
+  it('dissolves the next shot in over the previous one, which stays drawn underneath', () => {
+    expect(shotOpacities(0, [0, 100], 10)).toEqual([1, 0]);
+    expect(shotOpacities(99, [0, 100], 10)).toEqual([1, 0]);
+    expect(shotOpacities(105, [0, 100], 10)).toEqual([1, 0.5]);
+    expect(shotOpacities(110, [0, 100], 10)).toEqual([0, 1]);
+  });
+  it('a zero dissolve is a hard cut; before the first shot nothing is drawn', () => {
+    expect(shotOpacities(100, [0, 100], 0)).toEqual([0, 1]);
+    expect(shotOpacities(5, [10, 100])).toEqual([0, 0]);
   });
 });

@@ -176,3 +176,42 @@ export const Framed: React.FC<{role: 'label' | 'key' | 'set' | 'free'; id?: stri
     {children}
   </g>
 );
+
+/**
+ * The opacity of each shot of a sequence at frame `f`: shot i starts at `starts[i]` and dissolves in
+ * over `dissolve` frames on top of shot i - 1, which stays fully drawn underneath until the dissolve
+ * ends (no dip to black). 0 frames is a hard cut (the qa pops check fails a one-frame cut between
+ * beats; 8 to 12 frames reads as a cut and passes). Shots that are not visible get 0.
+ */
+export const shotOpacities = (f: number, starts: number[], dissolve = 10): number[] => {
+  const n = starts.length;
+  const out = new Array(n).fill(0);
+  let top = -1;
+  for (let i = 0; i < n; i++) if (f >= starts[i]) top = i;
+  if (top < 0) return out;
+  const k = dissolve > 0 ? Math.max(0, Math.min(1, (f - starts[top]) / dissolve)) : 1;
+  out[top] = top === 0 ? 1 : k;
+  if (top > 0 && k < 1) out[top - 1] = 1;
+  return out;
+};
+
+/**
+ * Shots in sequence, film style: each `{at, C}` is a full-frame shot from frame `at` (this component's
+ * timeline) to the next one, joined by a dissolve of `dissolve` frames. Only the visible shots are
+ * drawn; each shot gets its own frame count from its start (`useCurrentFrame` inside it counts from 0).
+ */
+export const ShotSeq: React.FC<{shots: {at: number; C: React.FC<{f: number}>}[]; dissolve?: number}> = ({shots, dissolve = 10}) => {
+  const f = useCurrentFrame();
+  const o = shotOpacities(f, shots.map((s) => s.at), dissolve);
+  return (
+    <>
+      {shots.map((s, i) =>
+        o[i] > 0 ? (
+          <g key={i} opacity={o[i] < 1 ? o[i] : undefined}>
+            <s.C f={f - s.at} />
+          </g>
+        ) : null,
+      )}
+    </>
+  );
+};
