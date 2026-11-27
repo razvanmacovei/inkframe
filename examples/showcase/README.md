@@ -1,6 +1,6 @@
 # Showcase
 
-Everything the engine can do, on the neutral default theme: every kit module on, a 75 s video
+Everything the engine can do, on the neutral default theme: every kit module on, a one-minute video
 ("How Does a Pencil Write?") and its native 9:16 Short, library music with a credit block, the
 placeholder voice so it runs without a key, semantic captions, chapter and end cards, three
 thumbnails and the upload kit.
