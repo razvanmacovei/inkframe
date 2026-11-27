@@ -280,7 +280,7 @@ const SceneView: React.FC<{scene: Scene; sceneIdx: number; seqFrom: number}> = (
             );
           })}
         </g>
-        {!BG_ONLY && PROBE !== 'fg' && <Overlay w={W} h={H} short={SHORT} />}
+        {!BG_ONLY && PROBE !== 'fg' && <Overlay {...(def.overlay?.(f) ?? {})} w={W} h={H} short={SHORT} />}
       </svg>
     </AbsoluteFill>
   );

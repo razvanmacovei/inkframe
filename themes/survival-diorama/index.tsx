@@ -185,8 +185,12 @@ const Frame: React.FC<Area & {children: React.ReactNode}> = ({w, h, children}) =
   );
 };
 
-/** Foreground silhouettes, the light pools, grain, vignette and the letterbox. */
-export const Overlay: React.FC<Area> = ({w, h, short}) => {
+/**
+ * Foreground silhouettes, the light pools, grain, vignette and the letterbox. `practical` (0 to 1,
+ * default 1) is the indoor dressing: the lantern, its pools and the foreground silhouettes; an exterior
+ * shot sets 0 (SceneDef.overlay) and keeps the grain, the vignette and the letterbox.
+ */
+export const Overlay: React.FC<Area & {practical?: number}> = ({w, h, short, practical = 1}) => {
   const f = useCurrentFrame();
   const ground = groundOf(short);
   const cam = useCam(w, h, 2.4);
@@ -214,7 +218,7 @@ export const Overlay: React.FC<Area> = ({w, h, short}) => {
         </filter>
       </defs>
       {/* the lantern on its hook, and its pool of light on the wall, the floor and the figures */}
-      <g transform={useCam(w, h, 1)}>
+      <g transform={useCam(w, h, 1)} opacity={practical < 1 ? Math.max(0, practical) : undefined}>
         <line x1={lamp.x} y1={-40} x2={lamp.x} y2={lamp.y - 50} stroke="#111" strokeWidth={4} />
         <rect x={lamp.x - 26} y={lamp.y - 54} width={52} height={10} rx={3} fill="#2a2a2e" />
         <rect x={lamp.x - 22} y={lamp.y - 44} width={44} height={60} rx={10} fill={WARM} opacity={0.95 * flick} />
@@ -224,7 +228,7 @@ export const Overlay: React.FC<Area> = ({w, h, short}) => {
         <ellipse cx={lamp.x + 30} cy={ground + 20} rx={300} ry={50} fill="url(#sd-pool)" opacity={0.35 * flick} style={{mixBlendMode: 'screen'}} />
       </g>
       {/* foreground silhouettes, out of focus: a door jamb with a coat on a hook, a crate, a chair back */}
-      <g transform={cam} filter="url(#sd-dof)" fill="#0c0b0e">
+      <g transform={cam} filter="url(#sd-dof)" fill="#0c0b0e" opacity={practical < 1 ? Math.max(0, practical) : undefined}>
         <rect x={-80} y={-40} width={short ? 110 : 150} height={h + 80} />
         <path d={`M${short ? 30 : 70},${short ? 700 : 300} q60,20 70,120 l20,${short ? 520 : 420} l-120,0 z`} />
         <rect x={short ? w - 230 : w - 300} y={ground + (short ? 140 : 60)} width={short ? 300 : 380} height={400} rx={10} />

@@ -149,7 +149,7 @@ Aliases in every bundle and typecheck: `@engine/*` and `inkframe/*` (both `src/*
 export type Sh = React.FC<{d: number}>;                       // one shot = one beat; d is its length in frames
 export type ShotDef = Sh | {bg: string; C: Sh};
 export type StageLayerProps = {b: (i: number, off?: number) => number; starts: number[]; d: number};
-export type SceneDef = {bg?: string; shots: ShotDef[]; stage?: React.FC<StageLayerProps>};
+export type SceneDef = {bg?: string; shots: ShotDef[]; stage?: React.FC<StageLayerProps>; overlay?: (f: number) => Record<string, unknown>};  // overlay: extra props for the theme Overlay at a scene frame
 export type Word = {w: string; s: number; e: number};
 export type Beat = {text: string; start: number; dur: number; words: Word[]};
 export type Scene = {id: string; chapter: string; start: number; end: number; beats: Beat[]};
@@ -195,7 +195,7 @@ export const ChapterCard?: React.FC<ChapterCardProps>;
 export const EndCard?: React.FC<EndCardProps>;
 export const Wordmark?: React.FC<{size?: number}>;
 export const props?: Record<string, React.FC<any>>; // extra drawn objects
-export const Overlay?: React.FC<{w: number; h: number; short: boolean}>; // over each scene, outside the camera drift, below the captions
+export const Overlay?: React.FC<{w: number; h: number; short: boolean; [extra: string]: unknown}>; // over each scene, outside the camera drift, below the captions; extra props from SceneDef.overlay (survival-diorama: practical 0 to 1, the indoor lantern and silhouettes)
 export const Avatar?: React.FC<BrandProps>;     // inkframe brand: 800x800, shown round down to 24 px
 export const Banner?: React.FC<BrandProps>;     // 2560x1440; the centered 1546x423 safe area shows everywhere
 export const Watermark?: React.FC<BrandProps>;  // 150x150, transparent background

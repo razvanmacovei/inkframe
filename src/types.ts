@@ -15,7 +15,11 @@ export type StageLayerProps = {b: (i: number, off?: number) => number; starts: n
  * `stage` (optional) is drawn over the background and under the shots for the whole scene,
  * so what lives there (the mascot, a persistent diagram) is never cut between beats.
  */
-export type SceneDef = {bg?: string; shots: ShotDef[]; stage?: React.FC<StageLayerProps>};
+export type SceneDef = {
+  bg?: string; shots: ShotDef[]; stage?: React.FC<StageLayerProps>;
+  /** Extra props for the theme's Overlay at a frame of the scene (an exterior shot can turn off a theme's indoor practicals). */
+  overlay?: (f: number) => Record<string, unknown>;
+};
 
 export type Word = {w: string; s: number; e: number};
 export type Beat = {text: string; start: number; dur: number; words: Word[]};
@@ -63,7 +67,7 @@ export type EndCardProps = {line?: string};
 /** Props of the theme's `Wordmark`: the project name drawn around (0, 0), `size` px tall letters. */
 export type WordmarkProps = {size?: number};
 /** Props of the theme's `Overlay`: the frame size and the format. */
-export type OverlayProps = {w: number; h: number; short: boolean};
+export type OverlayProps = {w: number; h: number; short: boolean; [extra: string]: unknown};
 /** The pieces a brand still may draw with, resolved like every slot (project, base theme, default). */
 export type BrandParts = {
   Mascot: React.FC<MascotProps>;
