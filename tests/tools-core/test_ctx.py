@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-from _ctx import HOME, ctx
+from _ctx import HOME, apply_letterbox_to_layout, ctx, fit_layout_to_letterbox, layer_tokens
 
 
 def test_defaults_without_a_config(tmp_path, monkeypatch):
@@ -169,7 +169,10 @@ def test_project_theme_that_is_the_base_folder_is_one_layer(project):
     c = ctx()
     assert c.theme_dirs() == [base, HOME / "themes" / "default"]
     import _ctx
-    assert c.tokens() == _ctx._deep_merge(_tokens("default"), _tokens("survival-diorama"))
+    raw = _ctx._deep_merge(_tokens("default"), _tokens("survival-diorama"))
+    assert c.tokens() == fit_layout_to_letterbox(raw)
+    assert c.tokens()["layout"]["long"]["safe"][1] == 92  # below the 92 px letterbox
+    assert raw["layout"]["long"]["safe"][1] == 50         # the files themselves stay as authored
 
 
 def test_unknown_base_theme_names_the_valid_ids(project):
@@ -180,3 +183,28 @@ def test_unknown_base_theme_names_the_valid_ids(project):
     project(script={"title": "t", "theme": "../default", "scenes": []})
     with pytest.raises(ValueError, match="not an engine theme"):
         ctx().base_theme_dir()
+
+
+def test_layout_long_is_inset_by_letterbox_bars():
+    long = {"_doc": "grid", "safe": [60, 50, 1860, 900], "title": [140, 50, 1780, 280],
+            "mascot": [90, 300, 760, 900], "center": [360, 260, 1560, 870]}
+    assert apply_letterbox_to_layout(long, 0) is long
+    fitted = apply_letterbox_to_layout(long, 92)
+    assert fitted["safe"] == [60, 92, 1860, 900]
+    assert fitted["title"] == [140, 92, 1780, 280]
+    assert fitted["mascot"] == [90, 300, 760, 900]
+    assert fitted["_doc"] == "grid"
+    assert apply_letterbox_to_layout({"safe": [60, 50, 1860, 1040]}, 92)["safe"] == [60, 92, 1860, 988]
+
+
+def test_layer_tokens_insets_safe_and_title_when_the_theme_draws_bars():
+    dflt = {"layout": {"long": {"safe": [60, 50, 1860, 900], "title": [140, 50, 1780, 280]},
+                       "short": {"safe": [140, 120, 940, 1250]}},
+            "framing": {"letterbox": 0}}
+    assert layer_tokens(dflt, None, None, None) == dflt
+    merged = layer_tokens(dflt, {"framing": {"letterbox": 92}}, None, "survival-diorama")
+    assert merged["layout"]["long"]["safe"] == [60, 92, 1860, 900]
+    assert merged["layout"]["long"]["title"] == [140, 92, 1780, 280]
+    assert merged["layout"]["short"]["safe"] == [140, 120, 940, 1250]
+    assert dflt["layout"]["long"]["safe"] == [60, 50, 1860, 900]  # defaults are not mutated
+    assert fit_layout_to_letterbox(dflt) is dflt

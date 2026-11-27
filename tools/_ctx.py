@@ -34,6 +34,37 @@ def _deep_merge(base, over):
     return out
 
 
+LONG_HEIGHT = 1080
+
+
+def apply_letterbox_to_layout(layout, letterbox, height=LONG_HEIGHT):
+    """Move every box of a long-video layout grid so it sits in the picture (frame minus letterbox
+    bars). letterbox 0 is a no-op, so the default theme (no bars) is unchanged."""
+    if not layout or not letterbox:
+        return layout
+    y_min, y_max = letterbox, height - letterbox
+    out = {}
+    for k, v in layout.items():
+        if not (isinstance(v, list) and len(v) == 4 and all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in v)):
+            out[k] = v
+            continue
+        x0, y0, x1, y1 = v
+        out[k] = [x0, max(y0, y_min), x1, min(y1, y_max)]
+    return out
+
+
+def fit_layout_to_letterbox(tokens):
+    """If the merged tokens draw letterbox bars, inset layout.long so safe/title sit in the picture."""
+    letterbox = ((tokens.get("framing") or {}).get("letterbox") or 0)
+    layout = tokens.get("layout") or {}
+    long = layout.get("long") if isinstance(layout, dict) else None
+    if not letterbox or not isinstance(long, dict):
+        return tokens
+    out = dict(tokens)
+    out["layout"] = {**layout, "long": apply_letterbox_to_layout(long, letterbox)}
+    return out
+
+
 def _module_defaults():
     out = {}
     for mf in sorted((HOME / "kit").glob("*/module.json")):
@@ -48,7 +79,7 @@ def _load_tokens(theme_dir):
         f = Path(theme_dir) / "tokens.json"
         if f.exists() and f.resolve() != (HOME / "themes" / "default" / "tokens.json").resolve():
             tokens = _deep_merge(tokens, json.loads(f.read_text()))
-    return tokens
+    return fit_layout_to_letterbox(tokens)
 
 
 ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
@@ -71,7 +102,7 @@ def layer_tokens(defaults, base, project, base_id):
     out = _deep_merge(out, project)
     out = _deep_merge(out, section if isinstance(section, dict) else None)
     out.pop("bases", None)
-    return out
+    return fit_layout_to_letterbox(out)
 
 
 class Ctx:

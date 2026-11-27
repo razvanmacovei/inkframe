@@ -11,7 +11,7 @@ import {ConfigError, loadTokens, resolveConfig, videoBaseTheme} from '../../cli/
 import {videoTsconfig} from '../../cli/core';
 import {loadRegistry} from '../../cli/modules';
 import {themeDigest} from '../../cli/render';
-import {layerTokens} from '../../src/merge';
+import {applyLetterboxToLayout, fitLayoutToLetterbox, layerTokens} from '../../src/merge';
 import {aliases, baseThemeDir, baseThemeId, engineThemeIds, themeLayers, webpackOverride} from '../../src/webpack-aliases.mjs';
 import {CORE, makeHome, makeProject, run} from '../cli/helpers';
 
@@ -43,6 +43,51 @@ describe('layerTokens', () => {
 
   it('merging a layer twice changes nothing (no project theme: @theme/tokens.json is the base file)', () => {
     expect(layerTokens(dflt, base, base, 'night')).toEqual(layerTokens(dflt, base, null, 'night'));
+  });
+});
+
+describe('layout.long respects letterbox bars', () => {
+  const long = {
+    _doc: 'grid',
+    safe: [60, 50, 1860, 900],
+    title: [140, 50, 1780, 280],
+    mascot: [90, 300, 760, 900],
+    diagram: [800, 270, 1830, 870],
+    center: [360, 260, 1560, 870],
+  };
+  const dflt = {layout: {long, short: {safe: [140, 120, 940, 1250]}}, framing: {letterbox: 0, titleSafe: 0.05}};
+
+  it('applyLetterboxToLayout is a no-op at 0, and raises y0 under a 92 px bar', () => {
+    expect(applyLetterboxToLayout(long, 0)).toBe(long);
+    const fitted = applyLetterboxToLayout(long, 92) as typeof long;
+    expect(fitted.safe).toEqual([60, 92, 1860, 900]);
+    expect(fitted.title).toEqual([140, 92, 1780, 280]);
+    expect(fitted.mascot).toEqual([90, 300, 760, 900]); // already below the bar
+    expect(fitted.center).toEqual([360, 260, 1560, 870]);
+    expect(fitted._doc).toBe('grid');
+    // a box that ran into the bottom bar is clamped; default boxes already sit above 988
+    expect(applyLetterboxToLayout({safe: [60, 50, 1860, 1040]}, 92).safe).toEqual([60, 92, 1860, 988]);
+  });
+
+  it('layerTokens with no bars leaves the default grid alone', () => {
+    expect(layerTokens(dflt, null, null, null)).toEqual(dflt);
+    expect((layerTokens(dflt, {palette: {ink: '#111'}}, null, 'x') as typeof dflt).layout.long.safe).toEqual([60, 50, 1860, 900]);
+  });
+
+  it('a theme with framing.letterbox 92 (survival-diorama) insets safe and title from the bars', () => {
+    const merged = layerTokens(dflt, {framing: {letterbox: 92}}, null, 'survival-diorama') as typeof dflt;
+    expect(merged.framing.letterbox).toBe(92);
+    expect(merged.layout.long.safe).toEqual([60, 92, 1860, 900]);
+    expect(merged.layout.long.title).toEqual([140, 92, 1780, 280]);
+    expect(merged.layout.short.safe).toEqual([140, 120, 940, 1250]); // shorts have no letterbox
+    // default tokens themselves are not mutated
+    expect(dflt.layout.long.safe).toEqual([60, 50, 1860, 900]);
+  });
+
+  it('fitLayoutToLetterbox is idempotent and a no-op without bars', () => {
+    expect(fitLayoutToLetterbox(dflt)).toBe(dflt);
+    const once = fitLayoutToLetterbox({...dflt, framing: {letterbox: 92, titleSafe: 0.05}});
+    expect(fitLayoutToLetterbox(once)).toEqual(once);
   });
 });
 
