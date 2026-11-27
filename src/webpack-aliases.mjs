@@ -122,7 +122,7 @@ export const aliases = ({home = engineHome(), videoDir = null, themeDir = null, 
   };
 };
 
-/** webpack's DefinePlugin from the engine's own node_modules, or null (a test with a made-up engine root). */
+/** webpack's DefinePlugin from the engine's own node_modules. Throws when webpack cannot be loaded. */
 const definePlugin = (home, defs) => {
   for (const from of [home, engineHome()]) {
     try {
@@ -132,7 +132,7 @@ const definePlugin = (home, defs) => {
       // try the next root
     }
   }
-  return null;
+  throw new Error(`webpack not found under ${home} or ${engineHome()}: the base theme ${defs.__INKFRAME_BASE_THEME__} cannot reach the tokens (run: inkframe setup)`);
 };
 
 /** A webpack override (for Remotion's bundle() or Config.overrideWebpackConfig) with those aliases. */

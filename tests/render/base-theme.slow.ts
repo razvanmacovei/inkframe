@@ -66,6 +66,24 @@ describe('a base theme per video', () => {
     expect(diffFraction(plain, viaScript, 8), 'the base theme changed nothing').toBeGreaterThan(0.2);
   });
 
+  it('a project theme\'s tokens lie over the base, and its bases.<id> section applies to that base only', async () => {
+    const mk = (name: string, tokens: Record<string, unknown>) => {
+      const dir = path.join(tmp, name);
+      fs.mkdirSync(dir, {recursive: true});
+      fs.writeFileSync(path.join(dir, 'tokens.json'), JSON.stringify(tokens));
+      return dir;
+    };
+    const base = await still('base-only', video('base-only', {theme: 'survival-diorama'}), null);
+    // a project tokens.json that changes nothing visible: the base palette must survive under it
+    const thin = await still('thin', video('thin', {theme: 'survival-diorama'}), mk('thin-theme', {_note: 'nothing to change'}));
+    expect(diffFraction(base, thin, 8), 'a project tokens.json hid the base theme tokens').toBeLessThanOrEqual(0.001);
+    const magenta = {captions: {style: {fill: '#ff00ff', active: '#ff00ff', shadow: 'none'}}};
+    const mine = await still('section', video('section', {theme: 'survival-diorama'}), mk('section-theme', {bases: {'survival-diorama': magenta}}));
+    const other = await still('other', video('other', {theme: 'survival-diorama'}), mk('other-theme', {bases: {chalkboard: magenta}}));
+    expect(share(mine, [255, 0, 255]), 'the bases.<id> section of the video\'s base did not apply').toBeGreaterThan(0.001);
+    expect(share(other, [255, 0, 255]), 'another base\'s section applied').toBe(0);
+  });
+
   it('a project theme over the base reads the video\'s mascot props and wraps the base Mascot', async () => {
     const theme = path.join(tmp, 'project-theme');
     fs.mkdirSync(theme, {recursive: true});

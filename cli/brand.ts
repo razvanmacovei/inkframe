@@ -19,8 +19,13 @@ import {baseThemeDir, baseThemeId} from '../src/webpack-aliases.mjs';
 const home = process.env.INKFRAME_HOME ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export class Stop extends Error {}
+/** A usage or config error (a bad option, no project, an unknown theme): exit 2. */
+export class Usage extends Stop {}
 const stop = (msg: string): never => {
   throw new Stop(msg);
+};
+const usage = (msg: string): never => {
+  throw new Usage(msg);
 };
 
 type Json = Record<string, any>;
@@ -44,12 +49,12 @@ export function parseBrandArgs(args: string[]): BrandArgs {
     const [flag, eq] = args[i].split(/=(.*)/s, 2);
     const value = () => {
       const v = eq ?? args[++i];
-      if (!v || v.startsWith('--')) stop(`${flag} needs a value (brand [--theme <id>] [--out DIR])`);
+      if (!v || v.startsWith('--')) usage(`${flag} needs a value (brand [--theme <id>] [--out DIR])`);
       return v;
     };
     if (flag === '--theme') a.theme = value();
     else if (flag === '--out') a.out = value();
-    else stop(`unknown option ${args[i]} (brand [--theme <id>] [--out DIR])`);
+    else usage(`unknown option ${args[i]} (brand [--theme <id>] [--out DIR])`);
   }
   return a;
 }
@@ -58,7 +63,7 @@ export function parseBrandArgs(args: string[]): BrandArgs {
 export function brandOutDir(a: BrandArgs, cfg: Json | null, cwd: string): string {
   if (a.out) return path.resolve(cwd, a.out);
   const data = cfg?.paths?.data;
-  if (!cfg || typeof data !== 'string') stop('no project here: run it inside a project (the stills go to <data>/brand/), or give --out DIR');
+  if (!cfg || typeof data !== 'string') usage('no project here: run it inside a project (the stills go to <data>/brand/), or give --out DIR');
   return path.join(data as string, 'brand');
 }
 
@@ -69,7 +74,7 @@ export function brandBase(a: BrandArgs, cfg: Json | null, engine = home): string
   try {
     baseThemeDir(id, engine);
   } catch (e) {
-    stop((e as Error).message);
+    usage((e as Error).message);
   }
   return id;
 }
@@ -162,6 +167,6 @@ if (invoked) {
       process.exit(1);
     }
     console.error(`inkframe brand: ${e.message}`);
-    process.exit(e.message.startsWith('no project') || e.message.includes('not an engine theme') || e.message.includes('option') || e.message.includes('needs a value') ? 2 : 1);
+    process.exit(e instanceof Usage ? 2 : 1);
   });
 }
