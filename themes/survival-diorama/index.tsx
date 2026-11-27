@@ -192,7 +192,7 @@ export const Overlay: React.FC<Area> = ({w, h, short}) => {
   const cam = useCam(w, h, 2.4);
   const flick = 0.92 + 0.08 * Math.sin(f / 2.7) * Math.sin(f / 5.3);
   const lamp = short ? {x: 300, y: 560} : {x: 470, y: 380};
-  const bar = short ? 0 : 92;
+  const bar = short ? 0 : ((T as {framing?: {letterbox?: number}}).framing?.letterbox ?? 92);
   return (
     <g pointerEvents="none">
       <defs>

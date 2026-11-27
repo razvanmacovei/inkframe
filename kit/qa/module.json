@@ -1,6 +1,6 @@
 {
   "name": "qa",
-  "description": "Render checks: streams, runtime, loudness, frame checks, motion density, pops, label fit, contact, contact sheets",
+  "description": "Render checks: streams, runtime, loudness, frame checks, motion density, pops, label fit, contact, framing, contact sheets",
   "requires": [],
   "defaults": {
     "longMinS": 420,
@@ -26,7 +26,8 @@
     "sheetAt": 0.6,
     "enterExitTags": ["Show", "Title", "Tag", "Note", "LoopSeam"],
     "characterTags": ["Character"],
-    "zoomRange": [1.0, 2.2]
+    "zoomRange": [1.0, 2.2],
+    "framingEvery": 3
   },
   "commands": [
     {"name": "design", "run": ["python", "tools/designcheck.py"], "args": "<video>",
@@ -39,9 +40,13 @@
      "help": "label fit: every Pill and PillS holds its text (static check plus a spot render)"},
     {"name": "contact", "run": ["tsx", "tools/contact.mjs"], "args": "",
      "help": "contact check of the rigged props (hands and feet reach what they use)"},
+    {"name": "framing", "run": ["tsx", "cli/framing.ts"], "args": "<video> [--every N] [--from S] [--to S]",
+     "help": "framing check on sampled frames (camera moves included): labels inside title-safe, no text cut by the frame or the letterbox, no key element cut, captions inside action-safe"},
     {"name": "fontmetrics", "run": ["python", "tools/fontmetrics.py"], "args": "[fonts-dir]",
      "help": "regenerate fonts/metrics.json of the theme after a font file changes"}
   ],
-  "gates": [],
+  "gates": [
+    {"stage": "qa", "id": "qa.framing", "run": ["tsx", "cli/framing.ts", "--gate"]}
+  ],
   "skills": []
 }

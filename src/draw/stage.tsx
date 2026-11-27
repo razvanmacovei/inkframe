@@ -249,7 +249,7 @@ export const Title: React.FC<{
   text: string; x?: number; y?: number; size?: number; color?: string; rot?: number; at?: number; out?: number | false; in?: Enter; exit?: Exit; anchor?: 'middle' | 'start' | 'end';
 }> = ({text, x = Z.title.cx, y = Z.title.cy, size = T.type.word, color = C.white, rot = -3, at, out, in: inKind = 'pop', exit, anchor = 'middle'}) => (
   <Show x={x} y={y} at={at} out={out} in={inKind} exit={exit}>
-    <g transform={`translate(${x},${y}) rotate(${rot})`}>
+    <g transform={`translate(${x},${y}) rotate(${rot})`} data-frame="label">
       <text x={0} y={size * 0.35} textAnchor={anchor} fontFamily={FONT_MARKER} fontSize={size} fill={color} stroke={C.ink}
         strokeWidth={size * T.type.wordStrokeRatio} strokeLinejoin="round" paintOrder="stroke" style={{letterSpacing: 2}}>
         {text}
@@ -265,7 +265,7 @@ export const Tag: React.FC<{
   const L = fitPill(text, size, 'pill', maxW);
   return (
     <Show x={x} y={y} at={at} out={out} in={inKind} exit={exit}>
-      <g transform={`translate(${x},${y}) rotate(${rot})`}>
+      <g transform={`translate(${x},${y}) rotate(${rot})`} data-frame="label">
         <RRect x={-L.w / 2} y={-L.h / 2} w={L.w} h={L.h} r={L.r} fill={color} sw={7} seed={'pill' + text} />
         {L.lines.map((l, i) => (
           <text key={i} x={l.x} y={l.y} textAnchor="start" fontFamily={FONT_MARKER} fontSize={L.size} fill={textColor}>
@@ -282,7 +282,7 @@ export const Note: React.FC<{text: string; x: number; y: number; size?: number; 
   text, x, y, size = T.type.label, color = C.ink, at, out, anchor = 'middle', rot = 0,
 }) => (
   <Show x={x} y={y} at={at} out={out} in="rise" exit="fade">
-    <text x={x} y={y} textAnchor={anchor} fontFamily={FONT_HAND} fontSize={size} fill={color} transform={rot ? `rotate(${rot},${x},${y})` : undefined}>
+    <text data-frame="label" x={x} y={y} textAnchor={anchor} fontFamily={FONT_HAND} fontSize={size} fill={color} transform={rot ? `rotate(${rot},${x},${y})` : undefined}>
       {text}
     </text>
   </Show>
@@ -377,7 +377,10 @@ export const LiveMascot: React.FC<{
   over?: (st: {x: number; y: number; s: number; flip: boolean; expr: Expr; f: number}) => React.ReactNode;
   /** Declares the mascot a principal-motion layer (inkframe/motion). Its idle life earns no credit. */
   motion?: MotionDecl;
-}> = ({keys, x = Z.mascot.cx, y = Z.mascot.y1, s = 1.15, enter = 'none', at = 0, exitAt, exit = 'fade', char = {}, mascot = true, over, motion}) => {
+  /** Its role for the framing check (src/framing.tsx): 'key' (default, never cut by the left, right or top
+   *  edge of the picture) or 'free' (a deliberate entrance across the frame edge, not judged). */
+  framing?: 'key' | 'free';
+}> = ({keys, x = Z.mascot.cx, y = Z.mascot.y1, s = 1.15, enter = 'none', at = 0, exitAt, exit = 'fade', char = {}, mascot = true, over, motion, framing = 'key'}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const base: MascotState = {expr: 'neutral', arms: 'down', legs: 'stand', look: 0, x, y, s, flip: false, tilt: 0};
@@ -493,13 +496,15 @@ export const LiveMascot: React.FC<{
   }
   const X = px + ex;
   const Y = py + jy;
+  // a walk-in from outside the frame crosses its edge on purpose: not judged by the framing check
+  const role = framing === 'key' && ex !== 0 ? 'free' : framing;
   const props: CharProps = {
     ...char, x: X, y: Y, s: cur.s, flip, expr: cur.expr, arms: cur.arms, legs, look, tilt, hairSway, armsFrom, armsK, breathe: char.breathe ?? 0.8,
     ...(walkK < 1 ? {walkK} : {}),
   };
   const body = mascot ? <Mascot {...props} /> : <Character {...props} />;
   const drawn = (
-    <g transform={poseTransform(pose, X, Y)} opacity={pose.o < 0.999 ? pose.o : undefined}>
+    <g transform={poseTransform(pose, X, Y)} opacity={pose.o < 0.999 ? pose.o : undefined} data-frame={role} data-frame-id={role === 'key' ? 'mascot' : undefined}>
       <g transform={sq || turn < 1 ? `translate(${X},${Y}) scale(${(1 - sq) * turn},${1 + sq}) translate(${-X},${-Y})` : undefined}>
         {body}
         {over ? over({x: X, y: Y, s: cur.s, flip, expr: cur.expr, f}) : null}

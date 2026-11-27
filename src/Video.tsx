@@ -18,6 +18,7 @@ import {ChapterCard, EndCard, Overlay} from './slots';
 import {MascotStyleProvider} from './mascot';
 import {FPS, T} from './tokens';
 import {ISOLATING, IsolateStyle} from './motion/isolate';
+import {FRAMING_PROBE, FramingProbe} from './framing';
 import type {Scene, ScriptMeta, ShotDef, Timeline} from './types';
 
 export const TL = timeline as Timeline;
@@ -106,6 +107,8 @@ const Captions: React.FC = () => {
       }}
     >
       <div
+        data-frame="caption"
+        data-frame-id="caption"
         style={{
           fontFamily: LOOK.family,
           fontSize: SHORT ? SHORT_CAPTION_BAND.size : T.type.caption,
@@ -161,6 +164,17 @@ export const chapterCardTiming = (sc: Scene, written?: {start: number; duration:
 
 /** Beats overlap by this many frames, so a beat's exits play under the next beat's entrances. */
 const BEAT_TAIL = T.enterExit.beatTail;
+
+/**
+ * A chapter card wipes its title across the frame as it comes and goes: the framing check judges the
+ * card only while it holds (not in its first and last `CARD_MOVE_FRAMES` frames).
+ */
+const CARD_MOVE_FRAMES = 15;
+const CardFraming: React.FC<{duration: number; children: React.ReactNode}> = ({duration, children}) => {
+  const f = useCurrentFrame();
+  const moving = f < CARD_MOVE_FRAMES || f >= duration - CARD_MOVE_FRAMES;
+  return <div data-frame={moving ? 'free' : undefined} style={{display: 'contents'}}>{children}</div>;
+};
 
 // ------------------------------------------------------------ backgrounds
 // A Short draws each background's portrait composition (tokens short.backgrounds "native"), or,
@@ -320,7 +334,9 @@ export const MainVideo: React.FC = () => {
         const durFrames = Math.max(1, fr(timing.duration));
         return (
           <Sequence key={'sw' + sc.id} from={fr(timing.start)} durationInFrames={durFrames} name={'chapter-' + sc.id}>
-            <ChapterCard title={sc.chapter} index={i + 1} duration={durFrames} first={i === 0} />
+            <CardFraming duration={durFrames}>
+              <ChapterCard title={sc.chapter} index={i + 1} duration={durFrames} first={i === 0} />
+            </CardFraming>
           </Sequence>
         );
       })}
@@ -331,6 +347,7 @@ export const MainVideo: React.FC = () => {
       )}
       {!NO_CAPTIONS && <Captions />}
       {ISOLATING && <IsolateStyle />}
+      {FRAMING_PROBE && <FramingProbe short={SHORT} />}
       {HAS_MIX && <Audio src={staticFile('mix.wav')} />}
       {!HAS_MIX && <Audio src={staticFile('narration.wav')} />}
       {!HAS_MIX && HAS_SFX && <Audio src={staticFile('sfx.wav')} />}
