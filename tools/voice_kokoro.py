@@ -42,7 +42,7 @@ def check(settings: dict) -> str | None:
     if not settings.get("voice"):
         return "the kokoro provider has no voice set"
     if importlib.util.find_spec("kokoro_onnx") is None:
-        return "the Python package kokoro-onnx is not installed in the engine venv (.venv/bin/pip install kokoro-onnx)"
+        return "the Python package kokoro-onnx is not installed in the engine venv (inkframe setup --with kokoro)"
     missing = [str(f) for f in model_files(settings) if not f.exists()]
     if missing:
         return "Kokoro model file missing: " + ", ".join(missing) + ' (set "modelDir" on the provider, or download the model there)'
@@ -59,7 +59,7 @@ def estimate(chars: int, settings: dict) -> str:
 
 def status(settings: dict) -> list[str]:
     out = ["needs no key (local model)",
-           "python package kokoro-onnx: " + ("installed" if importlib.util.find_spec("kokoro_onnx") else "MISSING (.venv/bin/pip install kokoro-onnx)")]
+           "python package kokoro-onnx: " + ("installed" if importlib.util.find_spec("kokoro_onnx") else "MISSING (inkframe setup --with kokoro)")]
     return out + [f"model file {f}: " + ("present" if f.exists() else "MISSING") for f in model_files(settings)]
 
 

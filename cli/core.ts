@@ -144,18 +144,55 @@ function clean(args: string[]): void {
   console.log(`cleaned ${video} (the voice cache is kept: inkframe voice rebuilds the narration offline)`);
 }
 
-function setup(): void {
+/** Optional Python extras of `setup --with <name>`: each a pinned requirements file at the engine root. */
+export const SETUP_EXTRAS: Record<string, string> = {kokoro: 'requirements-kokoro.txt'};
+
+/** `setup [--with name[,name]]` -> the extras asked for, in order. An unknown name stops with the list. */
+export function setupExtras(args: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const [flag, eq] = args[i].split(/=(.*)/s, 2);
+    if (flag !== '--with') stop(`unknown option ${args[i]} (setup [--with ${Object.keys(SETUP_EXTRAS).join('|')}])`);
+    const v = eq ?? args[++i];
+    if (!v) stop(`--with needs a name (${Object.keys(SETUP_EXTRAS).join(', ')})`);
+    for (const name of v.split(',').filter(Boolean)) {
+      if (!SETUP_EXTRAS[name]) stop(`--with ${name}: no such extra (known: ${Object.keys(SETUP_EXTRAS).join(', ')})`);
+      if (!out.includes(name)) out.push(name);
+    }
+  }
+  return out;
+}
+
+/** The steps of `setup`, as [program, args]: npm ci, the venv, pip, requirements.txt, then each extra. */
+export function setupSteps(engine: string, extras: string[], hasVenv: boolean): [string, string[]][] {
+  const py = path.join(engine, '.venv', 'bin', 'python');
+  const steps: [string, string[]][] = [['npm', ['ci', '--no-audit', '--no-fund']]];
+  if (!hasVenv) steps.push(['python3', ['-m', 'venv', path.join(engine, '.venv')]]);
+  steps.push([py, ['-m', 'pip', 'install', '-q', '--upgrade', 'pip']]);
+  const req = path.join(engine, 'requirements.txt');
+  if (fs.existsSync(req)) steps.push([py, ['-m', 'pip', 'install', '-q', '-r', req]]);
+  for (const x of extras) steps.push([py, ['-m', 'pip', 'install', '-q', '-r', path.join(engine, SETUP_EXTRAS[x])]]);
+  return steps;
+}
+
+function setup(args: string[]): void {
+  const extras = setupExtras(args);
+  if (!fs.existsSync(path.join(home, 'requirements.txt'))) console.log(`WARNING: ${path.join(home, 'requirements.txt')} is missing, no Python packages installed`);
   // exactly the versions of package-lock.json (npm ci), never a fresh resolve
-  must('npm', ['ci', '--no-audit', '--no-fund']);
-  if (!fs.existsSync(python)) must('python3', ['-m', 'venv', path.join(home, '.venv')]);
-  must(python, ['-m', 'pip', 'install', '-q', '--upgrade', 'pip']);
-  const req = path.join(home, 'requirements.txt');
-  if (fs.existsSync(req)) must(python, ['-m', 'pip', 'install', '-q', '-r', req]);
-  else console.log(`WARNING: ${req} is missing, no Python packages installed`);
+  for (const [cmd, a] of setupSteps(home, extras, fs.existsSync(python))) {
+    const extra = extras.find((x) => a.includes(path.join(home, SETUP_EXTRAS[x])));
+    const code = run(cmd, a);
+    if (code === 0) continue;
+    if (extra) {
+      const ver = spawnSync(python, ['--version'], {encoding: 'utf8'}).stdout.trim();
+      console.error(`inkframe setup: the "${extra}" extra did not install (pip exit ${code}) into the engine venv (${ver}). ${SETUP_EXTRAS[extra]} names the pins and the Python versions they have wheels for; the rest of the setup is done.`);
+    }
+    process.exit(code);
+  }
   for (const tool of ['ffmpeg', 'ffprobe']) {
     if (spawnSync(tool, ['-version'], {stdio: 'ignore'}).status !== 0) console.log(`WARNING: ${tool} not found (for example: brew install ffmpeg)`);
   }
-  console.log('setup done (inkframe doctor checks the result)');
+  console.log(`setup done${extras.length ? ` (with ${extras.join(', ')})` : ''} (inkframe doctor checks the result)`);
 }
 
 const COMMANDS: Record<string, (args: string[]) => void> = {typecheck, frame, stills, studio, clean, setup};

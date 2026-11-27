@@ -83,8 +83,8 @@
      "help": "script.md, captions.srt, chapters.txt from the real timings"},
     {"name": "clean", "run": ["tsx", "cli/core.ts", "clean"], "args": "<video>",
      "help": "delete regenerable files: build/ and audio/*.wav (the voice cache is kept)"},
-    {"name": "setup", "run": ["tsx", "cli/core.ts", "setup"], "args": "",
-     "help": "install node_modules and the Python venv (once per machine)"}
+    {"name": "setup", "run": ["tsx", "cli/core.ts", "setup"], "args": "[--with kokoro]",
+     "help": "install node_modules and the Python venv (once per machine); --with kokoro adds the optional Kokoro voice"}
   ],
   "gates": [],
   "skills": []

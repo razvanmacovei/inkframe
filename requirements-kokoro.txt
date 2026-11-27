@@ -1,0 +1,15 @@
+# The optional Kokoro voice (local, free): inkframe setup --with kokoro installs these into the engine
+# .venv, on top of requirements.txt (whose pins stay the constraints, so a shared package never moves).
+# Resolved for CPython 3.13 on macOS arm64 (kokoro-onnx 0.6.1 declares Requires-Python >=3.10,<3.14;
+# onnxruntime 1.32.0 ships wheels up to cp313). On a newer Python pip finds no matching distribution:
+# use a 3.13 venv for Kokoro, or another voice provider.
+-c requirements.txt
+kokoro-onnx==0.6.1
+onnxruntime==1.32.0
+cloudpickle==3.1.3
+dlinfo==2.0.0
+espeakng-loader==0.2.4
+flatbuffers==25.12.19
+joblib==1.6.0
+phonemizer==3.6.0
+protobuf==7.36.2

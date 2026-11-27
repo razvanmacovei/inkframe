@@ -163,7 +163,7 @@ export async function cmdDoctor(d: DoctorInput, io: Io): Promise<number> {
         const files = [String(p.model ?? ''), String(p.voices ?? '')].map((f) => path.resolve(dir.replace(/^~(?=\/|$)/, process.env.HOME ?? '~'), f));
         const missing = files.filter((f) => !fs.existsSync(f));
         const pkg = await hasPy('kokoro_onnx');
-        if (missing.length || !pkg) say(`${head}: ${[...(pkg ? [] : ['python package kokoro_onnx is not installed']), ...missing.map((f) => `model file missing: ${f}`)].join('; ')}`);
+        if (missing.length || !pkg) say(`${head}: ${[...(pkg ? [] : ['python package kokoro_onnx is not installed (inkframe setup --with kokoro)']), ...missing.map((f) => `model file missing: ${f}`)].join('; ')}`);
         else ok(`${head}: model and package present`);
       } else if (p.kind === 'edge') {
         (await hasPy('edge_tts') ? ok : say)(`${head}: edge-tts ${(await hasPy('edge_tts')) ? 'installed (free, needs the network)' : 'is not installed'}`);

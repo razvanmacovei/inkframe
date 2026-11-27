@@ -45,7 +45,7 @@ command, command of a module that is off, bad config, no such video).
 | `mux <video>` | Redoes only the last step of `render`: `build/picture.mp4` plus the audio. No frame is rendered, so audio can be swapped in seconds. |
 | `docs <video>` | `script.md`, `captions.srt`, `chapters.txt` from the real timings. |
 | `clean <video>` | Deletes `build/` and `audio/*.wav`. The voice cache is kept. |
-| `setup` | `npm ci` (the exact versions of package-lock.json), the Python venv, `pip install -r requirements.txt` (pinned). Runs outside a project too. |
+| `setup [--with kokoro]` | `npm ci` (the exact versions of package-lock.json), the Python venv, `pip install -r requirements.txt` (pinned). Runs outside a project too. `--with kokoro` then installs the optional Kokoro voice from `requirements-kokoro.txt` (pinned, with `requirements.txt` as its constraints). kokoro-onnx 0.6.1 supports Python 3.10 to 3.13 and onnxruntime has no wheel for a newer Python: on such a venv pip stops with "No matching distribution found" and the rest of the setup is already done. |
 
 **The segment cache.** A segment is one scene's frame range of the full composition (from its
 start frame to the next scene's start, so the next chapter card and the captions are in it). Its hash
@@ -156,8 +156,8 @@ A fourth built-in provider, `placeholder` (`{"kind": "placeholder", "wps": 2.8}`
 no network: every word is a soft tone at a fixed reading rate with exact word timings, so the
 timeline, the sound step, a render and the loudness checks work before a key exists (layout,
 previews, tests). It is never the channel's voice. Kokoro is
-local and free; it needs the `kokoro-onnx` Python package in the engine venv and the two model
-files in `modelDir`.
+local and free; it needs the `kokoro-onnx` Python package in the engine venv (`inkframe setup --with kokoro`,
+pins in `requirements-kokoro.txt`, Python 3.10 to 3.13) and the two model files in `modelDir`.
 
 **A local override.** `inkframe.local.json` next to `inkframe.config.json` is deep-merged over it
 (objects merge, arrays and scalars replace) before anything else. It is for what one machine or one
