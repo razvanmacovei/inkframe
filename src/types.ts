@@ -64,6 +64,19 @@ export type EndCardProps = {line?: string};
 export type WordmarkProps = {size?: number};
 /** Props of the theme's `Overlay`: the frame size and the format. */
 export type OverlayProps = {w: number; h: number; short: boolean};
+/** The pieces a brand still may draw with, resolved like every slot (project, base theme, default). */
+export type BrandParts = {
+  Mascot: React.FC<MascotProps>;
+  Wordmark: React.FC<WordmarkProps>;
+  /** The base or project theme's set (`props.Backdrop`, drawn in a 1920x1080 viewBox), if it has one. */
+  Backdrop?: React.FC<{w: number; h: number; short?: boolean}>;
+};
+/**
+ * Props of the brand stills (`inkframe brand`): the still's size in pixels, the box a platform always
+ * shows ([x, y, w, h]: the banner's 1546x423 centered safe area; the whole still for the others), and
+ * the drawing parts.
+ */
+export type BrandProps = {w: number; h: number; safe: [number, number, number, number]; parts: BrandParts};
 /** What a theme's index.tsx may export. Everything but `Mascot` falls back to the default theme. */
 export type Theme = {
   Mascot: React.FC<MascotProps>;
@@ -74,4 +87,10 @@ export type Theme = {
   Overlay?: React.FC<OverlayProps>;
   /** Extra drawn objects of the project, by name. */
   props?: Record<string, React.FC<any>>;
+  /** Brand stills (`inkframe brand`): the channel picture, 800x800 (shown round, down to 24 px). */
+  Avatar?: React.FC<BrandProps>;
+  /** The channel banner, 2560x1440; only the centered 1546x423 safe area shows on every device. */
+  Banner?: React.FC<BrandProps>;
+  /** The video watermark, 150x150 on a transparent background. */
+  Watermark?: React.FC<BrandProps>;
 };

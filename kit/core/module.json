@@ -83,6 +83,8 @@
      "help": "script.md, captions.srt, chapters.txt from the real timings"},
     {"name": "clean", "run": ["tsx", "cli/core.ts", "clean"], "args": "<video>",
      "help": "delete regenerable files: build/ and audio/*.wav (the voice cache is kept)"},
+    {"name": "brand", "run": ["tsx", "cli/brand.ts"], "args": "[--theme <id>] [--out DIR]",
+     "help": "the channel identity stills from the theme: avatar, banner, watermark, and check images"},
     {"name": "setup", "run": ["tsx", "cli/core.ts", "setup"], "args": "[--with kokoro]",
      "help": "install node_modules and the Python venv (once per machine); --with kokoro adds the optional Kokoro voice"}
   ],

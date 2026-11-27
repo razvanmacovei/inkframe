@@ -34,6 +34,7 @@ One function builds this map for every caller: `src/webpack-aliases.mjs` (`engin
 | `theme-entry.tsx` | What `@theme` is in a bundle (above). |
 | `cards.tsx` | Building blocks for theme cards: `ChapterPanel`, `EndScene`, `titleLines`, `chapterCardSeconds`, `chapterCardRules`. |
 | `noThumbnails.tsx` | Empty `Thumb1..3` for a video without thumbnails. |
+| `brand-index.tsx` | Third Remotion entry, no video needed (`inkframe brand`, `cli/brand.ts`): `Avatar` 800x800, `Banner` 2560x1440, `Watermark` 150x150, each the first theme layer's export, drawn with `BrandProps`. |
 | `proof-index.tsx` | Second Remotion entry, no video needed (QA tooling): `Labels` (label fit, input props `{labels: LabelSpec[]}`), `Bike` (contact rig), `Face`, `Expressions` (the theme mascot's sheet). |
 | `webpack-aliases.mjs` | The alias map (above). |
 | `assets.d.ts` | Module type for `*.ttf`. |
@@ -71,6 +72,9 @@ export type Theme = {
   EndCard?: React.FC<EndCardProps>;
   Wordmark?: React.FC<WordmarkProps>;
   props?: Record<string, React.FC<any>>;        // extra drawn objects, read with themeProps()
+  Avatar?: React.FC<BrandProps>;                // inkframe brand stills (types: BrandProps, BrandParts)
+  Banner?: React.FC<BrandProps>;
+  Watermark?: React.FC<BrandProps>;
 };
 ```
 
@@ -134,7 +138,7 @@ Removed, with no replacement:
 | `script.json` `design` | One rendering path. The engine always draws the newest behavior: beats overlap by `enterExit.beatTail`, the scene `stage` layer, the follow-through chapter card, music ducking, the wordmark on the first card. |
 | `script.json` `short_kind`, exports `NATIVE`, `DESIGN3` | Every `"format": "short"` is a looping Short. Cut-downs are gone. |
 | `SWIPE_LEN`, `SWIPE_LEAD`, the short swipe | The pre-card transition for short scene gaps. A card is always the readable one. |
-| `Brand.tsx`, `brand-index.tsx` (banner, avatar) | Channel artwork belongs to a project, not to the engine. |
+| `Brand.tsx`, `brand-index.tsx` (banner, avatar) | Channel artwork belongs to a project, not to the engine. The generic `src/brand-index.tsx` of `inkframe brand` draws the theme's `Avatar`, `Banner`, `Watermark` exports instead. |
 | Kit fields in `ScriptMeta` | The composition types only what it reads; kit modules own their fields. |
 
 Compat shims exist only to prove parity (old shots rendered on this engine, pixel for pixel). They live in the source project next to its theme, with an alias file passed to `tests/parity/capture.mjs --aliases`. The CLI does not read them: new videos are written against the new names.

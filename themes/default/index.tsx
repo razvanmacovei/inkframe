@@ -64,3 +64,6 @@ export const EndCard: React.FC<EndCardProps> = ({line}) => (
     <Label text={line ?? T.brand.endLine} x={960} y={260} size={56} color={C.paper} d={10} />
   </EndScene>
 );
+
+// The brand stills of `inkframe brand` (avatar, banner, watermark): simple defaults from the tokens.
+export {Avatar, Banner, Watermark} from './brand';

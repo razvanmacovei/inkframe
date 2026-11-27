@@ -45,6 +45,7 @@ command, command of a module that is off, bad config, no such video).
 | `mux <video>` | Redoes only the last step of `render`: `build/picture.mp4` plus the audio. No frame is rendered, so audio can be swapped in seconds. |
 | `docs <video>` | `script.md`, `captions.srt`, `chapters.txt` from the real timings. |
 | `clean <video>` | Deletes `build/` and `audio/*.wav`. The voice cache is kept. |
+| `brand [--theme <id>] [--out DIR]` | The channel identity from the theme: `avatar.png` (800x800), `banner.png` (2560x1440) and `watermark.png` (150x150, transparent) into `<data>/brand/` (or DIR, relative to where you ran it; required outside a project), plus `check/`: the avatar round at 98 and 24 px, the banner with the 1546x423 safe area outlined, and the safe area at 390 px as a phone shows it. The theme's `Avatar`, `Banner`, `Watermark` exports (project, then base theme, then the default's simple ones from tokens `brand.name`). The base theme: `--theme`, else the project's default profile `theme`. An unknown id exits 2 with the valid ids. |
 | `setup [--with kokoro]` | `npm ci` (the exact versions of package-lock.json), the Python venv, `pip install -r requirements.txt` (pinned). Runs outside a project too. `--with kokoro` then installs the optional Kokoro voice from `requirements-kokoro.txt` (pinned, with `requirements.txt` as its constraints). kokoro-onnx 0.6.1 supports Python 3.10 to 3.13 and onnxruntime has no wheel for a newer Python: on such a venv pip stops with "No matching distribution found" and the rest of the setup is already done. |
 
 **The segment cache.** A segment is one scene's frame range of the full composition (from its
@@ -59,7 +60,7 @@ any depth, also outside the video folder) or `@video/` count too; another scene'
 single-pass render within x264 tolerance (each segment restarts the encoder; measured minimum
 per-frame PSNR 47 dB on the minimal example, tested at 40 dB).
 
-**Bundles.** `render`, `draft`, `frames`, `frame`, `stills`, `studio` and the label spot render all
+**Bundles.** `render`, `draft`, `frames`, `frame`, `stills`, `studio`, `brand` and the label spot render all
 bundle with the persistent webpack cache off (it costs about 250 MB per video and theme pair). The
 Node API commands build into a temp folder that is deleted on exit and on an interrupt. `render`
 takes no other Remotion flags: the settings are `crf`, `jpegQuality`, `draftScale` and

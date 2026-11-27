@@ -168,10 +168,10 @@ Directing fields (motion, section 7): `lead` and `action` on a beat. Sound field
 
 `themes/default/tokens.json` holds the palette, line weights and boil, type sizes, spacing, layout grid, timing and motion thresholds. A project theme overrides any key. `src/theme.ts` and `src/tokens.ts` read tokens from `@theme/tokens.json` merged over the default; there is one copy of the palette.
 
-**A base theme per video.** A video may stand on one of the engine themes (`themes/<id>`, for example `survival-diorama`) with the project theme laid on top: `"theme": "<id>"` in `script.json`, or `"theme": "<id>"` in the video's profile (`profiles.<p>.theme`; the script wins). The project's default profile's `theme` is the project's base. An id that is not a folder of `themes/` is a config error (exit 2) that lists the valid ids. Without a base theme nothing changes.
+**A base theme per video.** A video may stand on one of the engine themes (`themes/<id>`, for example `survival-diorama`) with the project theme laid on top: `"theme": "<id>"` in `script.json`, or `"theme": "<id>"` in the video's profile (`profiles.<p>.theme`; the script wins). The project's default profile's `theme` is the project's base (what `inkframe brand` uses). An id that is not a folder of `themes/` is a config error (exit 2) that lists the valid ids. Without a base theme nothing changes.
 
 - **Tokens**, later wins: `themes/default/tokens.json`, the base theme's, the project theme's, then the project's per-base section `"bases": {"<id>": {...}}` in its `tokens.json` (the section of the video's base only; `bases` itself never reaches the merged tokens).
-- **Components**: each export of the project theme (`Mascot`, `ChapterCard`, `EndCard`, `Wordmark`, `Overlay`, `props`) wins when it exists, else the base theme's, else the default's. Theme files (`fonts/`, `chapter-card.json`) resolve the same way, file by file.
+- **Components**: each export of the project theme (`Mascot`, `ChapterCard`, `EndCard`, `Wordmark`, `Overlay`, `props`, `Avatar`, `Banner`, `Watermark`) wins when it exists, else the base theme's, else the default's. Theme files (`fonts/`, `chapter-card.json`) resolve the same way, file by file.
 - **Aliases**: `@theme/*` tries project, base, default; `@base-theme` and `@base-theme/*` are the base theme (the default when there is none), so a project `Mascot` can read base tokens or wrap the base's: `import {Mascot as BaseMascot} from '@base-theme'`.
 - **Everywhere**: render, draft, frame, frames, stills, studio, typecheck, the portrait and contrast probes, and every tool through `tools/_ctx.py` (`c.tokens()` is the video's layering; `c.base_theme`, `c.theme_dirs()`, `c.theme_file(rel)`). The render segment key's theme part covers the base folder and its id. `INKFRAME_THEME` stays the project theme folder and `resolved.json` `tokens` the project's tokens (no video, no base).
 - **Shorts** made with `new-short` copy the parent's `theme` and `mascot` (`shorts.inheritKeys`) and may set their own.
@@ -196,7 +196,12 @@ export const EndCard?: React.FC<EndCardProps>;
 export const Wordmark?: React.FC<{size?: number}>;
 export const props?: Record<string, React.FC<any>>; // extra drawn objects
 export const Overlay?: React.FC<{w: number; h: number; short: boolean}>; // over each scene, outside the camera drift, below the captions
+export const Avatar?: React.FC<BrandProps>;     // inkframe brand: 800x800, shown round down to 24 px
+export const Banner?: React.FC<BrandProps>;     // 2560x1440; the centered 1546x423 safe area shows everywhere
+export const Watermark?: React.FC<BrandProps>;  // 150x150, transparent background
 ```
+
+**Brand stills.** `inkframe brand [--theme <id>] [--out DIR]` (a core command, `cli/brand.ts`) renders `Avatar`, `Banner` and `Watermark` (`BrandProps`: `{w, h, safe, parts: {Mascot, Wordmark, Backdrop?}}`) into `<data>/brand/` (`avatar.png`, `banner.png`, `watermark.png`) and check images into `<data>/brand/check/` (the avatar round at 98 and 24 px, the banner with the safe area outlined, the safe area at 390 px as a phone shows it). Each still is the project theme's export, else the base theme's, else the default theme's (`themes/default/brand.tsx`: the theme's `props.Backdrop` or the paper, the monogram of tokens `brand.name` on the avatar and the watermark, the `Wordmark` and `brand.tagline` on the banner; no name, no words). The base theme is `--theme <id>`, else the project's default profile's `theme`. Outside a project `--out` is required. Bundled like the stills: no persistent webpack cache, a temp folder that is deleted.
 
 Theme hooks in the composition, each a no-op at the default tokens: `captions.style` (`font` "hand" or "marker", `fill`, `active`, `stroke`, `strokeWidth`, `uppercase`, `activeLift`, `box` {fill, opacity, radius, padX, padY, border?, borderWidth?} or null, `shadow`; the caption fit measures the chosen font and case), the camera drift `timing.driftZoom` [min, max] and `timing.driftPan` [x, y] (equal zooms and pan [0, 0]: a still camera), and the optional `Overlay` slot.
 
