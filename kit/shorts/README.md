@@ -40,7 +40,7 @@ Two Shorts are too similar when two of the three match: the same hook, the same 
 | `gagTypes` | ten gag types | Allowed values of `fingerprint.gag`. An empty list accepts any. |
 | `genericDrawings` | `["mascot"]` | Drawings that do not count as looking the same. |
 | `similarity` | `{minShared: 2, jaccardWithShared: 0.4, jaccard: 0.5}` | Drawings overlap when they share `minShared` with that overlap ratio, or reach the plain ratio. |
-| `inheritKeys` | `["profile", "voice", "provider", "model", "voice_settings", "rate", "beatGap"]` | Keys copied from the parent's `script.json`. |
+| `inheritKeys` | `["profile", "voice", "provider", "model", "voice_settings", "rate", "beatGap", "theme", "mascot"]` | Keys copied from the parent's `script.json` when `new-short` scaffolds a Short (a key the parent lacks is not written). `theme` and `mascot` give the Short the parent's base theme and mascot props; the Short may set its own afterwards. A Short made before these keys were listed keeps what it has. |
 
 ## Turning it off
 

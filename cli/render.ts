@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {deepMerge} from './config';
+import {baseThemeDir, baseThemeId} from '../src/webpack-aliases.mjs';
 import {ffmpegProblem} from './preflight';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -72,11 +73,30 @@ export function engineDigest(engine: string): string {
   return crypto.createHash('sha256').update(`${src}|remotion ${pkg.dependencies?.remotion ?? ''}`).digest('hex');
 }
 
-/** The theme folder, and the default theme behind it (each file of a project theme falls back to it). */
-export function themeDigest(engine: string, theme: string): string {
-  const dflt = path.join(engine, 'themes', 'default');
-  const dirs = path.resolve(theme) === path.resolve(dflt) ? [dflt] : [theme, dflt];
-  return crypto.createHash('sha256').update(dirs.map((d) => treeDigest(d)).join('|')).digest('hex');
+/** A video's base theme: its id and folder (themes/<id>), or null. */
+export type BaseTheme = {id: string; dir: string} | null;
+
+/**
+ * The theme folder, the video's base theme folder (and its id) and the default theme behind them
+ * (each file of a project theme falls back to the base, then to the default). Without a base theme the
+ * digest is the one of the project theme and the default, as before.
+ */
+export function themeDigest(engine: string, theme: string, base: BaseTheme = null): string {
+  const dflt = path.resolve(engine, 'themes', 'default');
+  const dirs = [path.resolve(theme), ...(base ? [path.resolve(base.dir)] : [])].filter((d, i, a) => d !== dflt && a.indexOf(d) === i).concat(dflt);
+  const text = dirs.map((d) => treeDigest(d)).join('|') + (base ? `|base ${base.id}` : '');
+  return crypto.createHash('sha256').update(text).digest('hex');
+}
+
+/** The base theme a video asks for (script.json "theme", else its profile's); an unknown id stops. */
+export function videoBase(script: Json, cfg: Json, engine = home): BaseTheme {
+  const id = baseThemeId({script, config: cfg});
+  if (!id) return null;
+  try {
+    return {id, dir: baseThemeDir(id, engine)};
+  } catch (e) {
+    return stop((e as Error).message);
+  }
 }
 
 const CODE = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs'];
@@ -158,7 +178,7 @@ const TIMELINE_AUDIO = ['scenes', 'sfx', 'mix', 'tts', 'audioDur', 'chapterCards
 const omit = (o: Json, keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
 const stable = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
 
-export type KeyInput = {engine: string; theme: string; video: string; script: Json; tl: Json; range: Range; settings: RenderSettings};
+export type KeyInput = {engine: string; theme: string; base?: BaseTheme; video: string; script: Json; tl: Json; range: Range; settings: RenderSettings};
 
 /**
  * The cache key of one segment: the engine (src/ and Remotion), the theme, the scene's shot files,
@@ -184,7 +204,7 @@ export function segmentParts(k: KeyInput, digests?: {engine: string; theme: stri
   const strip = (s: Json | null) => (s ? {...omit(s, ['sound']), ...(Array.isArray(s.beats) ? {beats: s.beats.map(beat)} : {})} : null);
   return {
     engine: short(digests?.engine ?? engineDigest(k.engine)),
-    theme: short(digests?.theme ?? themeDigest(k.engine, k.theme)),
+    theme: short(digests?.theme ?? themeDigest(k.engine, k.theme, k.base ?? null)),
     shots: short(shotsDigest(k.video, k.range.scene, ids)),
     script: short(omit(k.script, SCRIPT_AUDIO)),
     timeline: short(omit(k.tl, TIMELINE_AUDIO)),
@@ -236,7 +256,7 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGPIPE'] as const) {
   });
 }
 
-async function makeBundle(video: string, theme: string): Promise<Bundle> {
+async function makeBundle(video: string, theme: string, base: BaseTheme): Promise<Bundle> {
   const {bundle} = await import('@remotion/bundler');
   const {webpackOverride} = await import('../src/webpack-aliases.mjs');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inkframe-bundle-'));
@@ -254,7 +274,7 @@ async function makeBundle(video: string, theme: string): Promise<Bundle> {
       outDir: path.join(tmp, 'bundle'),
       publicDir: pub,
       enableCaching: false,
-      webpackOverride: webpackOverride({home, videoDir: video, themeDir: theme}),
+      webpackOverride: webpackOverride({home, videoDir: video, themeDir: theme, baseTheme: base?.id ?? null}),
     });
     return {serveUrl, dispose};
   } catch (e) {
@@ -265,10 +285,10 @@ async function makeBundle(video: string, theme: string): Promise<Bundle> {
 
 type Job = {range: [number, number] | null; out: string; scale: number; label: string};
 
-async function renderJobs(video: string, theme: string, settings: RenderSettings, jobs: Job[], log: (l: string) => void): Promise<void> {
+async function renderJobs(video: string, theme: string, base: BaseTheme, settings: RenderSettings, jobs: Job[], log: (l: string) => void): Promise<void> {
   if (!jobs.length) return;
   const {renderMedia, selectComposition} = await import('@remotion/renderer');
-  const b = await makeBundle(video, theme);
+  const b = await makeBundle(video, theme, base);
   try {
     const composition = await selectComposition({serveUrl: b.serveUrl, id: 'Main', inputProps: {}, logLevel: 'error'});
     for (const j of jobs) {
@@ -322,7 +342,7 @@ export function renderSettings(core: Json, scale = 1): RenderSettings {
   return {scale, crf: Number(core.render?.crf ?? 18), codec: 'h264', imageFormat: 'jpeg', jpegQuality: Number(core.render?.jpegQuality ?? 92)};
 }
 
-type Ctx = {video: string; theme: string; tl: Json; script: Json; build: string; log: (l: string) => void};
+type Ctx = {video: string; theme: string; base: BaseTheme; tl: Json; script: Json; build: string; log: (l: string) => void};
 
 function context(arg: string | undefined): Ctx {
   const video = arg && !arg.startsWith('-') ? path.resolve(arg) : process.env.VIDEO_DIR;
@@ -336,7 +356,10 @@ function context(arg: string | undefined): Ctx {
   process.env.VIDEO_DIR = video;
   const build = path.join(video!, 'build');
   fs.mkdirSync(build, {recursive: true});
-  return {video: video!, theme: process.env.INKFRAME_THEME ?? path.join(home, 'themes', 'default'), tl: readJson(tlFile), script: readJson(path.join(video!, 'script.json')), build, log: (l) => console.log(l)};
+  const script = readJson(path.join(video!, 'script.json'));
+  const base = videoBase(script, resolvedConfig());
+  if (base) console.log(`theme: base ${base.id} under ${process.env.INKFRAME_THEME ?? 'the default theme'}`);
+  return {video: video!, theme: process.env.INKFRAME_THEME ?? path.join(home, 'themes', 'default'), base, tl: readJson(tlFile), script, build, log: (l) => console.log(l)};
 }
 
 const python = path.join(home, '.venv', 'bin', 'python');
@@ -398,7 +421,7 @@ async function render(args: string[]): Promise<void> {
     const range = flags.frames ?? [0, n - 1];
     if (range[1] >= n || range[0] > range[1]) stop(`--frames ${range.join('-')}: the video has frames 0 to ${n - 1}`);
     const picture = path.join(c.build, 'sample-picture.mp4');
-    await renderJobs(c.video, c.theme, renderSettings(core, flags.scale ?? 1), [{range, out: picture, scale: flags.scale ?? 1, label: 'sample'}], c.log);
+    await renderJobs(c.video, c.theme, c.base, renderSettings(core, flags.scale ?? 1), [{range, out: picture, scale: flags.scale ?? 1, label: 'sample'}], c.log);
     mux(c.video, ['--picture', picture, '--out', path.join(c.build, 'sample.mp4'), '--start', String(range[0] / (c.tl.fps ?? 30))]);
     console.log('Sample render kept at build/sample.mp4 (build/picture.mp4 and video.mp4 untouched).');
     return;
@@ -407,7 +430,7 @@ async function render(args: string[]): Promise<void> {
   const settings = renderSettings(core, 1);
   const segDir = path.join(c.build, 'segments');
   fs.mkdirSync(segDir, {recursive: true});
-  const digests = {engine: engineDigest(home), theme: themeDigest(home, c.theme)};
+  const digests = {engine: engineDigest(home), theme: themeDigest(home, c.theme, c.base)};
   const ranges = segmentRanges(c.tl);
   const keysFile = path.join(segDir, 'keys.json');
   let last: Record<string, Record<string, string>> = {};
@@ -417,7 +440,7 @@ async function render(args: string[]): Promise<void> {
     last = {};
   }
   const plan = ranges.map((range) => {
-    const input = {engine: home, theme: c.theme, video: c.video, script: c.script, tl: c.tl, range, settings};
+    const input = {engine: home, theme: c.theme, base: c.base, video: c.video, script: c.script, tl: c.tl, range, settings};
     const parts = segmentParts(input, digests);
     const key = segmentKey(input, digests);
     const file = path.join(segDir, `${range.scene}-${key}.mp4`);
@@ -427,7 +450,7 @@ async function render(args: string[]): Promise<void> {
   const stale = plan.filter((p) => !p.cached);
   console.log(`render: ${plan.length} scene segment(s), ${plan.length - stale.length} cached, ${stale.length} to render${flags.noCache ? ' (--no-cache)' : ''}`);
   for (const p of plan) console.log(`  ${p.cached ? 'cached ' : 'render '} ${p.range.scene.padEnd(14)} frames ${p.range.from}-${p.range.to}  ${path.basename(p.file)}${p.why ? `  (changed: ${p.why})` : ''}`);
-  await renderJobs(c.video, c.theme, settings, stale.map((p) => ({range: [p.range.from, p.range.to], out: p.file, scale: 1, label: p.range.scene})), c.log);
+  await renderJobs(c.video, c.theme, c.base, settings, stale.map((p) => ({range: [p.range.from, p.range.to], out: p.file, scale: 1, label: p.range.scene})), c.log);
   fs.writeFileSync(keysFile, JSON.stringify(Object.fromEntries(plan.map((p) => [p.range.scene, p.parts])), null, 1) + '\n');
   // keep one segment per scene: an older take of a scene is never reused once its inputs changed
   const keep = new Set(plan.map((p) => path.basename(p.file)));
@@ -454,7 +477,7 @@ async function draft(args: string[]): Promise<void> {
   const t0 = Date.now();
   let seconds = 0;
   try {
-    await renderJobs(c.video, c.theme, renderSettings(core, scale), [{range: null, out: picture, scale, label: 'draft'}], c.log);
+    await renderJobs(c.video, c.theme, c.base, renderSettings(core, scale), [{range: null, out: picture, scale, label: 'draft'}], c.log);
     seconds = (Date.now() - t0) / 1000;
     mux(c.video, ['--picture', picture, '--out', path.join(c.build, 'draft.mp4')]);
   } finally {

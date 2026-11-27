@@ -15,6 +15,7 @@ import {chapterCardRules, chapterCardSeconds} from './cards';
 import {Background} from './draw/backgrounds';
 import {BeatCtx} from './draw/stage';
 import {ChapterCard, EndCard, Overlay} from './slots';
+import {MascotStyleProvider} from './mascot';
 import {FPS, T} from './tokens';
 import {ISOLATING, IsolateStyle} from './motion/isolate';
 import type {Scene, ScriptMeta, ShotDef, Timeline} from './types';
@@ -302,6 +303,7 @@ export const duckLevel = (f: number): number => {
 export const MainVideo: React.FC = () => {
   const {durationInFrames} = useVideoConfig();
   return (
+    <MascotStyleProvider value={META.mascot}>
     <AbsoluteFill style={{background: C.paper}}>
       {TL.scenes.map((sc, i) => {
         const from = i === 0 ? 0 : fr(sc.start);
@@ -345,5 +347,6 @@ export const MainVideo: React.FC = () => {
         }}
       />}
     </AbsoluteFill>
+    </MascotStyleProvider>
   );
 };

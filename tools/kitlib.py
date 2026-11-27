@@ -122,7 +122,7 @@ def narration_hash(script: dict, beats: int | None = None) -> str:
 DEFAULT_CARD = pacing.CARD_DEFAULTS
 
 
-def card_rules(theme_dir: Path | None, home: Path | None) -> dict:
+def card_rules(theme_dir: Path | list | None, home: Path | None) -> dict:
     """The chapter card timing: the defaults, the default theme's chapter-card.json, then the theme's."""
     return pacing.card_rules(home, theme_dir)
 

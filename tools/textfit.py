@@ -45,8 +45,8 @@ CREAM = _hex_rgb(json.loads((Path(__file__).resolve().parent.parent / "themes" /
 
 
 def metrics_file(c) -> Path:
-    """fonts/metrics.json of the project theme, else of the default theme."""
-    for d in (c.theme_dir, c.home / "themes" / "default"):
+    """fonts/metrics.json of the video's theme layers (project, base, default), first match wins."""
+    for d in c.theme_dirs():
         f = Path(d) / "fonts" / "metrics.json"
         if f.exists():
             return f

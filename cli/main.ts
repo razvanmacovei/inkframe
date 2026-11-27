@@ -2,7 +2,7 @@
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {cmdDoctor, cmdHelp, cmdInit, cmdModules, cmdNew, cmdSkills, isBuiltin, type Io} from './builtins';
-import {CONFIG_FILE, ConfigError, defaultResolved, engineVersion, findProject, isEnabled, readConfig, resolveConfig, writeResolved, type Resolved} from './config';
+import {CONFIG_FILE, ConfigError, defaultResolved, engineVersion, findProject, isEnabled, readConfig, resolveConfig, videoBaseTheme, writeResolved, type Resolved} from './config';
 import {findCommand, isAlwaysOn, loadRegistry, ManifestError, stageOf, type Registry} from './modules';
 import {requireVideo, RunError, spawnExec, splitVideoArg, takesVideo, type Exec} from './run';
 import {runAll, runBeforeGates, runCommand, StageError, summary, type RunContext} from './stages';
@@ -102,6 +102,8 @@ export async function main(argv: string[], opts: MainOptions = {}): Promise<numb
       const from = flagValue(args, '--from');
       const to = flagValue(args, '--to');
       const video = requireVideo(r, args[0], cwd, 'inkframe all <video> [--from <stage>] [--to <stage>]');
+      // an unknown base theme ("theme" in script.json or the profile) is a config error, before anything runs
+      videoBaseTheme(r, video);
       const {rows, ok} = await runAll(ctx, video, {from, to});
       io.log('\n' + summary(rows, ok));
       return ok ? 0 : 1;
@@ -126,6 +128,7 @@ export async function main(argv: string[], opts: MainOptions = {}): Promise<numb
     }
     const ctx: RunContext = {resolved: r, registry, exec: io.exec, log: io.log, hasConfig: Boolean(resolved)};
     const {video, rest} = splitVideoArg(r, command, args, cwd);
+    if (video) videoBaseTheme(r, video);
     const stage = stageOf(registry, command);
     if (stage && video) {
       const guard = await runBeforeGates(ctx, stage, video, rest.includes('--dry-run'));

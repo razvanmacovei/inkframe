@@ -11,6 +11,9 @@ export default defineConfig({
       {find: /^inkframe\//, replacement: path.join(root, 'src') + '/'},
       {find: /^@theme$/, replacement: path.join(root, 'themes/default/index.tsx')},
       {find: /^@theme\//, replacement: path.join(root, 'themes/default') + '/'},
+      {find: /^@project-theme$/, replacement: path.join(root, 'themes/default/index.tsx')},
+      {find: /^@base-theme$/, replacement: path.join(root, 'themes/default/index.tsx')},
+      {find: /^@base-theme\//, replacement: path.join(root, 'themes/default') + '/'},
     ],
   },
   test: {

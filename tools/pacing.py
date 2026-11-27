@@ -39,12 +39,16 @@ def timing(script: dict, core: dict | None = None) -> dict:
     }
 
 
-def card_rules(home: Path | str | None, theme_dir: Path | str | None) -> dict:
-    """The chapter card rules: the defaults, the default theme's chapter-card.json, then the project theme's."""
+def card_rules(home: Path | str | None, theme_dir: Path | str | list | tuple | None) -> dict:
+    """The chapter card rules: the defaults, the default theme's chapter-card.json, then the project theme's.
+    `theme_dir` may be the theme layers of a video (ctx().theme_dirs(), first match wins: project, base,
+    default): each layer's file is laid over the one below it."""
     out = dict(CARD_DEFAULTS)
     dirs = [Path(home) / "themes" / "default"] if home else []
-    if theme_dir and (not dirs or Path(theme_dir).resolve() != dirs[0].resolve()):
-        dirs.append(Path(theme_dir))
+    layers = [theme_dir] if isinstance(theme_dir, (str, Path)) else list(reversed(theme_dir or []))
+    for d in layers:
+        if d and all(Path(d).resolve() != x.resolve() for x in dirs):
+            dirs.append(Path(d))
     for d in dirs:
         f = d / "chapter-card.json"
         if f.exists():

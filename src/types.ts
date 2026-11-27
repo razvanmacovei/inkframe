@@ -38,6 +38,10 @@ export type ScriptMeta = {
   music?: boolean;
   /** Small line under the wordmark on the end card (default: the theme's brand.endLine token). */
   endCardLine?: string;
+  /** The base theme (an engine theme id under themes/), under the project theme. Read by the bundler. */
+  theme?: string;
+  /** Mascot props of this video (opaque, for the theme's Mascot): default props of every Mascot drawn. */
+  mascot?: Record<string, unknown>;
 };
 
 // ------------------------------------------------------------------ theme API (themes/default, <project>/theme)

@@ -7,6 +7,7 @@
 //           "short": false, "check": false}
 //   tokens    optional; without it the default theme's tokens.json (merged with themeDir/tokens.json)
 //   themeDir  optional; its fonts/metrics.json measures the band width (else the default theme's)
+//   themeDirs optional; the video's theme layers, first match wins (project, base, default): wins over themeDir
 //   check     also return the issues of tools/captioncheck.py
 // reply:   {"grouping": "semantic", "bandWidth": 800, "maxLines": 2,
 //           "chunks": [{"text", "start", "end", "show": [from, to], "words": [{w, s, e}]}],
@@ -28,7 +29,9 @@ if (!tokens) {
   const own = themeDir && path.join(themeDir, 'tokens.json');
   if (own && fs.existsSync(own) && path.resolve(own) !== path.resolve(defTheme, 'tokens.json')) tokens = deepMerge(tokens, readJson(own));
 }
-const metricsFile = [themeDir && path.join(themeDir, 'fonts/metrics.json'), path.join(defTheme, 'fonts/metrics.json')].find((f) => f && fs.existsSync(f)) as string;
+// the video's theme layers (project, base, default; ctx().theme_dirs()) when given, else the theme and the default
+const layers: string[] = Array.isArray(req.themeDirs) && req.themeDirs.length ? req.themeDirs : [themeDir, defTheme].filter(Boolean);
+const metricsFile = [...layers.map((d) => path.join(d, 'fonts/metrics.json')), path.join(defTheme, 'fonts/metrics.json')].find((f) => fs.existsSync(f)) as string;
 const cfg = captionConfig(tokens, !!req.short, readJson(metricsFile));
 const scenes = ((req.timeline?.scenes ?? []) as SceneWords[]);
 const chunks = buildChunks(scenes, cfg);

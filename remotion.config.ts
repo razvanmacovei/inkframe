@@ -6,7 +6,8 @@ import {engineHome, webpackOverride} from './src/webpack-aliases.mjs';
 //   INKFRAME_HOME   the engine root (default: the current directory)
 //   VIDEO_DIR       the video folder, reached in code through the "@video" alias
 //   INKFRAME_THEME  the project theme folder (absolute path), reached through "@theme";
-//                   every file it lacks falls back to themes/default
+//                   every file it lacks falls back to the video's base theme (script.json "theme",
+//                   else its profile's in INKFRAME_CONFIG), then to themes/default
 Config.setVideoImageFormat('jpeg');
 Config.setJpegQuality(92);
 Config.setConcurrency(null);

@@ -57,8 +57,9 @@ def library(c) -> dict[str, set[str]]:
     for f in sorted(draw.glob("*.tsx")) if draw.is_dir() else []:
         out["component"] |= exports_of(f)
     out["component"] |= exports_of(c.home / "src" / "slots.tsx")
-    for name in ("index.tsx", "index.ts"):
-        out["component"] |= exports_of(c.theme_dir / name)
+    for d in c.theme_dirs():
+        for name in ("index.tsx", "index.ts"):
+            out["component"] |= exports_of(d / name)
     ch = (draw / "Character.tsx").read_text(errors="ignore") if (draw / "Character.tsx").is_file() else ""
     tok = (c.tokens() or {}).get("character") or {}
     for t, key in zip(POSE_TYPES, ("expressions", "arms", "legs")):

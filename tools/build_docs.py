@@ -91,7 +91,7 @@ def engine_captions(c, timeline: dict, short: bool) -> list[list] | None:
     cli = Path(c.home) / "src" / "captions-cli.ts"
     if not (tsx.exists() and cli.exists()):
         return None
-    req = {"timeline": timeline, "tokens": c.tokens(), "themeDir": str(c.theme_dir), "short": short}
+    req = {"timeline": timeline, "tokens": c.tokens(), "themeDir": str(c.theme_dir), "themeDirs": [str(d) for d in c.theme_dirs()], "short": short}
     r = subprocess.run([str(tsx), str(cli)], input=json.dumps(req), capture_output=True, text=True, cwd=str(c.home))
     if r.returncode != 0:
         print("WARN: the engine caption chunks failed, using the per-beat cues instead:\n" + (r.stderr or r.stdout)[-600:])

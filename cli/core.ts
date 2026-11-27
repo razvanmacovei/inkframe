@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {baseThemeDir, baseThemeId} from '../src/webpack-aliases.mjs';
 
 const home = process.env.INKFRAME_HOME ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bin = (name: string) => path.join(home, 'node_modules', '.bin', name);
@@ -50,13 +51,28 @@ function publicDir(video: string): string {
   return dir;
 }
 const themeDir = (): string => process.env.INKFRAME_THEME ?? path.join(home, 'themes', 'default');
+/** The video's base theme folder (script.json "theme", else its profile's), or null. An unknown id stops. */
+function videoBaseDir(video: string): string | null {
+  const id = baseThemeId({videoDir: video});
+  if (!id) return null;
+  try {
+    return baseThemeDir(id, home);
+  } catch (e) {
+    return stop((e as Error).message);
+  }
+}
 
 // ------------------------------------------------------------------ typecheck
-/** The tsconfig of one video: the engine, the theme and the video's shots, with the bundle's aliases. */
-export function videoTsconfig(engine: string, video: string, theme: string): Record<string, unknown> {
+/**
+ * The tsconfig of one video: the engine, the theme layers (project, the video's base theme, default) and
+ * the video's shots, with the bundle's aliases. `base` is the base theme folder, or null.
+ */
+export function videoTsconfig(engine: string, video: string, theme: string, base: string | null = null): Record<string, unknown> {
   const src = path.join(engine, 'src');
   const dflt = path.join(engine, 'themes', 'default');
-  const themes = path.resolve(theme) === dflt ? [dflt] : [path.resolve(theme), dflt];
+  // first match wins: the project theme (not when it is the default), the base theme, the default last
+  const themes = [path.resolve(theme), ...(base ? [path.resolve(base)] : [])].filter((t, i, a) => t !== dflt && a.indexOf(t) === i).concat(dflt);
+  const bases = [...(base ? [path.resolve(base)] : []), dflt].filter((t, i, a) => a.indexOf(t) === i);
   const nm = path.join(engine, 'node_modules');
   return {
     extends: path.join(engine, 'tsconfig.json'),
@@ -69,6 +85,9 @@ export function videoTsconfig(engine: string, video: string, theme: string): Rec
         '@video/*': [`${video}/*`],
         '@theme': themes.map((t) => `${t}/index`),
         '@theme/*': themes.map((t) => `${t}/*`),
+        '@project-theme': themes.map((t) => `${t}/index`),
+        '@base-theme': bases.map((t) => `${t}/index`),
+        '@base-theme/*': bases.map((t) => `${t}/*`),
         // shots and themes live outside the engine: point their bare imports at the engine's node_modules
         react: [`${nm}/@types/react`],
         'react/*': [`${nm}/@types/react/*`],
@@ -87,7 +106,7 @@ function typecheck(args: string[]): void {
   const outDir = path.join(process.env.INKFRAME_PROJECT ?? video, '.inkframe');
   fs.mkdirSync(outDir, {recursive: true});
   const file = path.join(outDir, 'tsconfig.video.json');
-  fs.writeFileSync(file, JSON.stringify(videoTsconfig(home, video, themeDir()), null, 1));
+  fs.writeFileSync(file, JSON.stringify(videoTsconfig(home, video, themeDir(), videoBaseDir(video)), null, 1));
   must(bin('tsc'), ['-p', file]);
   console.log('typecheck ok');
 }
@@ -163,10 +182,10 @@ export function setupExtras(args: string[]): string[] {
   return out;
 }
 
-/** The steps of `setup`, as [program, args]: npm ci, the venv, pip, requirements.txt, then each extra. */
+/** The Python steps of `setup` (after npm ci), as [program, args]: the venv, pip, requirements.txt, then each extra. */
 export function setupSteps(engine: string, extras: string[], hasVenv: boolean): [string, string[]][] {
   const py = path.join(engine, '.venv', 'bin', 'python');
-  const steps: [string, string[]][] = [['npm', ['ci', '--no-audit', '--no-fund']]];
+  const steps: [string, string[]][] = [];
   if (!hasVenv) steps.push(['python3', ['-m', 'venv', path.join(engine, '.venv')]]);
   steps.push([py, ['-m', 'pip', 'install', '-q', '--upgrade', 'pip']]);
   const req = path.join(engine, 'requirements.txt');
@@ -179,6 +198,7 @@ function setup(args: string[]): void {
   const extras = setupExtras(args);
   if (!fs.existsSync(path.join(home, 'requirements.txt'))) console.log(`WARNING: ${path.join(home, 'requirements.txt')} is missing, no Python packages installed`);
   // exactly the versions of package-lock.json (npm ci), never a fresh resolve
+  must('npm', ['ci', '--no-audit', '--no-fund']);
   for (const [cmd, a] of setupSteps(home, extras, fs.existsSync(python))) {
     const extra = extras.find((x) => a.includes(path.join(home, SETUP_EXTRAS[x])));
     const code = run(cmd, a);

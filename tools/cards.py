@@ -25,7 +25,7 @@ scene_gap_before = pacing.scene_gap_before
 def rules(c=None) -> dict:
     """The chapter card rules of the current theme (the default theme, then the project's own file)."""
     c = c or ctx()
-    return pacing.card_rules(c.home, c.theme_dir)
+    return pacing.card_rules(c.home, c.theme_dirs())
 
 
 def gap_before_scene(scene: dict, prev: dict | None) -> float:

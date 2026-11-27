@@ -6,7 +6,10 @@
     c.path("data")                      # a configured project path
     c.setting("thumbnail", "maxWords")  # module setting, after profile overrides
     c.enabled("topic")                  # is a module on
-    c.tokens()                          # merged theme tokens
+    c.tokens()                          # merged theme tokens (of the video: its base theme included)
+    c.base_theme                        # the video's base theme id (script.json "theme", else the profile's), or None
+    c.theme_dirs()                      # the theme folders, first match wins: project, base, default
+    c.theme_file("fonts/metrics.json")  # a theme file through those layers
     c.owner_label                       # "The owner" unless configured
     c.voice()                           # voice config: default, fallback, configDir, providers
     c.mascot_tags()                     # the tags a shot uses for the mascot (tokens.mascot.tags)
@@ -17,6 +20,7 @@ engine defaults, with the current directory as the project.
 """
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -47,6 +51,29 @@ def _load_tokens(theme_dir):
     return tokens
 
 
+ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+
+
+def engine_theme_ids(home=HOME):
+    """The engine themes a video may pick as its base: folders of themes/ with an index.tsx or a tokens.json."""
+    d = Path(home) / "themes"
+    if not d.is_dir():
+        return []
+    return sorted(p.name for p in d.iterdir() if p.is_dir() and ID_RX.match(p.name)
+                  and any((p / f).exists() for f in ("index.tsx", "index.ts", "tokens.json")))
+
+
+def layer_tokens(defaults, base, project, base_id):
+    """Later wins: the defaults, the base theme's tokens, the project theme's, then the project's
+    `bases.<base_id>` section; `bases` never reaches the result (src/merge.ts layerTokens)."""
+    section = ((project or {}).get("bases") or {}).get(base_id) if base_id and isinstance((project or {}).get("bases"), dict) else None
+    out = _deep_merge(defaults, base if base_id else None)
+    out = _deep_merge(out, project)
+    out = _deep_merge(out, section if isinstance(section, dict) else None)
+    out.pop("bases", None)
+    return out
+
+
 class Ctx:
     def __init__(self, cfg, video=None):
         self.cfg = cfg
@@ -60,6 +87,7 @@ class Ctx:
         # the same label inside a sentence: "tell the owner", "tell Sam"
         self.owner_in_sentence = "the" + self.owner_label[3:] if self.owner_label.startswith("The ") else self.owner_label
         self._tokens = cfg.get("tokens")
+        self._video_tokens = None
         self._script = None
         self._warned = False
 
@@ -116,9 +144,56 @@ class Ctx:
 
     # theme ----------------------------------------------------------------------------------
     def tokens(self):
-        if self._tokens is None:
-            self._tokens = _load_tokens(self.theme_dir)
-        return self._tokens
+        """The merged theme tokens. A video with a base theme gets its own layering (default, base,
+        project, the project's `bases.<id>`); otherwise the project's tokens, as the CLI resolved them."""
+        if self._video_tokens is None:
+            base = self.base_theme_dir()
+            if base is not None:
+                dflt = self.home / "themes" / "default"
+                read = lambda d: json.loads((d / "tokens.json").read_text()) if (d / "tokens.json").exists() and d.resolve() != dflt.resolve() else None  # noqa: E731
+                own = None if Path(self.theme_dir).resolve() == base.resolve() else read(Path(self.theme_dir))
+                self._video_tokens = layer_tokens(json.loads((dflt / "tokens.json").read_text()), read(base), own, self.base_theme)
+            else:
+                if self._tokens is None:
+                    self._tokens = _load_tokens(self.theme_dir)
+                self._video_tokens = self._tokens
+        return self._video_tokens
+
+    @property
+    def base_theme(self):
+        """The video's base theme id: script.json "theme", else "theme" of its profile, else None."""
+        t = self.script().get("theme")
+        if isinstance(t, str) and t:
+            return t
+        prof = (self.cfg.get("profiles") or {}).get(self.profile) or {}
+        t = prof.get("theme") if isinstance(prof, dict) else None
+        return t if isinstance(t, str) and t else None
+
+    def base_theme_dir(self):
+        """themes/<id> of the video's base theme, or None. An id that is not an engine theme raises
+        ValueError naming the valid ids (the CLI refuses it before a tool runs)."""
+        bid = self.base_theme
+        if bid is None:
+            return None
+        ids = engine_theme_ids(self.home)
+        if not ID_RX.match(bid) or bid not in ids:
+            raise ValueError(f'theme "{bid}" is not an engine theme (themes/<id>; valid ids: {", ".join(ids) or "none"})')
+        return self.home / "themes" / bid
+
+    def theme_dirs(self):
+        """The theme folders of the video, first match wins: the project theme (unless it is the default
+        or the base itself), the base theme, themes/default."""
+        dflt = (self.home / "themes" / "default").resolve()
+        own = Path(self.theme_dir).resolve()
+        out = [] if own == dflt else [own]
+        for d in (self.base_theme_dir(), dflt):
+            if d is not None and Path(d).resolve() not in out:
+                out.append(Path(d).resolve())
+        return out
+
+    def theme_file(self, rel):
+        """A theme file (fonts/metrics.json, chapter-card.json, ...) from the first layer that has it, or None."""
+        return next((d / rel for d in self.theme_dirs() if (d / rel).exists()), None)
 
     def mascot_tags(self):
         """The JSX tags that draw the mascot in shot source (docs/CONTRACT.md, section 6)."""

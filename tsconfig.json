@@ -14,7 +14,10 @@
       "@engine/*": ["./src/*"],
       "inkframe/*": ["./src/*"],
       "@theme": ["./themes/default/index.tsx"],
-      "@theme/*": ["./themes/default/*"]
+      "@theme/*": ["./themes/default/*"],
+      "@project-theme": ["./themes/default/index.tsx"],
+      "@base-theme": ["./themes/default/index.tsx"],
+      "@base-theme/*": ["./themes/default/*"]
     }
   },
   "include": ["cli", "src/motion", "tests", "themes", "examples/themes-demo/shared", "src/assets.d.ts"]

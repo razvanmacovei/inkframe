@@ -28,7 +28,7 @@ from _ctx import ctx  # noqa: E402
 
 def caption_chunks(c, timeline: dict, short: bool, check: bool = False) -> dict:
     """The caption chunks of `timeline` as the composition shows them (see src/captions-cli.ts)."""
-    req = {"timeline": timeline, "tokens": c.tokens(), "themeDir": str(c.theme_dir), "short": bool(short), "check": check}
+    req = {"timeline": timeline, "tokens": c.tokens(), "themeDir": str(c.theme_dir), "themeDirs": [str(d) for d in c.theme_dirs()], "short": bool(short), "check": check}
     tsx = c.home / "node_modules" / ".bin" / "tsx"
     r = subprocess.run([str(tsx), str(c.home / "src" / "captions-cli.ts")], input=json.dumps(req), capture_output=True, text=True, cwd=c.home)
     if r.returncode != 0:

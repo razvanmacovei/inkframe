@@ -136,3 +136,15 @@ def test_scaffold_uses_the_portrait_zones_unless_the_theme_keeps_the_crop():
     assert "from '@engine/portrait'" in native and str(tok["short"]["zones"]["content"]) in native
     compat = shorts.shots_template({**tok, "short": {**tok["short"], "backgrounds": "cover"}})
     assert "@engine/portrait" not in compat and "layout.short.safe" in compat
+
+
+def test_scaffold_inherits_the_base_theme_and_the_mascot_props(project, capsys):
+    _, video = project(script={"title": "Long", "theme": "survival-diorama", "mascot": {"outfit": "parka", "colors": {"coat": "#5d6f86"}},
+                               "scenes": []})
+    assert shorts.main(["new", str(video), "01-cold-night"]) == 0
+    s = json.loads((video / "shorts" / "01-cold-night" / "script.json").read_text())
+    assert s["theme"] == "survival-diorama" and s["mascot"] == {"outfit": "parka", "colors": {"coat": "#5d6f86"}}
+    _, plain = project(script={"title": "Plain", "scenes": []}, video="plain")
+    assert shorts.main(["new", str(plain), "01-x"]) == 0
+    s = json.loads((plain / "shorts" / "01-x" / "script.json").read_text())
+    assert "theme" not in s and "mascot" not in s

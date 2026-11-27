@@ -66,7 +66,7 @@ def plan_for(video: Path, seconds: float | None = None) -> dict | None:
     if not isinstance(script, dict) or not script.get("scenes"):
         return None
     m = c.module("preview")
-    p = plan(script, float(seconds or m.get("seconds") or 20), words_per_second(c), kitlib.card_rules(c.theme_dir, c.home),
+    p = plan(script, float(seconds or m.get("seconds") or 20), words_per_second(c), kitlib.card_rules(c.theme_dirs(), c.home),
              float(m.get("creditsPerCharacter") or 1.0), pacing.timing(script, c.module("core")))
     return {"video": video.name, "approval": m.get("approval") or "preview", **p}
 

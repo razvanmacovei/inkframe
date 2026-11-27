@@ -379,7 +379,7 @@ def check(video: Path, c=None) -> tuple[list[str], list[str], list[str]]:
         return [f"{video.name}/script.json is missing, unreadable or has no scenes"], [], []
     rules = rules_for(c)
     wps = wps_for(script, m)
-    card = kitlib.card_rules(c.theme_dir, c.home)
+    card = kitlib.card_rules(c.theme_dirs(), c.home)
     pace = pacing.timing(script, c.module("core"))  # the pauses the voice step will use
     timeline = kitlib.load_json(video / "timeline.json")
     short = kitlib.is_short(script)

@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {isAlwaysOn, type Registry} from './modules';
 import {satisfies, validRange} from './semver';
+import {layerTokens} from '../src/merge';
+import {baseThemeDir, baseThemeId, engineThemeIds} from '../src/webpack-aliases.mjs';
 
 export const CONFIG_FILE = 'inkframe.config.json';
 export const VOICE_KINDS = ['elevenlabs', 'edge', 'kokoro', 'placeholder'] as const;
@@ -89,16 +91,47 @@ export function engineVersion(home: string): string {
   return pkg.version;
 }
 
-function loadTokens(home: string, themeDir: string): Obj {
-  const base = path.join(home, 'themes', 'default', 'tokens.json');
-  let tokens: Obj = fs.existsSync(base) ? (readJson(base) as Obj) : {};
-  const own = path.join(themeDir, 'tokens.json');
-  if (fs.existsSync(own) && path.resolve(own) !== path.resolve(base)) {
-    const t = readJson(own, 'theme tokens.json');
-    if (!isObj(t)) throw new ConfigError(`${own}: must be a JSON object`);
-    tokens = deepMerge(tokens, t);
+/**
+ * The merged theme tokens, later wins: themes/default, the base theme (`base`, a folder under themes/),
+ * the project theme, then the project's `bases.<baseId>` section (src/merge.ts layerTokens). Without a
+ * base: the project theme's tokens over the default's, as always.
+ */
+export function loadTokens(home: string, themeDir: string, base: {id: string; dir: string} | null = null): Obj {
+  const dflt = path.join(home, 'themes', 'default', 'tokens.json');
+  const read = (dir: string | null, label: string): Obj | null => {
+    const f = dir ? path.join(dir, 'tokens.json') : null;
+    if (!f || !fs.existsSync(f) || path.resolve(f) === path.resolve(dflt)) return null;
+    const t = readJson(f, label);
+    if (!isObj(t)) throw new ConfigError(`${f}: must be a JSON object`);
+    return t;
+  };
+  const defaults: Obj = fs.existsSync(dflt) ? (readJson(dflt) as Obj) : {};
+  const baseTokens = base ? read(base.dir, `base theme ${base.id} tokens.json`) : null;
+  const own = base && path.resolve(themeDir) === path.resolve(base.dir) ? null : read(themeDir, 'theme tokens.json');
+  return layerTokens(defaults, baseTokens, own, base?.id ?? null);
+}
+
+/** The base theme of an id (a profile's or a video's "theme"): an engine theme folder, else a ConfigError naming the valid ids. */
+export function baseTheme(home: string, id: string, where: string): {id: string; dir: string} {
+  try {
+    return {id, dir: baseThemeDir(id, home)};
+  } catch {
+    throw new ConfigError(`${where}: "theme" is "${id}", which is not an engine theme. Valid ids: ${engineThemeIds(home).join(', ') || 'none'} (folders of themes/)`);
   }
-  return tokens;
+}
+
+/** The base theme of a video (script.json "theme", else its profile's), validated; null when it has none. */
+export function videoBaseTheme(r: Resolved, video: string): {id: string; dir: string} | null {
+  const file = path.join(video, 'script.json');
+  const script = fs.existsSync(file) ? readJson(file, `${path.basename(video)}/script.json`) : null;
+  const s = isObj(script) ? script : null;
+  if (s && s.theme !== undefined && (typeof s.theme !== 'string' || !s.theme)) {
+    throw new ConfigError(`${path.basename(video)}/script.json: "theme" must be an engine theme id (got ${kind(s.theme)}). Valid ids: ${engineThemeIds(r.home).join(', ')}`);
+  }
+  const id = baseThemeId({script: s, config: r});
+  if (!id) return null;
+  const where = s && typeof s.theme === 'string' ? `${path.basename(video)}/script.json` : `${CONFIG_FILE} profiles.${(s?.profile as string) || r.profile}`;
+  return baseTheme(r.home, id, where);
 }
 
 export type ResolveInput = {home: string; project: string; raw: unknown; registry: Registry; version?: string};
@@ -186,8 +219,13 @@ export function resolveConfig({home, project, raw, registry, version}: ResolveIn
     const p = obj(`profiles.${pn}`, pv);
     for (const [mk, mv] of Object.entries(p)) {
       if (mk.startsWith('_')) continue;
+      // the profile's base theme: an engine theme id (themes/<id>), under the project theme
+      if (mk === 'theme') {
+        baseTheme(home, str(`profiles.${pn}.theme`, mv), `${CONFIG_FILE} profiles.${pn}`);
+        continue;
+      }
       if (!registry.has(mk) && !isAlwaysOn(mk) && mk !== 'voice') {
-        fail(`profiles.${pn}.${mk}`, `is not a module (a profile overrides module settings: ${[...registry.keys()].join(', ') || 'none'}, and "voice")`);
+        fail(`profiles.${pn}.${mk}`, `is not a module (a profile overrides module settings: ${[...registry.keys()].join(', ') || 'none'}, "voice" and "theme")`);
       }
       obj(`profiles.${pn}.${mk}`, mv);
     }

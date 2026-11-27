@@ -109,3 +109,74 @@ def test_python_requirements_are_pinned_and_setup_installs_the_lock_file():
         assert any(ln.lower().startswith(direct + "==") for ln in lines), direct
     core = (home / "cli" / "core.ts").read_text()
     assert "must('npm', ['ci'," in core and "must('npm', ['install'" not in core
+
+
+# ---------------------------------------------------------------- the base theme of a video
+def _tokens(name):
+    return json.loads((HOME / "themes" / name / "tokens.json").read_text())
+
+
+def test_no_base_theme_keeps_the_project_tokens(project):
+    project({"tokens": {"palette": {"paper": "#010203"}}}, script={"title": "t", "scenes": []})
+    c = ctx()
+    assert c.base_theme is None and c.base_theme_dir() is None
+    assert c.tokens() == {"palette": {"paper": "#010203"}}       # what the CLI resolved, as before
+    assert c.theme_dirs() == [HOME / "themes" / "default"]
+
+
+def test_script_base_theme_layers_under_the_project_theme(project, tmp_path):
+    theme = tmp_path / "theme"
+    theme.mkdir()
+    (theme / "tokens.json").write_text(json.dumps({"palette": {"ink": "#111111"},
+                                                   "bases": {"survival-diorama": {"palette": {"yellow": "#abcdef"}}, "chalkboard": {"palette": {"red": "#000000"}}}}))
+    project({"themeDir": str(theme), "tokens": {"stale": True}}, script={"title": "t", "theme": "survival-diorama", "scenes": []})
+    c = ctx()
+    assert c.base_theme == "survival-diorama"
+    t = c.tokens()
+    base = _tokens("survival-diorama")
+    assert t["palette"]["paper"] == base["palette"]["paper"]          # the base over the default
+    assert t["palette"]["ink"] == "#111111"                            # the project over the base
+    assert t["palette"]["yellow"] == "#abcdef"                         # the project's section for this base
+    assert t["palette"]["red"] == base["palette"]["red"]               # another base's section is ignored
+    assert "bases" not in t and "stale" not in t
+    assert t["type"] == _tokens("default")["type"]                     # untouched keys from the default
+    assert c.theme_dirs() == [theme.resolve(), HOME / "themes" / "survival-diorama", HOME / "themes" / "default"]
+
+
+def test_profile_base_theme_and_script_wins(project):
+    cfg = {"profile": "night", "profiles": {"default": {}, "night": {"theme": "midnight-noir"}}}
+    _, video = project(cfg, script={"title": "t", "scenes": []})
+    assert ctx().base_theme == "midnight-noir"
+    assert ctx().tokens()["palette"]["paper"] == _tokens("midnight-noir")["palette"]["paper"]
+    (video / "script.json").write_text(json.dumps({"title": "t", "theme": "chalkboard", "scenes": []}))
+    assert ctx().base_theme == "chalkboard"
+
+
+def test_base_theme_files_come_through_the_layers(project):
+    # pixel-quest brings its own fonts: the metrics and the theme files of the video come from it
+    project(script={"title": "t", "theme": "pixel-quest", "scenes": []})
+    c = ctx()
+    assert c.theme_file("fonts/metrics.json") == HOME / "themes" / "pixel-quest" / "fonts" / "metrics.json"
+    assert c.theme_file("chapter-card.json") == HOME / "themes" / "default" / "chapter-card.json"
+    assert c.theme_file("nope.json") is None
+    import textfit
+    assert textfit.metrics_file(c) == HOME / "themes" / "pixel-quest" / "fonts" / "metrics.json"
+
+
+def test_project_theme_that_is_the_base_folder_is_one_layer(project):
+    base = HOME / "themes" / "survival-diorama"
+    project({"themeDir": str(base)}, script={"title": "t", "theme": "survival-diorama", "scenes": []})
+    c = ctx()
+    assert c.theme_dirs() == [base, HOME / "themes" / "default"]
+    import _ctx
+    assert c.tokens() == _ctx._deep_merge(_tokens("default"), _tokens("survival-diorama"))
+
+
+def test_unknown_base_theme_names_the_valid_ids(project):
+    import pytest
+    project(script={"title": "t", "theme": "no-such-theme", "scenes": []})
+    with pytest.raises(ValueError, match=r"no-such-theme.*valid ids: .*survival-diorama"):
+        ctx().tokens()
+    project(script={"title": "t", "theme": "../default", "scenes": []})
+    with pytest.raises(ValueError, match="not an engine theme"):
+        ctx().base_theme_dir()

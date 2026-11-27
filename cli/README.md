@@ -49,7 +49,7 @@ command, command of a module that is off, bad config, no such video).
 
 **The segment cache.** A segment is one scene's frame range of the full composition (from its
 start frame to the next scene's start, so the next chapter card and the captions are in it). Its hash
-covers the engine `src/` and the Remotion version, the theme folder, the scene's shot files and
+covers the engine `src/` and the Remotion version, the theme folder (with the video's base theme folder and id), the scene's shot files and
 every file they import, the picture fields of `script.json` and `timeline.json`, the slices of this
 scene and of the next one, and the render settings. Audio-only fields (`voice`, `sound`, `music`,
 `sfx`, `mix`, `tts`, on the script, a scene or a beat) are left out, so a new mix never re-renders a
@@ -248,7 +248,7 @@ Working directory: the engine root. Environment:
 | `INKFRAME_HOME` | the engine root |
 | `INKFRAME_PROJECT` | the project root |
 | `INKFRAME_CONFIG` | `<project>/.inkframe/resolved.json`, written before every command |
-| `INKFRAME_THEME` | the absolute theme folder (the project's, or `themes/default`) |
+| `INKFRAME_THEME` | the absolute theme folder (the project's, or `themes/default`); a video's base theme (`script.json` `theme`, docs/CONTRACT.md section 6) is resolved from the video by every bundle and by `tools/_ctx.py` |
 | `VIDEO_DIR` | the absolute video folder, when the command takes one |
 | `INKFRAME_CWD` | the directory the user ran `inkframe` from (to resolve relative output paths) |
 | `INKFRAME_DRY_RUN` | `1` when `--dry-run` is on the command line |

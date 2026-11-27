@@ -248,10 +248,8 @@ def main(argv: list[str]) -> int:
     content = tuple(zones.get("content") or (safe[0], safe[1], safe[2], (tok.get("space") or {}).get("shortContentBottom", 1250)))
     captions, cap_size = caption_band(tok)
     warns: list[str] = []
-    metrics_file = c.theme_dir / "fonts" / "metrics.json"
-    if not metrics_file.exists():
-        metrics_file = c.home / "themes" / "default" / "fonts" / "metrics.json"
-    metrics = json.loads(metrics_file.read_text()) if metrics_file.exists() else {}
+    metrics_file = c.theme_file("fonts/metrics.json")
+    metrics = json.loads(metrics_file.read_text()) if metrics_file else {}
     cap = caption_cap_px(tok, metrics, cap_size) * 1080 / W
     if cap < st("captionCapMin"):
         warns.append(f"caption-small: caption capitals are {cap:.0f} px at a 1080 px frame (size {cap_size}; min {st('captionCapMin')} px): too small on a phone")

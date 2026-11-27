@@ -14,3 +14,24 @@ export const deepMerge = <B extends Record<string, unknown>>(base: B, over: Reco
   }
   return out as B;
 };
+
+/**
+ * The tokens of a video, later wins: the default theme's, the base theme's, the project theme's, then the
+ * project's per-base section `bases.<baseId>`. `bases` itself never reaches the result. With no base
+ * (baseId null) this is the project tokens over the defaults, as always. A layer may be the same object
+ * as the one below it (no project theme): merging it again changes nothing.
+ */
+export const layerTokens = <B extends Record<string, unknown>>(
+  defaults: B,
+  base: Record<string, unknown> | null | undefined,
+  project: Record<string, unknown> | null | undefined,
+  baseId: string | null | undefined,
+): B => {
+  const section = baseId && isObject(project?.bases) ? (project!.bases as Record<string, unknown>)[baseId] : undefined;
+  let out = deepMerge(defaults, baseId ? base : null);
+  out = deepMerge(out, project);
+  out = deepMerge(out, isObject(section) ? section : null);
+  if (!('bases' in out)) return out;
+  const {bases: _drop, ...rest} = out as Record<string, unknown>;
+  return rest as B;
+};

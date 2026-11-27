@@ -9,11 +9,14 @@ Remotion 4 + React. Every frame is SVG drawn in code. This folder is video-agnos
 | `@engine/*`, `inkframe/*` | `src/*` (the same files; new code writes `inkframe/...`) |
 | `@video/*` | the video folder, env `VIDEO_DIR` |
 | `@video/shots/thumbnails` | `src/noThumbnails.tsx` when the video has no `shots/thumbnails.ts(x)` (a Short) |
-| `@theme`, `@theme/*` | the project theme, env `INKFRAME_THEME` (absolute), then `themes/default`. It is a list, tried file by file, so a project theme overrides only the files it contains. |
+| `@theme/*` | the theme layers: the project theme, env `INKFRAME_THEME` (absolute), then the video's base theme (`script.json` `theme`, else the profile's), then `themes/default`. It is a list, tried file by file, so a project theme overrides only the files it contains. |
+| `@theme` | `src/theme-entry.tsx`: every export of the first layer with an index, with the slots (`Mascot`, `ChapterCard`, `EndCard`, `Wordmark`, `Overlay`) on top, so a shot's `Mascot` gets the video's mascot props and falls back layer by layer. The typecheck keeps the project index's types. |
+| `@project-theme` | the raw index of that first layer (what `slots.tsx` reads). |
+| `@base-theme`, `@base-theme/*` | the video's base theme (`themes/<id>`), each file falling back to `themes/default`; the default when the video has none. |
 
 `INKFRAME_HOME` is the engine root (default: the folder above `src/`, or the current directory).
 
-One function builds this map for every caller: `src/webpack-aliases.mjs` (`engineHome()`, `aliases(opts)`, `webpackOverride(opts)`, `hasThumbnails(dir)`; types in `webpack-aliases.d.mts`). `remotion.config.ts`, `tests/parity/capture.mjs` and the golden render test use it. Anything else that bundles the engine should import it instead of repeating the map.
+One function builds this map for every caller: `src/webpack-aliases.mjs` (`engineHome()`, `aliases(opts)`, `webpackOverride(opts)`, `hasThumbnails(dir)`, and the base theme: `engineThemeIds()`, `baseThemeId({videoDir | script, config})`, `baseThemeDir(id)`, `themeLayers()`; types in `webpack-aliases.d.mts`). Without a `baseTheme` option the base is read from the video's `script.json` and the profile in `INKFRAME_CONFIG`, so every bundle of a video gets it; `webpackOverride` also defines `__INKFRAME_BASE_THEME__` (the id) for `src/tokens.ts` when there is one. `remotion.config.ts`, `tests/parity/capture.mjs` and the golden render test use it. Anything else that bundles the engine should import it instead of repeating the map.
 
 ## Map
 
@@ -23,10 +26,12 @@ One function builds this map for every caller: `src/webpack-aliases.mjs` (`engin
 | `Root.tsx` | Compositions `Main` (the video) and `Thumb1`, `Thumb2`, `Thumb3` (1280x720 stills from `@video/shots/thumbnails`). |
 | `Video.tsx` | The composition: scenes and beats from `timeline.json`, the scene `stage` layer, beat overlap, camera drift, captions, chapter cards and end card (theme slots), audio with music ducking. Exports `TL`, `SHORT`, `W`, `H`, `FPS`, `SHORT_CAPTION_BAND`, `buildChunks`, `chapterCardSeconds`, `chapterCardTiming`, `duckLevel`, `MainVideo`. |
 | `types.ts` | `Sh`, `ShotDef`, `SceneDef`, `StageLayerProps`, the timeline types, `ScriptMeta`, and the theme API types (below). |
-| `tokens.ts` | `T`: the theme tokens (`@theme/tokens.json` deep-merged over `themes/default/tokens.json`). Also `PALETTE`, `PALETTE_HEX`, `EASE`, `FPS`, `sec`, `stagger`, `DESIGN_VERSION`. |
+| `tokens.ts` | `T`: the theme tokens (`themes/default/tokens.json`, then the base theme's, then `@theme/tokens.json`, then its `bases.<id>` section; `layerTokens` in `merge.ts`). Also `PALETTE`, `PALETTE_HEX`, `EASE`, `FPS`, `sec`, `stagger`, `DESIGN_VERSION`, `BASE_THEME`. |
 | `theme.ts` | `C` (the palette, `T.palette`), `STROKE`, `FONT_HAND`, `FONT_MARKER`, `loadFonts()` (loads `@theme/fonts/hand.ttf` and `marker.ttf`). |
 | `merge.ts` | `deepMerge`: objects merge, arrays and scalars replace. |
-| `slots.tsx` | The theme slots as the engine uses them: `Mascot`, `ChapterCard`, `EndCard`, `Wordmark`, `themeProps()`. Each resolves at render time to the project theme's export, else the default theme's. Engine code never imports a mascot from anywhere else. |
+| `slots.tsx` | The theme slots as the engine uses them: `Mascot`, `ChapterCard`, `EndCard`, `Wordmark`, `Overlay`, `themeProps()`, `themeExport(name)`. Each resolves at render time to the project theme's export, else the base theme's, else the default theme's. `Mascot` gets the video's mascot props as defaults. Engine code never imports a mascot from anywhere else. |
+| `mascot.tsx` | `inkframe/mascot`: the video's mascot props (`script.json` `mascot`): `useMascotStyle()`, `MascotStyleProvider`, `withMascotStyle`. |
+| `theme-entry.tsx` | What `@theme` is in a bundle (above). |
 | `cards.tsx` | Building blocks for theme cards: `ChapterPanel`, `EndScene`, `titleLines`, `chapterCardSeconds`, `chapterCardRules`. |
 | `noThumbnails.tsx` | Empty `Thumb1..3` for a video without thumbnails. |
 | `proof-index.tsx` | Second Remotion entry, no video needed (QA tooling): `Labels` (label fit, input props `{labels: LabelSpec[]}`), `Bike` (contact rig), `Face`, `Expressions` (the theme mascot's sheet). |
@@ -74,7 +79,7 @@ export type Theme = {
 - `EndCard`: long videos only. `line` is `script.json` `endCardLine`. Build it on `EndScene`.
 - `Wordmark`: the project name around (0, 0).
 
-Shots draw the mascot with `import {Mascot} from '@theme'` and `LiveMascot` from `inkframe/draw/stage`. A theme imports the engine through `inkframe/...` and keeps to `draw/*`, `cards`, `theme`, `tokens` and `types` (never `Video` or `slots`).
+Shots draw the mascot with `import {Mascot} from '@theme'` and `LiveMascot` from `inkframe/draw/stage`. A theme imports the engine through `inkframe/...` and keeps to `draw/*`, `cards`, `theme`, `tokens`, `types` and `mascot` (never `Video` or `slots`). A project theme over a base theme may import the base's exports and tokens from `@base-theme` (`import {Mascot as BaseMascot} from '@base-theme'`) and read the video's mascot props with `useMascotStyle()` from `inkframe/mascot`.
 
 ## Tokens
 
