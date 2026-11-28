@@ -127,5 +127,5 @@ Every finding is a warning unless the qa setting `rhythm.strict` is true.
 }
 ```
 
-Keep the beat gap at the default 0.22 s and the voice speed at 1.0. Then write for it: fewer words,
+Keep the beat gap at the default 0.22 s and the voice speed at 1.0. A scene whose holds must read as still can turn off the engine's camera drift with `drift: false` on its `SceneDef` (the shots' own `ShotCam` moves still play): a hold then really holds, and the camera moves only when a shot asks for it. Then write for it: fewer words,
 one idea per beat, and at least one `hold` or `reveal` in every scene.

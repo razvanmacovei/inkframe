@@ -149,7 +149,7 @@ Aliases in every bundle and typecheck: `@engine/*` and `inkframe/*` (both `src/*
 export type Sh = React.FC<{d: number}>;                       // one shot = one beat; d is its length in frames
 export type ShotDef = Sh | {bg: string; C: Sh};
 export type StageLayerProps = {b: (i: number, off?: number) => number; starts: number[]; d: number};
-export type SceneDef = {bg?: string; shots: ShotDef[]; stage?: React.FC<StageLayerProps>; overlay?: (f: number) => Record<string, unknown>};  // overlay: extra props for the theme Overlay at a scene frame
+export type SceneDef = {bg?: string; shots: ShotDef[]; stage?: React.FC<StageLayerProps>; overlay?: (f: number) => Record<string, unknown>; drift?: boolean};  // overlay: extra props for the theme Overlay at a scene frame; drift: false holds the camera still in this scene (no drift under the shots' own moves, src/drift.ts)
 export type Word = {w: string; s: number; e: number};
 export type Beat = {text: string; start: number; dur: number; words: Word[]};
 export type Scene = {id: string; chapter: string; start: number; end: number; beats: Beat[]};

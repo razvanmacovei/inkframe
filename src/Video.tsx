@@ -19,6 +19,7 @@ import {MascotStyleProvider} from './mascot';
 import {FPS, T} from './tokens';
 import {ISOLATING, IsolateStyle} from './motion/isolate';
 import {FRAMING_PROBE, FramingProbe} from './framing';
+import {driftAt} from './drift';
 import type {Scene, ScriptMeta, ShotDef, Timeline} from './types';
 
 export const TL = timeline as Timeline;
@@ -212,21 +213,7 @@ const StageLayer: React.FC<{def: (typeof SCENES)[string]; scene: Scene; s0: numb
 };
 
 // ------------------------------------------------------------ camera drift
-/** Rounded so the default tokens give exactly the original numbers (1.045 +/- 0.025, pan 14, 8). */
-const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
-const driftTokens = T.timing as {driftZoom?: number[]; driftPan?: number[]};
-const [ZMIN, ZMAX] = driftTokens.driftZoom ?? [1.02, 1.07];
-const [PANX, PANY] = driftTokens.driftPan ?? [14, 8];
-/** The camera drift of every scene, from tokens timing.driftZoom and timing.driftPan. Equal zooms and pan [0, 0]: a still camera. */
-export const DRIFT = {
-  zoom: r6((ZMIN + ZMAX) / 2),
-  swing: r6((ZMAX - ZMIN) / 2),
-  panX: PANX,
-  panY: PANY,
-  shortSwing: r6(((ZMAX - ZMIN) / 2) * 0.8),
-  shortPanX: r6((PANX * 6) / 7),
-  shortPanY: r6(PANY / 2),
-};
+export {DRIFT} from './drift';
 
 const SceneView: React.FC<{scene: Scene; sceneIdx: number; seqFrom: number}> = ({scene, sceneIdx, seqFrom}) => {
   const f = useCurrentFrame();
@@ -241,22 +228,9 @@ const SceneView: React.FC<{scene: Scene; sceneIdx: number; seqFrom: number}> = (
   // runs whole cycles over the video (phase 0 at frame 0 and at the end) and the seam does not jump.
   // The ranges are the tokens timing.driftZoom [min, max] and timing.driftPan [x, y]; a Short drifts a
   // little less (0.8 of the zoom swing, 6/7 of the x pan, half of the y pan).
-  let z: number, px: number, py: number;
-  if (ISOLATING || STILL_CAM) {
-    // a layer rendered alone for the motion checks, or a still-camera probe: the camera holds still
-    z = DRIFT.zoom;
-    px = 0;
-    py = 0;
-  } else if (SHORT) {
-    const ph = (2 * Math.PI * (f + seqFrom)) / durationInFrames;
-    z = DRIFT.zoom + DRIFT.shortSwing * Math.sin(ph);
-    px = Math.sin(ph) * DRIFT.shortPanX;
-    py = (Math.cos(2 * ph) - 1) * DRIFT.shortPanY;
-  } else {
-    z = DRIFT.zoom + DRIFT.swing * Math.sin(f / 170 + sceneIdx); // never below driftZoom[0], so pans never expose edges
-    px = Math.sin(f / 230 + sceneIdx * 2) * DRIFT.panX;
-    py = Math.cos(f / 260 + sceneIdx) * DRIFT.panY;
-  }
+  // a scene with `drift: false` keeps a still camera (its shots carry their own, motivated camera moves)
+  const mode = ISOLATING || STILL_CAM || def.drift === false ? 'still' : SHORT ? 'short' : 'long';
+  const {z, px, py} = driftAt(mode, f, sceneIdx, seqFrom, durationInFrames);
   return (
     <AbsoluteFill>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{position: 'absolute'}}>

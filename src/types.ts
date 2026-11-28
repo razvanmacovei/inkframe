@@ -19,6 +19,8 @@ export type SceneDef = {
   bg?: string; shots: ShotDef[]; stage?: React.FC<StageLayerProps>;
   /** Extra props for the theme's Overlay at a frame of the scene (an exterior shot can turn off a theme's indoor practicals). */
   overlay?: (f: number) => Record<string, unknown>;
+  /** false: no camera drift in this scene, the picture holds still between the shots' own moves (default true). */
+  drift?: boolean;
 };
 
 export type Word = {w: string; s: number; e: number};
