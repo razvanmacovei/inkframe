@@ -17,7 +17,7 @@ to slow down. The numbers backed that up:
 | Pause between beats | 0.31 s on every one of 99 beats (spread 0.004 s) | varied: 0.2 s up to 1.5 s |
 | Silences of 0.6 s or more | 17 in 8:52, all at chapter cards | 2 or more per minute |
 | Longest stretch with no breath | 76 s | under 25 s |
-| Numbers said per minute | 11 | under 8 |
+| Numbers said per minute | 10 | under 8 |
 | Shots (one per beat) | 106, mean 5.1 s, spread 1.5 s | fewer, more varied |
 
 The engine had one fixed beat gap and nothing else, so every sentence arrived on the same pulse. The

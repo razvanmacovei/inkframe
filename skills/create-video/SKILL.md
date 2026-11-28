@@ -89,6 +89,7 @@ Never pass a gate that failed, and never edit a stamp or a generated file by han
 
 ## 5. Order of work inside the run
 - The script stage is where quality is decided. Spend the most effort there. A weak script cannot be fixed by animation.
+- Rhythm is decided in the script too (`research-and-script`, Rhythm; engine `docs/pacing.md`): say less than the runtime allows, one idea per beat, a planned slow moment in every scene. Run `inkframe rhythm <video> --script` before the advisors and `inkframe rhythm <video>` after the voice. A rushed stretch goes back to the script, never to a faster voice.
 - After the voice stage the timeline is frozen. If the script changes later, run the voice again (only lines whose text changed are synthesized, check with a dry run first) and re-check the shots of the changed scenes.
 - Draw shots scene by scene and look at frames of each scene before moving on, so a mistake does not multiply across a hundred beats.
 - Do the sample check before the full render (`render-video`): stills and short clips of the hook, one mid section and one section transition, looked at by eye.
