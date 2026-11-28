@@ -79,6 +79,14 @@ Illustrative, on a neutral subject:
 
 **Staging marks** (when the project's `staging` settings are on, default: `staging.requireSets` true): every scene names its drawn place with `"set"` (a place with depth, never a flat background, and a row of the asset manifest), and every scene after the first says how the story moves there with `"enter"` (`walk`, `door`, `pan`, `zoom`, `travel` or `same`), so the story is continuous from scene to scene. A beat that leaves the set for a diagram on a flat background carries `"insert": "diagram"` (at most `staging.maxDiagramBeatShare` of the beats, default: 0.35). A diagram that builds in steps carries `"build": <steps>` (at least `staging.minBuilds` such beats, default: 5, each with at least `staging.minBuildSteps` steps, default: 3). The `assets` module checks the same sets in the asset manifest.
 
+**Rhythm: say less, and plan where it slows down.** A video that says too much in too little time feels rushed however good the drawings are. Rhythm is written into the script, case by case, not added afterwards (the fields and numbers: the engine's `docs/pacing.md`).
+- **One idea per beat.** A beat says one thing and shows one thing. Two facts are two beats. At most `maxNumbersPerBeat` numbers in a beat (qa setting `rhythm`, default: 2); prefer one number the viewer can picture over three they cannot.
+- **Fewer facts, more room.** Cut the facts that do not move the thread before cutting the pauses. A section has one turn, not a list. Budget words for the words-per-minute target of the project (qa setting `rhythm.targetWpm`, default: 130 to 165), not for the longest script the runtime allows: the rhythm needs part of the runtime for silence.
+- **Plan the slow moments.** Every scene has at least one (qa setting `rhythm.minSlowPerScene`, default: 1). The big reveal of a scene gets `"reveal": true` and usually `"pace": "hold"`: the line lands, the picture holds, the viewer catches up. An emotional or strange moment gets `"pace": "slow"`. The beat before a curiosity loop is paid off gets a breath (`"pace": "breath"`): the payoff needs a beat of silence in front of it. A section change already pauses for the chapter card.
+- **Vary the pulse.** Not every beat is equal. A run of quick, light lines (`"pace": "fast"`) makes the next hold land harder. Fast, fast, hold reads as rhythm; every beat at the same speed reads as rushed.
+- **Inline marks for a pause inside a beat:** `[breath]`, `[hold]`, `[pause 0.8]` at a sentence end ("Twelve doors open. [breath] Eleven are not."). They are never spoken or captioned and cost no voice credits. Use them sparingly. Prefer splitting the beat, and never put one in the middle of a phrase.
+- **Never fix a long script with a faster voice.** Say less before you speak faster: the voice speed stays at the project's setting, and the rhythm check warns over `rhythm.maxVoiceSpeed` (default: 1.0).
+
 **Length.** Estimated runtime at least `long.minSeconds` (default: 420), target up to `long.targetMaxSeconds` (default: 540), warning over `long.warnSeconds` (default: 570); words inside `long.words` (default: 1150 to 1600). Never pad, never repeat, never recap. Under the minimum: add a real section or fact on the same thread, not filler and not a slower voice. Over the warning: cut the weakest beats, never the hook, the hedges or the payoff.
 
 **The ending.** Answer the title question plainly and as strongly as the source allows (the payoff must match the title's promise), one thought to keep, one line teasing another question. No begging for likes.
@@ -115,7 +123,8 @@ Start from the project's `videos/_template/script.json` (created by `inkframe ne
 ```
 - `id`: a short lowercase word, unique. `chapter`: the title on the chapter card and in the description chapters, at most `long.chapterMaxChars` characters (default: 34), no period.
 - The voice fields come from the project's template and config. Do not change the voice or its settings for one video.
-- **One beat is one or two short sentences and one new visual.** At most `long.maxBeatWords` words (default: 25). A long beat is split in two, so each half gets its own visual.
+- **One beat is one idea: one or two short sentences and one new visual.** At most `long.maxBeatWords` words (default: 25). A long beat, or a beat with two facts, is split in two, so each half gets its own visual.
+- The rhythm fields: `"pace"` (`fast`, `breath`, `slow`, `hold`), `"pause"` (seconds after the beat), `"reveal": true`, and the inline marks (Part 3, Rhythm). With the core setting `rhythm.auto` on, the engine also holds after `reveal`, `rehook` and `loop_close` beats and after questions, so mark those honestly.
 - `visual`: what is drawn for this beat, in one line. Think in the lead character, props and a few big words. Read the engine's prop list and the project theme so the plan uses what exists.
 
 Writing rules:
@@ -132,7 +141,7 @@ With `script` on, run it and fix what it shows (no voice needed, nothing spent):
 ```
 inkframe check <video>
 ```
-It prints words, the runtime estimate, the gag spacing, the mechanics scenes, the loops, long beats and every claim-strength word (check each against the fact table). Its failures are the rules of Part 3. With `topic`, `hooks` or `shorts` on, `inkframe all <video> --to check` also runs their gates on the script.
+Then `inkframe rhythm <video> --script`: the rhythm fields, a planned slow moment in every scene, the numbers per beat and the voice speed. It prints words, the runtime estimate, the gag spacing, the mechanics scenes, the loops, long beats and every claim-strength word (check each against the fact table). Its failures are the rules of Part 3. With `topic`, `hooks` or `shorts` on, `inkframe all <video> --to check` also runs their gates on the script.
 
 Retention checklist (by reading, with or without the tool):
 - [ ] The first sentence works with no context, lands in the first seconds and names one concrete image. No greeting, no frame.
@@ -144,6 +153,8 @@ Retention checklist (by reading, with or without the tool):
 - [ ] A gag at a regular interval, and humor in every section.
 - [ ] Mechanics scenes are short and never delay the strongest reveal.
 - [ ] The title question is answered, and not before the last third.
+- [ ] One idea per beat. No beat lists facts. Every scene has a planned slow moment: a held reveal, a slow line or a breath before a payoff.
+- [ ] The pulse varies: quick runs and held moments, not every beat at one speed.
 - [ ] Every claim maps to the fact table, hedges in place, no beat and no planned label stronger than its source.
 - [ ] Teaser rule applied and recorded.
 - [ ] The hook, the working title and the thumbnail idea make the same promise.

@@ -72,6 +72,7 @@ PY
 ```
 Gates on the real timings:
 - **Total runtime** inside the bounds of the format. For a long video they are the `script` settings `long.minSeconds` (default: 420) and `long.warnSeconds` (default: 570), checked again on the render by QA (`kit/qa/module.json`: `longMinS`, `longWarnS`). For a Short: `short.seconds` (default: 20 to 35). Too long: cut beats in `script.json`, weakest section first, never the hook, the hedges or the payoff, and run again. Too short: the topic needs another real section or fact on the same thread, not padding and not a slower voice. A changed beat costs credits only for itself.
+- **Rhythm.** `inkframe rhythm <video>` (gate `qa.rhythm`) reads the real timings: words per minute overall and per 30 s window, breaths and the longest stretch without one, the spread of the beat pauses, numbers per minute, shots that flash by. A rushed stretch is fixed in the script (cut a fact, split a beat, add a `hold` or a `breath` on the reveal), never with a faster voice. Rhythm fields and marks re-time the narration without new credits: only a beat whose words or `"pace": "slow"` changed is voiced again.
 - **No overlong beat.** QA fails a beat over its `maxBeatS` (default: 9). Well before that, split any beat that runs long into two beats, so each gets its own visual.
 - **Word count mismatches** show where the voice read something oddly (numbers, symbols, abbreviations). Read those beats.
 - The timeline says the channel voice was used and no fallback happened, or the fallback is flagged as section 1 says.

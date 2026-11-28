@@ -49,6 +49,7 @@ Every number is a setting of the `script` module; the engine defaults are in `ki
 - **Humor in every section**, dry and visual: the drawing does the joke.
 - **No recap, no repetition**, no sentence that says again what a previous one said.
 - **One beat is one or two short sentences and one new visual.** A beat with two ideas is split.
+- **Rhythm.** The script says less than the runtime allows, so it has room to breathe. Every scene has a planned slow moment (a `reveal` held with `"pace": "hold"`, a `"pace": "slow"` line, a breath before a loop payoff), and the pulse varies. Read the script aloud at the project's target words per minute: if a stretch would have to be said fast to fit, it says too much. Cut facts, not pauses. Run `inkframe rhythm <video> --script` and treat each warning as a fix unless the status note explains it.
 - **Claims:** every beat maps to a fact-table row and the hedge travels with the claim. No beat and no planned label is stronger than its source. A correlation is not proof. Debated stays debated.
 - **Voice:** short sentences, second person, plain words, numbers the viewer can picture, no hype, no narrator phrases.
 - **Retention risk map:** mark the two beats where viewers are most likely to leave (a long explanation, a stretch with nothing new opened) and say what fixes them.
@@ -59,7 +60,7 @@ In `status.md`, under the notes:
 ```
 Script advisor (YYYY-MM-DD): PASS | FIX
 Structure: hook <type> / stakes at <time> / mission "<one line>" / longest gap between re-hooks <n> s / payoff at <time> / tease "<line>"
-Length: <n> words, estimated <time>. Retention risks: <beat ids and why>.
+Length: <n> words, estimated <time>. Rhythm: <slow moments per scene>, <beats with more than one idea>. Retention risks: <beat ids and why>.
 Fixes (on FIX): <beat id>: <what to change>, ...
 ```
 Then record it on the current script:
