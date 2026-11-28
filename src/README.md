@@ -39,7 +39,8 @@ One function builds this map for every caller: `src/webpack-aliases.mjs` (`engin
 | `webpack-aliases.mjs` | The alias map (above). |
 | `assets.d.ts` | Module type for `*.ttf`. |
 | `draw/rough.tsx` | Hand-drawn primitives with line boil: `RCircle`, `RCurve`, `RPoly`, `RRect`, `RLine`, `BoilFreeze`. |
-| `draw/Character.tsx` | The character rig: `Character`, `Head`, `CharProps`, `Expr`, `Arms`, `Legs`, `Hair`, `HairFC`. |
+| `draw/Character.tsx` | The character rig: `Character`, `Head`, `CharProps`, `Expr`, `Arms`, `Legs`, `Hair`, `HairFC`, and `rigPose(props, frame)`: the body motion as drawn (bob, breathing, lift, tilt, the arms and hands after the pose blend, `ik`, `hands` targets and the lift), one source of truth for the Character and for anything that follows it. |
+| `draw/rig.tsx` | The rig seen from outside: `rigToScreen` and `rigHead` (character or head units to screen units), `Static` (a theme's intentional static drawing beside its Character), and the contexts LiveMascot `over` and the rig check (`inkframe rigcheck`, `tools/rig/check.tsx`) read. |
 | `draw/Face.tsx` | A face for objects: `Face`, `FaceEye`. |
 | `draw/contact.ts` | Contact rig math (two-bone IK, the exercise bike geometry, `checkBike`). No imports, runs in plain Node. |
 | `draw/props.tsx` | The props library (drawn objects). |
@@ -48,7 +49,7 @@ One function builds this map for every caller: `src/webpack-aliases.mjs` (`engin
 | `format.ts` | `IS_SHORT` and `FZ` (frameZones of the video being rendered), for shot code that composes for both ratios. Needs a video bundle (`@video`). |
 | `draw/anim.tsx` | `Pop`, `Slide`, `Fade`, `Move`, `Float`, `Shake`, `Word`, `Pill`, `Label`, `Card`, `Draw`, `useT`, `useYawn`, `LoopSeam`. |
 | `draw/motion.tsx` | `Jolt`, `Reaction`, `Squash`, `Anticipate`, `Drop`, `Walk`, `Camera`, `ZoomIn`, `Pan`, `Parallax`, `Layer`, `Steps`, `useStep`, `useCount`, `Morph`, `exprAt`. |
-| `draw/stage.tsx` | The stage system: `Show`, `Title`, `Tag`, `Note`, `Focus`, `Dim`, the layout grid `Z`, `ZS`, `zone`, `Fit`, `LiveMascot`, `BeatCtx`, `beatKeys`, `useBeatIndex`, `useEase`, `lerpAt`. |
+| `draw/stage.tsx` | The stage system: `Show`, `Title`, `Tag`, `Note`, `Focus`, `Dim`, the layout grid `Z`, `ZS`, `zone`, `Fit`, `LiveMascot` (and its `OverState`), `BeatCtx`, `beatKeys`, `useBeatIndex`, `useEase`, `lerpAt`. |
 | `draw/set.tsx` | Wide drawn sets and their camera: `SetCam`, `camAt`, `camKeys`, `Wash`, `fr`, `pl`. |
 | `draw/text.ts` | Text measurement from `@theme/fonts/metrics.json`: `measure`, `fitPill`, `splitTwo`. |
 | `draw/label-rules.json` | Pill sizing rules, shared with the label fit check. |
@@ -78,12 +79,12 @@ export type Theme = {
 };
 ```
 
-- `Mascot` is the character rig with the theme's look: `<Character hair={...} shirt={...} seed="..." {...props} />`. A look of its own comes from a custom hair shape (`HairFC = React.FC<{color: string; seed: string; sway: number}>`, drawn in head units over the head) and the `pocket` color. Clothing worn on the body (a tie, lapels, buttons) goes in `bodyOverlay={<Tie />}`: drawn in character units (feet at y=0, head center at y=-300) in front of the torso and the head, it moves with the idle bob and the breathing torso. Do not draw it in a group beside the `Character`: that group only gets the outer position and drifts against the body.
+- `Mascot` is the character rig with the theme's look: `<Character hair={...} shirt={...} seed="..." {...props} />`. A look of its own comes from a custom hair shape (`HairFC = React.FC<{color: string; seed: string; sway: number}>`, drawn in head units over the head) and the `pocket` color. Clothing worn on the body (a tie, lapels, buttons) goes in `bodyOverlay={<Tie />}`: drawn in character units (feet at y=0, head center at y=-300) in front of the torso and the head, it moves with the idle bob and the breathing torso. Things worn on the head (a hat, a headband) go in `headOverlay={<Hat />}`: drawn in head units (head center 0,0, radius 96, like a `HairFC`) inside the head, they tilt with it and move with the breathing lift and the bob (also with `headOnly`). Do not draw either in a group beside the `Character`: that group only gets the outer position and drifts against the body. A drawing beside it that stays put on purpose (a measurement label, a puppet rod) is wrapped in `Static` from `inkframe/draw/rig`. `inkframe rigcheck [video]` (gate `qa.rig`, warn only) renders the theme's Mascot at two idle frames and reports anything else drawn beside the Character; `inkframe design` warns on the `translate(${x},${y}) scale(...)` group pattern in the source.
 - `ChapterCard`: full frame, 1920x1080. `index` is the 1-based chapter number, `duration` the card's length in frames, `first` is true on the first card (the one that carries the wordmark). Build it on `ChapterPanel` from `inkframe/cards`: its `children` is a function `({textOp}) => ReactNode` drawn between the panel and the title.
 - `EndCard`: long videos only. `line` is `script.json` `endCardLine`. Build it on `EndScene`.
 - `Wordmark`: the project name around (0, 0).
 
-Shots draw the mascot with `import {Mascot} from '@theme'` and `LiveMascot` from `inkframe/draw/stage`. A theme imports the engine through `inkframe/...` and keeps to `draw/*`, `cards`, `theme`, `tokens`, `types` and `mascot` (never `Video` or `slots`). A project theme over a base theme may import the base's exports and tokens from `@base-theme` (`import {Mascot as BaseMascot} from '@base-theme'`) and read the video's mascot props with `useMascotStyle()` from `inkframe/mascot`.
+Shots draw the mascot with `import {Mascot} from '@theme'` and `LiveMascot` from `inkframe/draw/stage`. A prop the mascot holds or wears through `LiveMascot` `over` is placed with its state: `hands` (the two hand centers in screen units) for a held card, `head` (`{x, y, tilt}`: draw head units at `translate(x,y) rotate(tilt) scale(flip ? -s : s, s)`) for a hat; `bob`, `lift`, `breath` and `tilt` are there too. A callback that reads only `x`, `y`, `s` draws as before, static against the body (`inkframe contact <video>` lists those). Something simply worn can also go in `char={{headOverlay, bodyOverlay}}`. With `hands` or `feet` contact points the Character does not bob unless `bob` is set, so the limbs stay on their targets. A theme imports the engine through `inkframe/...` and keeps to `draw/*`, `cards`, `theme`, `tokens`, `types` and `mascot` (never `Video` or `slots`). A project theme over a base theme may import the base's exports and tokens from `@base-theme` (`import {Mascot as BaseMascot} from '@base-theme'`) and read the video's mascot props with `useMascotStyle()` from `inkframe/mascot`.
 
 ## Tokens
 

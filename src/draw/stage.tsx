@@ -28,7 +28,8 @@ import {Easing, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remo
 import {C, FONT_HAND, FONT_MARKER} from '../theme';
 import {T} from '../tokens';
 import {Mascot} from '../slots';
-import {Arms, CharProps, Character, Expr, Legs} from './Character';
+import {Arms, CharProps, Character, Expr, Legs, rigPose} from './Character';
+import {RigPt, RigReport, RigSeen, rigHead, rigToScreen} from './rig';
 import {RRect} from './rough';
 import {fitPill} from './text';
 import {backOut, cubicIn, cubicOut} from '../motion/curves';
@@ -336,6 +337,28 @@ export type MascotKey = Partial<{
 type MascotState = Required<Omit<MascotKey, 'walk' | 'jump'>>;
 
 /**
+ * What LiveMascot's `over` gets each frame. The first six are the placement (feet at x, y, scale s);
+ * the rest is the body motion of the Character as drawn this frame (the theme's seed and props
+ * included), so a held card or a hat follows the body instead of drifting against it.
+ *   bob, lift   the idle bob and the breathing lift of the head and arms, in character units
+ *   breath      breathing depth times the inhale phase (0 = no breath, up to CharProps.breathe)
+ *   tilt        the head tilt in degrees (character units, as CharProps.tilt)
+ *   hands       the hand centers [back, front] in screen units (scale, flip, bob and breathing applied)
+ *   head        the head center in screen units and its screen rotation: draw head-unit things at
+ *               `translate(head.x,head.y) rotate(head.tilt) scale(flip ? -s : s, s)`
+ * Callbacks that read only the first six draw exactly as before (static against the body).
+ */
+export type OverState = {
+  x: number; y: number; s: number; flip: boolean; expr: Expr; f: number;
+  bob: number; lift: number; breath: number; tilt: number;
+  hands: [RigPt, RigPt];
+  head: {x: number; y: number; tilt: number};
+};
+
+/** `over`'s output, drawn after the body so the Character has reported its pose by then. */
+const OverSlot: React.FC<{draw: () => React.ReactNode}> = ({draw}) => <>{draw()}</>;
+
+/**
  * The mascot with life: give a timeline of keys [frame, changes] (frames relative to the component).
  * Between keys it breathes, bobs, blinks, its hair lags behind the body (follow-through) and the eyes
  * drift a little. On each key: an anticipation dip 4 frames before, then squash and stretch; arms blend
@@ -372,9 +395,12 @@ export const LiveMascot: React.FC<{
   keys: [number, MascotKey][]; x?: number; y?: number; s?: number; enter?: Enter | 'walkL' | 'walkR' | 'none'; at?: number; exitAt?: number; exit?: Exit;
   char?: Omit<CharProps, 'x' | 'y' | 's' | 'expr' | 'arms' | 'legs' | 'look' | 'flip' | 'tilt' | 'hairSway' | 'armsFrom' | 'armsK'>;
   mascot?: boolean;
-  /** Something worn by the character (a puffed face, a hat): drawn at its live position, inside the squash,
-   *  with its current state. Returns SVG in screen units, for a character whose feet are at x, y and scale s. */
-  over?: (st: {x: number; y: number; s: number; flip: boolean; expr: Expr; f: number}) => React.ReactNode;
+  /** Something held or worn by the character (a card in the hands, a puffed face, a hat): drawn at its live
+   *  position, inside the squash, with its current state (OverState). Returns SVG in screen units, for a
+   *  character whose feet are at x, y and scale s; `hands` and `head` carry the body motion, so use them
+   *  for anything that must stay on the hands or the head. A thing worn on the body or the head can also
+   *  go in `char={{bodyOverlay, headOverlay}}` (drawn by the Character, in its own units). */
+  over?: (st: OverState) => React.ReactNode;
   /** Declares the mascot a principal-motion layer (inkframe/motion). Its idle life earns no credit. */
   motion?: MotionDecl;
   /** Its role for the framing check (src/framing.tsx): 'key' (default, never cut by the left, right or top
@@ -503,11 +529,20 @@ export const LiveMascot: React.FC<{
     ...(walkK < 1 ? {walkK} : {}),
   };
   const body = mascot ? <Mascot {...props} /> : <Character {...props} />;
+  // `over` follows the Character as drawn: the first one under the body reports its pose (with the
+  // theme's own seed and props); a theme Mascot without a Character falls back to these props
+  const seen: {r: RigSeen | null} = {r: null};
+  const drawOver = () => {
+    const r = seen.r ?? {pose: rigPose(props, f), x: X, y: Y, s: cur.s, flip, rotate: props.rotate ?? 0};
+    const {pose: rp} = r;
+    const hands: [RigPt, RigPt] = [rigToScreen(r, rp.hands[0]), rigToScreen(r, rp.hands[1])];
+    return over!({x: X, y: Y, s: cur.s, flip, expr: cur.expr, f, bob: rp.bob, lift: rp.lift, breath: rp.depth * rp.inhale, tilt: rp.tilt, hands, head: rigHead(r)});
+  };
   const drawn = (
     <g transform={poseTransform(pose, X, Y)} opacity={pose.o < 0.999 ? pose.o : undefined} data-frame={role} data-frame-id={role === 'key' ? 'mascot' : undefined}>
       <g transform={sq || turn < 1 ? `translate(${X},${Y}) scale(${(1 - sq) * turn},${1 + sq}) translate(${-X},${-Y})` : undefined}>
-        {body}
-        {over ? over({x: X, y: Y, s: cur.s, flip, expr: cur.expr, f}) : null}
+        {over ? <RigReport.Provider value={(r) => { seen.r ??= r; }}>{body}</RigReport.Provider> : body}
+        {over ? <OverSlot draw={drawOver} /> : null}
       </g>
     </g>
   );

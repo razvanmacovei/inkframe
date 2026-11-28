@@ -1,11 +1,12 @@
-import React from 'react';
+import React, {useContext} from 'react';
 import {useCurrentFrame} from 'remotion';
 import {C, STROKE} from '../theme';
 import {RCircle, RCurve, RPoly, RRect} from './rough';
 import {solveArm, solveLeg, V} from './contact';
 import {idleFrame} from '../motion/isolate';
 import {blinkAt, levelAt, mouthOpen, Mood, MOOD_EXPR} from '../motion/face';
-import {ikArm, trackRig} from '../motion/ik';
+import {ARM_BONES, ikArm, stableSide, trackRig, twoBone} from '../motion/ik';
+import {RigPose, RigPt, RigReport, useRigTag} from './rig';
 
 export type Expr =
   | 'happy' | 'curious' | 'surprised' | 'sleepy' | 'asleep' | 'worried'
@@ -39,6 +40,11 @@ export type CharProps = {
   glasses?: boolean;
   labcoat?: boolean;
   headOnly?: boolean;
+  /**
+   * The idle bob (the whole body rises and falls 4 units). Default on, but off when `hands` or `feet`
+   * contact points are given, so the hands and feet stay on their targets. `bob={true}` keeps it with
+   * contact points too (the targets then ride along with the body).
+   */
   bob?: boolean;
   seed?: string;
   look?: number; // pupil x offset -1..1
@@ -50,7 +56,7 @@ export type CharProps = {
    * `feet` = [back foot, front foot] soles, `hands` = [back hand, front hand] centers.
    * When set, the limbs are solved with two-bone IK so the foot or hand lands exactly on
    * the point (pedal, floor, handle) and override `legs` / `arms`. See src/draw/contact.ts.
-   * Use them with bob={false}, or the body bob lifts the hands and feet off the prop.
+   * With them the bob is off unless `bob` is set (see `bob`).
    */
   feet?: [V, V];
   hands?: [V, V];
@@ -102,6 +108,12 @@ export type CharProps = {
    * Character, which only gets the outer position and drifts against the torso.
    */
   bodyOverlay?: React.ReactNode;
+  /**
+   * Things worn on the head (a hat, a puffed face, a headband), drawn in head units (head center at 0,0,
+   * radius 96, like a HairFC) in front of the face, inside the head: they tilt with it and move with the
+   * breathing lift and the bob. Drawn with `headOnly` too.
+   */
+  headOverlay?: React.ReactNode;
 };
 
 const SW = STROKE;
@@ -260,7 +272,9 @@ export const Head: React.FC<{
   /** Colors of the face (CharProps.faceInk, faceLight). */
   faceInk?: string;
   faceLight?: string;
-}> = ({expr, hair, hairColor, skin, glasses, seed, look, yawn = 1, hairSway = 0, tilt = 0, talk, naturalBlink, faceInk = C.ink, faceLight = C.white}) => {
+  /** Drawn last, in head units, inside the tilt (CharProps.headOverlay). */
+  overlay?: React.ReactNode;
+}> = ({expr, hair, hairColor, skin, glasses, seed, look, yawn = 1, hairSway = 0, tilt = 0, talk, naturalBlink, faceInk = C.ink, faceLight = C.white, overlay}) => {
   const frame = useCurrentFrame();
   // natural blink: every ~3.7s for 4 frames, offset by seed
   const off = (seed.length * 37) % 97;
@@ -287,6 +301,7 @@ export const Head: React.FC<{
           <line x1={-6} y1={-10} x2={6} y2={-10} />
         </g>
       )}
+      {overlay}
     </g>
   );
 };
@@ -318,15 +333,20 @@ export const armPose = (arms: Arms, side: -1 | 1, t: number): Seg => {
   }
 };
 
-export const Character: React.FC<CharProps> = ({
-  x = 0, y = 0, s = 1, flip = false, expr: exprProp, mood, speechLevels, arms = 'down', legs = 'stand', hair = 'short',
-  hairColor = C.hairBrown, shirt = C.mustard, pants = C.navy, pocket, skin = C.skin, glasses, labcoat, headOnly,
-  bob = true, seed = 'ch', look = 0, rotate = 0, yawn = 1, feet, hands, breathe, hairSway = 0, tilt = 0, armsFrom, armsK = 1, faceInk, faceLight, ik, walkK = 1, bodyOverlay,
-}) => {
-  const frame = useCurrentFrame();
-  const expr: Expr = exprProp ?? (mood ? MOOD_EXPR[mood] : 'happy');
-  const talk = speechLevels ? mouthOpen(levelAt(speechLevels, frame)) : undefined;
-  const naturalBlink = mood !== undefined;
+/** Shoulder height and hip of the body (character units). */
+const SHOULDER_Y = -190;
+const HIP = -70;
+
+/**
+ * The body motion of a Character on `frame` (the frame its useCurrentFrame() returns): the bob, the
+ * breathing (inhale, lift, the torso transform), the head tilt and the arms as drawn (pose blend, walk
+ * swing, `ik`, `hands` targets and the breathing lift applied). Pure: Character draws from it, and
+ * anything that must follow the body (LiveMascot `over`, a test) reads the same numbers. `track` runs
+ * the `ik` dev assertions (Character only, once per frame).
+ */
+export const rigPose = (p: CharProps, frame: number, track = false): RigPose => {
+  const {arms = 'down', legs = 'stand', seed = 'ch', hands, feet, breathe, tilt = 0, armsFrom, armsK = 1, ik, walkK = 1} = p;
+  const bob = p.bob ?? !(hands || feet);
   const idle = idleFrame(frame);
   const by = bob ? Math.sin(idle / 9 + seed.length) * 4 : 0;
   // idle breathing: 0..1 inhale phase, ~105 frames per breath
@@ -336,21 +356,81 @@ export const Character: React.FC<CharProps> = ({
   const walking = legs === 'walk' || legs === 'run';
   const sp = legs === 'run' ? 0.5 : 0.28;
   const sw = walking ? Math.sin(frame * sp) * walkK : 0;
+  const armSw = walking ? sw * 0.5 : 0;
+  // breathing swells the torso up from the hips (at full inhale the shoulders rise about as far as the head lift)
+  const breath = bAmp ? `translate(0,${HIP}) scale(${1 + 0.012 * bAmp * inhale},${1 + 0.026 * bAmp * inhale}) translate(0,${-HIP})` : undefined;
+  const arm = (side: -1 | 1): RigPt[] => {
+    let [e, h] = armPose(arms, side, idle);
+    if (armsFrom && armsFrom !== arms && armsK < 1) {
+      // blend from the previous pose: a pose change moves instead of snapping
+      const [e0, h0] = armPose(armsFrom, side, idle);
+      const k = Math.max(0, Math.min(1, armsK));
+      const mix = (a: [number, number], b: [number, number]): [number, number] => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+      e = mix(e0, e);
+      h = mix(h0, h);
+    }
+    const sx = side * 50;
+    const rot = (pt: [number, number]): [number, number] => [pt[0] + armSw * side * 30 * (pt[1] / 120), pt[1]];
+    const E = rot(e);
+    const H = rot(h);
+    let pts: RigPt[] = [[sx, SHOULDER_Y + 20], [sx + E[0], SHOULDER_Y + 20 + E[1] * 0.5 + 10], [sx + H[0], SHOULDER_Y + 20 + H[1]]];
+    if (hands) {
+      const A = solveArm(side, hands[side < 0 ? 0 : 1]);
+      pts = [A.root, A.joint, A.end];
+    } else if (ik) {
+      // the same solve as ikArm; the dev assertions (reach, speed, flip, head turn) only when tracking
+      const r = track
+        ? ikArm(pts[0], pts[1], pts[2], undefined, frame)
+        : twoBone(pts[0], pts[2], ARM_BONES[0], ARM_BONES[1], stableSide(pts[0], pts[2], ARM_BONES[0], ARM_BONES[1], pts[1]));
+      if (track) trackRig(`${seed}:${side}`, frame, pts[0], r, tilt);
+      pts = [pts[0], r.elbow, r.hand];
+    }
+    if (lift && !hands) pts = pts.map(([px, py]) => [px, py + lift] as RigPt);
+    return pts;
+  };
+  const back = arm(-1);
+  const front = arm(1);
+  return {bob: by, depth: bAmp, inhale, lift, breath, tilt, arms: [back, front], hands: [back[2], front[2]]};
+};
+
+export const Character: React.FC<CharProps> = (props) => {
+  const {
+    x = 0, y = 0, s = 1, flip = false, expr: exprProp, mood, speechLevels, legs = 'stand', hair = 'short',
+    hairColor = C.hairBrown, shirt = C.mustard, pants = C.navy, pocket, skin = C.skin, glasses, labcoat, headOnly,
+    seed = 'ch', look = 0, rotate = 0, yawn = 1, feet, hairSway = 0, tilt = 0, faceInk, faceLight, walkK = 1, bodyOverlay, headOverlay,
+  } = props;
+  const frame = useCurrentFrame();
+  const report = useContext(RigReport);
+  const tag = useRigTag();
+  const expr: Expr = exprProp ?? (mood ? MOOD_EXPR[mood] : 'happy');
+  const talk = speechLevels ? mouthOpen(levelAt(speechLevels, frame)) : undefined;
+  const naturalBlink = mood !== undefined;
+  const pose = rigPose(props, frame, !headOnly);
+  report?.({pose, x, y, s, flip, rotate});
+  const {bob: by, lift, breath} = pose;
+  const walking = legs === 'walk' || legs === 'run';
+  const sp = legs === 'run' ? 0.5 : 0.28;
+  const sw = walking ? Math.sin(frame * sp) * walkK : 0;
   const tr = `translate(${x},${y}) scale(${flip ? -s : s},${s}) rotate(${rotate})`;
+  // the rig check's markers (RigTag on): which group is which; off, no attribute is added
+  const rig = (name: string) => (tag ? {'data-rig': name} : {});
+  const head = (
+    <Head expr={expr} hair={hair} hairColor={hairColor} skin={skin} glasses={glasses} seed={seed} look={look} yawn={yawn} hairSway={hairSway} tilt={tilt} talk={talk} naturalBlink={naturalBlink} faceInk={faceInk} faceLight={faceLight} overlay={headOverlay} />
+  );
 
   if (headOnly) {
     return (
-      <g transform={tr}>
-        <g transform={`translate(0,${by})`}>
-          <Head expr={expr} hair={hair} hairColor={hairColor} skin={skin} glasses={glasses} seed={seed} look={look} yawn={yawn} hairSway={hairSway} tilt={tilt} talk={talk} naturalBlink={naturalBlink} faceInk={faceInk} faceLight={faceLight} />
+      <g transform={tr} {...rig('character')}>
+        <g transform={`translate(0,${by})`} {...rig('bob')}>
+          {tag ? <g data-rig="head">{head}</g> : head}
         </g>
       </g>
     );
   }
 
   // Coordinates: feet at y=0, head center at y=-300.
-  const shoulderY = -190;
-  const hip = -70;
+  const shoulderY = SHOULDER_Y;
+  const hip = HIP;
   const legLen = 70;
   const legPts = (side: -1 | 1): [number, number][] => {
     if (feet) {
@@ -365,13 +445,10 @@ export const Character: React.FC<CharProps> = ({
     return [[side * 24, hip], [kx, hip + legLen * 0.5], [fx, fy]];
   };
   const coat = labcoat ? C.white : shirt;
-  const armSw = walking ? sw * 0.5 : 0;
-  // breathing swells the torso up from the hips (at full inhale the shoulders rise about as far as the head lift)
-  const breath = bAmp ? `translate(0,${hip}) scale(${1 + 0.012 * bAmp * inhale},${1 + 0.026 * bAmp * inhale}) translate(0,${-hip})` : undefined;
 
   return (
-    <g transform={tr}>
-      <g transform={`translate(0,${by})`}>
+    <g transform={tr} {...rig('character')}>
+      <g transform={`translate(0,${by})`} {...rig('bob')}>
         {/* legs */}
         {([-1, 1] as const).map((side) => {
           const pts = legPts(side);
@@ -391,31 +468,9 @@ export const Character: React.FC<CharProps> = ({
         })}
         {/* arms behind body */}
         {([-1, 1] as const).map((side) => {
-          let [e, h] = armPose(arms, side, idle);
-          if (armsFrom && armsFrom !== arms && armsK < 1) {
-            // blend from the previous pose: a pose change moves instead of snapping
-            const [e0, h0] = armPose(armsFrom, side, idle);
-            const k = Math.max(0, Math.min(1, armsK));
-            const mix = (a: [number, number], b: [number, number]): [number, number] => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-            e = mix(e0, e);
-            h = mix(h0, h);
-          }
-          const sx = side * 50;
-          const rot = (pt: [number, number]): [number, number] => [pt[0] + armSw * side * 30 * (pt[1] / 120), pt[1]];
-          const E = rot(e);
-          const H = rot(h);
-          let pts: [number, number][] = [[sx, shoulderY + 20], [sx + E[0], shoulderY + 20 + E[1] * 0.5 + 10], [sx + H[0], shoulderY + 20 + H[1]]];
-          if (hands) {
-            const A = solveArm(side, hands[side < 0 ? 0 : 1]);
-            pts = [A.root, A.joint, A.end];
-          } else if (ik) {
-            const r = ikArm(pts[0], pts[1], pts[2], undefined, frame);
-            trackRig(`${seed}:${side}`, frame, pts[0], r, tilt);
-            pts = [pts[0], r.elbow, r.hand];
-          }
-          if (lift && !hands) pts = pts.map(([px, py]) => [px, py + lift] as [number, number]);
+          const pts = pose.arms[side < 0 ? 0 : 1];
           return (
-            <g key={side}>
+            <g key={side} {...rig('arm')}>
               <RCurve pts={pts} stroke={C.ink} sw={30} seed={seed + 'armo' + side} amp={1} />
               <RCurve pts={pts} stroke={coat} sw={18} seed={seed + 'arm' + side} amp={1} />
               <RCircle cx={pts[2][0]} cy={pts[2][1]} r={17} fill={skin} sw={5} seed={seed + 'hand' + side} />
@@ -423,7 +478,7 @@ export const Character: React.FC<CharProps> = ({
           );
         })}
         {/* torso (breathing scales it up from the hips) */}
-        <g transform={breath}>
+        <g transform={breath} {...rig('torso')}>
         <RPoly
           pts={[[-56, shoulderY], [56, shoulderY], [72, hip + 6], [-72, hip + 6]]}
           fill={coat}
@@ -436,11 +491,11 @@ export const Character: React.FC<CharProps> = ({
           <RPoly pts={[[-34, hip - 50], [34, hip - 50], [42, hip - 8], [-42, hip - 8]]} fill={pocket} seed={seed + 'pocket'} sw={5} amp={1.5} />
         )}
         </g>
-        <g transform={`translate(0,${-300 + lift})`}>
-          <Head expr={expr} hair={hair} hairColor={hairColor} skin={skin} glasses={glasses} seed={seed} look={look} yawn={yawn} hairSway={hairSway} tilt={tilt} talk={talk} naturalBlink={naturalBlink} faceInk={faceInk} faceLight={faceLight} />
+        <g transform={`translate(0,${-300 + lift})`} {...rig('head')}>
+          {head}
         </g>
         {/* clothing worn on the body, in front of the torso and the head, with the torso's breathing */}
-        {bodyOverlay != null && <g transform={breath}>{bodyOverlay}</g>}
+        {bodyOverlay != null && <g transform={breath} {...rig('body-overlay')}>{bodyOverlay}</g>}
       </g>
     </g>
   );
