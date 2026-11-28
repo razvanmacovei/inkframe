@@ -44,7 +44,7 @@
     {"name": "contact", "run": ["tsx", "tools/contact.mjs"], "args": "",
      "help": "contact check of the rigged props (hands and feet reach what they use)"},
     {"name": "framing", "run": ["tsx", "cli/framing.ts"], "args": "<video> [--every N] [--from S] [--to S]",
-     "help": "framing check on sampled frames (camera moves included): labels inside title-safe, no text cut by the frame or the letterbox, no key element cut, captions inside action-safe"},
+     "help": "framing check on sampled frames (camera moves included): labels inside title-safe, no text cut by the frame or the letterbox, no key element or prop cut (data-frame=\"bleed\" scenery may run off), captions inside action-safe"},
     {"name": "rhythm", "run": ["python", "tools/rhythm.py"], "args": "<video> [--script]",
      "help": "rhythm check: words per minute (overall and per window), breaths, beat pause spread, numbers per minute, short shots, labels per shot; --script checks the plan before any voice"},
     {"name": "fontmetrics", "run": ["python", "tools/fontmetrics.py"], "args": "[fonts-dir]",

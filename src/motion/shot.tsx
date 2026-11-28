@@ -168,10 +168,13 @@ export const ShotCam: React.FC<{start: Cam; moves: Move[]; bounds?: Box; childre
 /**
  * Marks an element for the framing check: `label` text must stay inside title-safe; `key` elements
  * (a character, the subject of the shot) must never be cut by the left, right or top edge of the
- * picture; `set` text and drawings may leave the picture whole but are never shown cut; `free` is
- * not checked (an entrance across the frame edge, a deliberate crop).
+ * picture; `prop` (a bounded drawn object: a clock, a lamp, a picture frame, a window) must never be
+ * cut by any edge while any of it shows; `set` text may leave the picture whole but is never shown
+ * cut; `bleed` is scenery meant to run off the frame (a wall, a floor, a rug, a bed in a close-up):
+ * the element itself is not judged, props and text inside it still are; `free` is not checked, nor
+ * anything inside it (an entrance across the frame edge, a deliberate crop).
  */
-export const Framed: React.FC<{role: 'label' | 'key' | 'set' | 'free'; id?: string; children: React.ReactNode}> = ({role, id, children}) => (
+export const Framed: React.FC<{role: 'label' | 'key' | 'prop' | 'set' | 'bleed' | 'free'; id?: string; children: React.ReactNode}> = ({role, id, children}) => (
   <g data-frame={role} data-frame-id={id}>
     {children}
   </g>

@@ -7,8 +7,14 @@ import {Mascot} from '../slots';
 import {RCircle, RCurve, RPoly, RRect} from './rough';
 import {BIKE, bikePedals, bikeRider, bikeTargets, V} from './contact';
 
-type P = {x?: number; y?: number; s?: number; rot?: number};
+/** `bleed`: the prop deliberately runs off the frame in this shot (a giant close-up), so the framing check skips it. */
+type P = {x?: number; y?: number; s?: number; rot?: number; bleed?: boolean};
 const T = ({x = 0, y = 0, s = 1, rot = 0}: P) => `translate(${x},${y}) rotate(${rot}) scale(${s})`;
+/**
+ * The framing role of a bounded prop (src/framing.tsx): `prop`, never shown cut by a picture edge, or
+ * `bleed` (not judged) when the shot means it to run off the frame.
+ */
+export const framed = (p: P, id: string) => ({'data-frame': p.bleed ? 'bleed' : 'prop', 'data-frame-id': id});
 
 // ---------------------------------------------------------------- symbols
 export const Zzz: React.FC<P> = (p) => {
@@ -104,7 +110,7 @@ export const Bed: React.FC<P & {sleeper?: CharProps | null; blanket?: string; fl
   const f = useCurrentFrame();
   const kick = flail ? Math.sin(f * 0.8) * 18 : 0;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Bed')}>
       {/* frame */}
       <RRect x={-380} y={-120} w={60} h={250} fill={C.wood} seed="bedhead" r={12} />
       <RRect x={-340} y={30} w={720} h={70} fill={C.woodDark} seed="bedbase" />
@@ -138,7 +144,7 @@ export const Clock: React.FC<P & {h?: number; m?: number; spin?: number}> = ({h 
   const ma = (mm / 60) * 360;
   const ha = ((h % 12) / 12) * 360 + mm / 2;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Clock')}>
       <RCircle cx={0} cy={0} r={110} fill={C.paper} seed="clk" />
       {Array.from({length: 12}).map((_, i) => {
         const a = (i / 12) * Math.PI * 2;
@@ -155,7 +161,7 @@ export const AlarmClock: React.FC<P & {ringing?: boolean}> = ({ringing = true, .
   const f = useCurrentFrame();
   const r = ringing ? Math.sin(f * 1.6) * 8 : 0;
   return (
-    <g transform={T(p) + ` rotate(${r})`}>
+    <g transform={T(p) + ` rotate(${r})`} {...framed(p, 'AlarmClock')}>
       <RCircle cx={-70} cy={-95} r={34} fill={C.red} seed="bell1" />
       <RCircle cx={70} cy={-95} r={34} fill={C.red} seed="bell2" />
       <RCurve pts={[[-60, 100], [-80, 130]]} sw={12} seed="leg1" />
@@ -177,7 +183,7 @@ export const AlarmClock: React.FC<P & {ringing?: boolean}> = ({ringing = true, .
 };
 
 export const Moon: React.FC<P & {bg?: string}> = ({bg = C.skyNight, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Moon')}>
     <RCircle cx={0} cy={0} r={90} fill={C.yellow} seed="moonp" />
     <circle cx={42} cy={-26} r={82} fill={bg} />
   </g>
@@ -186,7 +192,7 @@ export const Moon: React.FC<P & {bg?: string}> = ({bg = C.skyNight, ...p}) => (
 export const Sun: React.FC<P> = (p) => {
   const f = useCurrentFrame();
   return (
-    <g transform={T(p) + ` rotate(${f * 0.6})`}>
+    <g transform={T(p) + ` rotate(${f * 0.6})`} {...framed(p, 'Sun')}>
       {Array.from({length: 10}).map((_, i) => {
         const a = (i / 10) * Math.PI * 2;
         return <line key={i} x1={Math.cos(a) * 110} y1={Math.sin(a) * 110} x2={Math.cos(a) * 150} y2={Math.sin(a) * 150} stroke={C.ink} strokeWidth={10} strokeLinecap="round" />;
@@ -204,7 +210,7 @@ export const Heart: React.FC<P & {bpm?: number; color?: string}> = ({bpm = 60, c
   const ph = (f % period) / period;
   const k = 1 + (ph < 0.15 ? Math.sin((ph / 0.15) * Math.PI) * 0.14 : 0);
   return (
-    <g transform={T(p) + ` scale(${k})`}>
+    <g transform={T(p) + ` scale(${k})`} {...framed(p, 'Heart')}>
       <RPoly
         pts={[[0, -40], [30, -80], [80, -80], [105, -35], [80, 20], [0, 95], [-80, 20], [-105, -35], [-80, -80], [-30, -80]]}
         fill={color}
@@ -227,7 +233,7 @@ export const Brain: React.FC<P & {hl?: BrainHL[]; glow?: string; face?: boolean;
   if (top) {
     // top view, two hemispheres (left on screen-left)
     return (
-      <g transform={T(p)}>
+      <g transform={T(p)} {...framed(p, 'Brain')}>
         <RCircle cx={-82} cy={0} r={90} ry={130} fill={has('left') || has('all') ? glow : C.brain} seed="bl" />
         <RCircle cx={82} cy={0} r={90} ry={130} fill={has('right') || has('all') ? glow : C.brain} seed="br" />
         {[-1, 1].map((sd) => (
@@ -241,7 +247,7 @@ export const Brain: React.FC<P & {hl?: BrainHL[]; glow?: string; face?: boolean;
     );
   }
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Brain')}>
       {/* stem */}
       <RPoly pts={[[20, 70], [70, 70], [80, 190], [40, 190]]} fill={has('stem') ? glow : C.brainDark} seed="stem" amp={2} />
       {/* cerebellum */}
@@ -297,7 +303,7 @@ export const Brain: React.FC<P & {hl?: BrainHL[]; glow?: string; face?: boolean;
 };
 
 export const Thermometer: React.FC<P & {level?: number; color?: string}> = ({level = 0.7, color = C.red, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Thermometer')}>
     <RRect x={-34} y={-220} w={68} h={300} r={34} fill={C.white} seed="th" />
     <rect x={-16} y={-200 + 260 * (1 - level)} width={32} height={260 * level + 30} fill={color} rx={14} />
     <RCircle cx={0} cy={110} r={60} fill={color} seed="thb" />
@@ -348,7 +354,7 @@ export const Eye: React.FC<P & {open?: boolean; dart?: boolean}> = ({open = true
   const f = useCurrentFrame();
   const lx = dart ? (random(Math.floor(f / 6)) * 2 - 1) * 40 : Math.sin(f / 20) * 20;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Eye')}>
       <RPoly pts={[[-150, 0], [-70, -70], [70, -70], [150, 0], [70, 70], [-70, 70]]} fill={C.white} seed="eye" amp={2} step={300} />
       {open ? (
         <>
@@ -370,7 +376,7 @@ export const Eye: React.FC<P & {open?: boolean; dart?: boolean}> = ({open = true
 };
 
 export const Ear: React.FC<P> = (p) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Ear')}>
     <RPoly pts={[[-30, 140], [-70, 60], [-90, -40], [-50, -130], [40, -140], [90, -70], [70, 20], [20, 60], [10, 130]]} fill={C.skin} seed="ear" amp={2} step={300} />
     <RCurve pts={[[-30, 60], [-50, -30], [-10, -90], [40, -70], [30, -10], [0, 20]]} sw={7} seed="ear2" />
   </g>
@@ -380,7 +386,7 @@ export const Nose: React.FC<P & {sniff?: boolean}> = ({sniff, ...p}) => {
   const f = useCurrentFrame();
   const k = sniff ? 1 + Math.max(0, Math.sin(f / 4)) * 0.05 : 1;
   return (
-    <g transform={T(p) + ` scale(${k})`}>
+    <g transform={T(p) + ` scale(${k})`} {...framed(p, 'Nose')}>
       <RPoly pts={[[-10, -150], [40, -150], [90, 40], [120, 90], [60, 120], [-80, 120], [-120, 90], [-80, 40]]} fill={C.skin} seed="nose" amp={2} step={300} />
       <ellipse cx={-50} cy={95} rx={22} ry={12} fill={C.ink} />
       <ellipse cx={40} cy={95} rx={22} ry={12} fill={C.ink} />
@@ -392,7 +398,7 @@ export const Nose: React.FC<P & {sniff?: boolean}> = ({sniff, ...p}) => {
 export const Hourglass: React.FC<P & {fill?: number}> = ({fill = 0.5, ...p}) => {
   const top = 1 - fill;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Hourglass')}>
       <RRect x={-130} y={-200} w={260} h={34} fill={C.wood} seed="hg1" />
       <RRect x={-130} y={166} w={260} h={34} fill={C.wood} seed="hg2" />
       <path d="M-100,-166 L100,-166 L12,0 L100,166 L-100,166 L-12,0Z" fill="#e6f6ff" stroke={C.ink} strokeWidth={7} strokeLinejoin="round" />
@@ -406,7 +412,7 @@ export const Hourglass: React.FC<P & {fill?: number}> = ({fill = 0.5, ...p}) => 
 export const Gauge: React.FC<P & {value?: number; label?: string}> = ({value = 0.5, label, ...p}) => {
   const a = Math.PI + value * Math.PI;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Gauge')}>
       <path d="M-200,0 A200,200 0 0 1 200,0 Z" fill={C.paper} stroke={C.ink} strokeWidth={8} />
       <path d="M-160,0 A160,160 0 0 1 -80,-138" fill="none" stroke={C.grass} strokeWidth={30} />
       <path d="M-80,-138 A160,160 0 0 1 80,-138" fill="none" stroke={C.yellow} strokeWidth={30} />
@@ -423,7 +429,7 @@ export const Gauge: React.FC<P & {value?: number; label?: string}> = ({value = 0
 };
 
 export const Coffee: React.FC<P> = (p) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Coffee')}>
     <HeatWaves y={-110} color={C.white} />
     <RCircle cx={110} cy={0} r={50} ry={56} fill="none" sw={18} seed="cup-h" />
     <RPoly pts={[[-110, -100], [110, -100], [90, 110], [-90, 110]]} fill={C.white} seed="cup" amp={2} />
@@ -433,7 +439,7 @@ export const Coffee: React.FC<P> = (p) => (
 );
 
 export const Lock: React.FC<P & {color?: string}> = ({color = C.purple, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Lock')}>
     <RCurve pts={[[-70, -40], [-70, -130], [0, -170], [70, -130], [70, -40]]} sw={26} seed="shackle" />
     <RRect x={-120} y={-50} w={240} h={200} r={22} fill={color} seed="lockbody" />
     <RCircle cx={0} cy={30} r={26} fill={C.ink} seed="kh" />
@@ -442,7 +448,7 @@ export const Lock: React.FC<P & {color?: string}> = ({color = C.purple, ...p}) =
 );
 
 export const Key: React.FC<P & {color?: string; label?: string}> = ({color = C.yellow, label, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Key')}>
     <RCircle cx={-140} cy={0} r={60} fill={color} seed="keyring" />
     <circle cx={-140} cy={0} r={20} fill="none" stroke={C.ink} strokeWidth={6} />
     <RPoly pts={[[-84, -16], [120, -16], [120, 16], [100, 16], [100, 50], [74, 50], [74, 16], [50, 16], [50, 40], [28, 40], [28, 16], [-84, 16]]} fill={color} seed="keyblade" amp={1.5} step={300} />
@@ -455,7 +461,7 @@ export const Key: React.FC<P & {color?: string; label?: string}> = ({color = C.y
 );
 
 export const LightSwitch: React.FC<P & {on?: boolean; label?: [string, string]}> = ({on = true, label, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'LightSwitch')}>
     <RRect x={-110} y={-170} w={220} h={340} r={26} fill={C.paper} seed="swplate" />
     <RRect x={-50} y={-100} w={100} h={200} r={14} fill={C.greyDark} seed="swslot" />
     <RRect x={-46} y={on ? -96 : 0} w={92} h={96} r={14} fill={on ? C.yellow : C.blue} seed={'swtog' + on} />
@@ -473,7 +479,7 @@ export const LightSwitch: React.FC<P & {on?: boolean; label?: [string, string]}>
 );
 
 export const Bathtub: React.FC<P & {who?: CharProps}> = ({who, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Bathtub')}>
     <HeatWaves x={-120} y={-80} color={C.white} />
     <HeatWaves x={160} y={-80} color={C.white} />
     <g transform="translate(-40,-60) scale(0.7)">
@@ -488,7 +494,7 @@ export const Bathtub: React.FC<P & {who?: CharProps}> = ({who, ...p}) => (
 );
 
 export const Trapdoor: React.FC<P & {open?: number}> = ({open = 0, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Trapdoor')}>
     <rect x={-220} y={-10} width={440} height={60} fill="#1a1626" />
     <g transform={`translate(-220,0) rotate(${open * 80})`}>
       <RRect x={0} y={-14} w={220} h={28} fill={C.woodDark} seed="td1" />
@@ -573,7 +579,7 @@ export const Hypnogram: React.FC<P & {progress?: number; hl?: number | null; w?:
 export const Speaker: React.FC<P & {waves?: boolean; color?: string}> = ({waves = true, color = C.greyDark, ...p}) => {
   const f = useCurrentFrame();
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Speaker')}>
       <RPoly pts={[[-80, -40], [-20, -40], [50, -110], [50, 110], [-20, 40], [-80, 40]]} fill={color} seed="spk" />
       {waves &&
         [0, 1, 2].map((i) => {
@@ -589,7 +595,7 @@ export const SmokeAlarm: React.FC<P & {beeping?: boolean}> = ({beeping = true, .
   const f = useCurrentFrame();
   const on = beeping && f % 16 < 8;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'SmokeAlarm')}>
       <RCircle cx={0} cy={0} r={140} ry={46} fill={C.white} seed="sa" />
       <RRect x={-150} y={-70} w={300} h={40} fill={C.paper} seed="sa2" />
       <RCircle cx={0} cy={8} r={18} fill={on ? C.red : '#7a1a1a'} sw={5} seed="led" />
@@ -620,7 +626,7 @@ export const Smoke: React.FC<P & {color?: string}> = ({color = '#8d8a94', ...p})
 };
 
 export const Leaf: React.FC<P> = (p) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Leaf')}>
     <RPoly pts={[[0, 120], [-80, 20], [-60, -80], [0, -130], [60, -80], [80, 20]]} fill={C.grass} seed="leaf" amp={2} step={300} />
     <RCurve pts={[[0, 120], [0, -110]]} sw={6} seed="leafv" />
     <RCurve pts={[[0, 0], [-40, -40]]} sw={5} seed="leafv2" />
@@ -629,7 +635,7 @@ export const Leaf: React.FC<P> = (p) => (
 );
 
 export const Bottle: React.FC<P & {color?: string; label?: string}> = ({color = '#9bd16a', label, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Bottle')}>
     <RRect x={-30} y={-170} w={60} h={70} fill={C.greyDark} seed="bcap" />
     <RPoly pts={[[-30, -100], [30, -100], [90, -30], [90, 140], [-90, 140], [-90, -30]]} fill={color} seed="bottle" amp={2} />
     <RRect x={-70} y={0} w={140} h={90} fill={C.paper} seed="blabel" sw={5} />
@@ -642,7 +648,7 @@ export const Bottle: React.FC<P & {color?: string; label?: string}> = ({color = 
 );
 
 export const Book: React.FC<P & {color?: string}> = ({color = C.blue, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Book')}>
     <RPoly pts={[[-160, -100], [0, -80], [160, -100], [160, 100], [0, 120], [-160, 100]]} fill={color} seed="book" />
     <RPoly pts={[[-140, -86], [0, -66], [140, -86], [140, 86], [0, 104], [-140, 86]]} fill={C.white} seed="bookp" sw={5} />
     <RCurve pts={[[0, -66], [0, 104]]} sw={6} seed="spine" />
@@ -656,14 +662,14 @@ export const Book: React.FC<P & {color?: string}> = ({color = C.blue, ...p}) => 
 );
 
 export const Wrench: React.FC<P> = (p) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Wrench')}>
     <RPoly pts={[[-20, -100], [20, -100], [20, 120], [-20, 120]]} fill={C.grey} seed="wr1" />
     <RPoly pts={[[-60, -170], [-20, -120], [20, -120], [60, -170], [50, -110], [20, -90], [-20, -90], [-50, -110]]} fill={C.grey} seed="wr2" amp={1.5} />
   </g>
 );
 
 export const Molecule: React.FC<P & {color?: string; label?: string}> = ({color = C.purple, label, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Molecule')}>
     <line x1={-60} y1={30} x2={0} y2={-20} stroke={C.ink} strokeWidth={10} />
     <line x1={0} y1={-20} x2={70} y2={20} stroke={C.ink} strokeWidth={10} />
     <line x1={0} y1={-20} x2={10} y2={-90} stroke={C.ink} strokeWidth={10} />
@@ -682,7 +688,7 @@ export const Molecule: React.FC<P & {color?: string; label?: string}> = ({color 
 export const Washer: React.FC<P & {inside?: React.ReactNode}> = ({inside, ...p}) => {
   const f = useCurrentFrame();
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Washer')}>
       <RRect x={-200} y={-240} w={400} h={460} r={30} fill={C.white} seed="wash" />
       <line x1={-200} y1={-160} x2={200} y2={-160} stroke={C.ink} strokeWidth={6} />
       <RCircle cx={130} cy={-200} r={20} fill={C.red} sw={5} seed="knob" />
@@ -694,7 +700,7 @@ export const Washer: React.FC<P & {inside?: React.ReactNode}> = ({inside, ...p})
 };
 
 export const Phone: React.FC<P & {children?: React.ReactNode}> = ({children, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Phone')}>
     <RRect x={-130} y={-240} w={260} h={480} r={36} fill={C.ink} seed="ph" />
     <rect x={-110} y={-200} width={220} height={400} rx={14} fill={C.paper} />
     {children}
@@ -704,7 +710,7 @@ export const Phone: React.FC<P & {children?: React.ReactNode}> = ({children, ...
 export const Dolphin: React.FC<P> = (p) => {
   const f = useCurrentFrame();
   return (
-    <g transform={T(p) + ` rotate(${Math.sin(f / 15) * 5})`}>
+    <g transform={T(p) + ` rotate(${Math.sin(f / 15) * 5})`} {...framed(p, 'Dolphin')}>
       {/* tail flukes */}
       <RPoly pts={[[-230, 10], [-300, -40], [-270, 10], [-300, 60]]} fill="#9cc3ea" seed="fluke" />
       {/* body with rounded melon and short beak */}
@@ -731,7 +737,7 @@ export const Dolphin: React.FC<P> = (p) => {
 };
 
 export const Bird: React.FC<P & {oneEye?: boolean}> = ({oneEye = true, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Bird')}>
     <RCircle cx={0} cy={0} r={80} ry={70} fill={C.teal} seed="bird" />
     <RCircle cx={50} cy={-60} r={44} fill={C.teal} seed="birdh" />
     <RPoly pts={[[88, -66], [130, -54], [88, -44]]} fill={C.orange} seed="beak" sw={5} />
@@ -742,7 +748,7 @@ export const Bird: React.FC<P & {oneEye?: boolean}> = ({oneEye = true, ...p}) =>
 );
 
 export const Tree: React.FC<P> = (p) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Tree')}>
     <RPoly pts={[[-40, 0], [40, 0], [30, -320], [-30, -320]]} fill={C.woodDark} seed="trunk" />
     <RPoly pts={[[20, -200], [180, -260], [190, -240], [30, -170]]} fill={C.woodDark} seed="branch" />
     <RCircle cx={0} cy={-400} r={180} ry={140} fill={C.grassDark} seed="crown" />
@@ -760,7 +766,7 @@ export const Machine: React.FC<P & {wild?: boolean}> = ({wild = false, ...p}) =>
     pts.push(`${-200 + i * 7},${a}`);
   }
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Machine')}>
       <RRect x={-260} y={-180} w={520} h={340} r={20} fill="#c9b49a" seed="mach" />
       <RRect x={-220} y={-130} w={440} h={200} fill={C.white} seed="paper" sw={5} />
       <polyline points={pts.join(' ')} fill="none" stroke={C.red} strokeWidth={6} transform="translate(0,-30)" />
@@ -772,7 +778,7 @@ export const Machine: React.FC<P & {wild?: boolean}> = ({wild = false, ...p}) =>
 };
 
 export const Journal: React.FC<P & {year?: string; title?: string}> = ({year = '1953', title = 'SCIENCE', ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Journal')}>
     <RRect x={-200} y={-260} w={400} h={520} fill={C.paper} seed="jr" />
     <text x={0} y={-180} textAnchor="middle" fontFamily={FONT_MARKER} fontSize={70} fill={C.red}>
       {title}
@@ -788,7 +794,7 @@ export const Journal: React.FC<P & {year?: string; title?: string}> = ({year = '
 );
 
 export const Shield: React.FC<P & {color?: string}> = ({color = C.teal, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Shield')}>
     <RPoly pts={[[0, -160], [140, -110], [130, 40], [0, 170], [-130, 40], [-140, -110]]} fill={color} seed="shield" />
     <RCurve pts={[[-50, 0], [-10, 40], [60, -50]]} sw={18} stroke={C.white} seed="shchk" amp={1} />
   </g>
@@ -811,7 +817,7 @@ export const Gremlin: React.FC<P> = (p) => {
   // the bob is an idle loop: frozen in an isolate render (inkframe/motion)
   const f = idleFrame(useCurrentFrame());
   return (
-    <g transform={T(p) + ` translate(0,${Math.sin(f / 7) * 6})`}>
+    <g transform={T(p) + ` translate(0,${Math.sin(f / 7) * 6})`} {...framed(p, 'Gremlin')}>
       <RPoly pts={[[-70, -60], [-110, -150], [-40, -95]]} fill={C.purple} seed="horn1" />
       <RPoly pts={[[70, -60], [110, -150], [40, -95]]} fill={C.purple} seed="horn2" />
       <RCircle cx={0} cy={0} r={100} ry={90} fill={C.purple} seed="grem" />
@@ -825,7 +831,7 @@ export const Gremlin: React.FC<P> = (p) => {
 };
 
 export const Funnel: React.FC<P> = (p) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Funnel')}>
     <RPoly pts={[[-220, -150], [220, -150], [40, 40], [40, 160], [-40, 160], [-40, 40]]} fill={C.paper} seed="funnel" />
     <ellipse cx={0} cy={-150} rx={220} ry={30} fill={C.grey} stroke={C.ink} strokeWidth={7} />
   </g>
@@ -843,7 +849,7 @@ export const Gears: React.FC<P & {color?: string}> = ({color = C.grey, ...p}) =>
     </g>
   );
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Gears')}>
       <g transform="translate(-90,0)">{gear(100, 10, f * 2, color, 'g1')}</g>
       <g transform="translate(95,-70)">{gear(66, 8, -f * 3 + 12, C.mustard, 'g2')}</g>
     </g>
@@ -851,7 +857,7 @@ export const Gears: React.FC<P & {color?: string}> = ({color = C.grey, ...p}) =>
 };
 
 export const Flag: React.FC<P & {colors: string[]; cross?: boolean}> = ({colors, cross, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Flag')}>
     <RCurve pts={[[-90, -80], [-90, 200]]} sw={12} seed="pole" />
     {cross ? (
       <g>
@@ -871,7 +877,7 @@ export const Flag: React.FC<P & {colors: string[]; cross?: boolean}> = ({colors,
 );
 
 export const Suitcase: React.FC<P> = (p) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Suitcase')}>
     <RRect x={-50} y={-160} w={100} h={60} r={20} fill="none" sw={14} seed="sch" />
     <RRect x={-140} y={-120} w={280} h={220} r={22} fill={C.orange} seed="sc" />
     <line x1={-60} y1={-110} x2={-60} y2={90} stroke={C.ink} strokeWidth={6} />
@@ -916,7 +922,7 @@ export const People: React.FC<P & {n: number; hl?: number; color?: string; aslee
 );
 
 export const Calendar: React.FC<P & {label: string; color?: string}> = ({label, color = C.red, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Calendar')}>
     <RRect x={-140} y={-140} w={280} h={280} r={24} fill={C.white} seed="cal" />
     <RRect x={-140} y={-140} w={280} h={80} r={20} fill={color} seed="calh" />
     <text x={0} y={60} textAnchor="middle" fontFamily={FONT_MARKER} fontSize={label.length > 3 ? 60 : 100} fill={C.ink}>
@@ -926,7 +932,7 @@ export const Calendar: React.FC<P & {label: string; color?: string}> = ({label, 
 );
 
 export const Cot: React.FC<P & {sleeper?: CharProps}> = ({sleeper, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Cot')}>
     <RRect x={-300} y={-10} w={600} h={40} fill="#7d8a5a" seed="cot" />
     <RCurve pts={[[-260, 30], [-290, 110]]} sw={12} seed="cl1" />
     <RCurve pts={[[260, 30], [290, 110]]} sw={12} seed="cl2" />
@@ -954,7 +960,7 @@ export const Electrodes: React.FC<P & {n?: number}> = ({n = 14, ...p}) => (
 );
 
 export const Ape: React.FC<P & {expr?: 'scared' | 'asleep'}> = ({expr = 'asleep', ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Ape')}>
     <RCircle cx={0} cy={60} r={80} ry={70} fill="#8a5a3b" seed="apeb" />
     <RCircle cx={0} cy={-60} r={78} fill="#8a5a3b" seed="apeh" />
     <RCircle cx={0} cy={-45} r={54} ry={46} fill="#e8c4a0" seed="apef" />
@@ -995,7 +1001,7 @@ export const Dog: React.FC<P & {yawn?: number; expr?: 'happy' | 'unimpressed' | 
   const o = Math.max(0, Math.min(1, yawn));
   const squeeze = o > 0.35;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Dog')}>
       <RCurve pts={[[70, -50], [130, -80 + tw * 0.5], [165 + tw, -140]]} sw={26} stroke={C.ink} seed="dogtailo" amp={1} />
       <RCurve pts={[[70, -50], [130, -80 + tw * 0.5], [165 + tw, -140]]} sw={14} stroke={color} seed="dogtail" amp={1} />
       <RCircle cx={0} cy={-115} r={92} ry={112} fill={color} seed="dogbody" />
@@ -1041,7 +1047,7 @@ export const Dog: React.FC<P & {yawn?: number; expr?: 'happy' | 'unimpressed' | 
 export const Stopwatch: React.FC<P & {sec?: number; max?: number; label?: string; color?: string}> = ({sec = 0, max = 10, label, color = C.teal, ...p}) => {
   const a = ((sec % max) / max) * Math.PI * 2;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Stopwatch')}>
       <RRect x={-26} y={-168} w={52} h={34} r={8} fill={color} seed="swbtn" />
       <RRect x={-12} y={-140} w={24} h={26} r={4} fill={C.grey} sw={5} seed="swneck" />
       <RCircle cx={0} cy={0} r={124} fill={color} seed="swcase" />
@@ -1078,7 +1084,7 @@ export const CorkBoard: React.FC<P & {w?: number; h?: number; cards?: BoardCard[
     return Math.min(1.08, 1 - Math.exp(-t / 4) * Math.cos(t / 3.2));
   };
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'CorkBoard')}>
       <RRect x={-w / 2 - 26} y={-h / 2 - 26} w={w + 52} h={h + 52} r={10} fill={C.woodDark} seed="cbframe" />
       <RRect x={-w / 2} y={-h / 2} w={w} h={h} r={6} fill="#d9a066" seed="cbcork" sw={5} />
       {Array.from({length: 40}).map((_, i) => (
@@ -1126,7 +1132,7 @@ export const CorkBoard: React.FC<P & {w?: number; h?: number; cards?: BoardCard[
 
 /** Magnifying glass: wooden handle, ink rim, faint glass. Put something behind it to "inspect" it. */
 export const Magnifier: React.FC<P & {r?: number; handle?: number}> = ({r = 90, handle = 1, ...p}) => (
-  <g transform={T(p)}>
+  <g transform={T(p)} {...framed(p, 'Magnifier')}>
     <g transform="rotate(40)">
       <RRect x={-16} y={r - 4} w={32} h={130 * handle} r={14} fill={C.wood} seed="mghandle" />
       <RRect x={-22} y={r - 14} w={44} h={26} r={6} fill={C.greyDark} sw={5} seed="mgcollar" />
@@ -1179,7 +1185,7 @@ export const ExerciseBike: React.FC<P & {rider?: (CharProps & {mascot?: boolean}
     </g>
   );
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'ExerciseBike')}>
       {/* floor stabilizers */}
       <RRect x={-175} y={-16} w={135} h={24} r={12} fill={C.greyDark} seed="bkfootr" />
       <RRect x={70} y={-16} w={140} h={24} r={12} fill={C.greyDark} seed="bkfootf" />
@@ -1246,7 +1252,7 @@ export const HourCounter: React.FC<P & {from?: number; to?: number; d?: number; 
     </text>
   );
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'HourCounter')}>
       <RRect x={-w / 2} y={-h / 2 - 34} w={w} h={h + 34} r={22} fill={color} seed="hcplate" />
       <text x={0} y={-h / 2 - 2} textAnchor="middle" fontFamily={FONT_HAND} fontSize={40} fill={C.ink}>{label}</text>
       <defs>
@@ -1277,7 +1283,7 @@ export const FilingCabinet: React.FC<P & {drawers?: number; label?: string; open
   const H = drawers * DH + 30;
   const rattle = jam ? Math.sin(f * 2.1) * 5 : 0;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'FilingCabinet')}>
       <RRect x={-W / 2} y={-H} w={W} h={H} r={12} fill={color} seed="fcbody" />
       {Array.from({length: drawers}).map((_, i) => {
         const y0 = -H + 15 + i * DH;
@@ -1315,7 +1321,7 @@ export const CrystalBall: React.FC<P & {fog?: number; glow?: string; children?: 
   const id = `cball-${Math.round((p.x ?? 0) * 7 + (p.y ?? 0) * 13)}`;
   const swirl = Math.sin(f / 14) * 10;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'CrystalBall')}>
       <RPoly pts={[[-95, 0], [95, 0], [70, -46], [-70, -46]]} fill={C.woodDark} seed="cbstand" />
       <g transform="translate(0,-150)">
         <clipPath id={id}>
@@ -1349,7 +1355,7 @@ export const Coin: React.FC<P & {at?: number; dur?: number; height?: number; lab
   const sy = Math.max(0.08, Math.abs(spin));
   const face = spin >= 0 ? color : C.mustard;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Coin')}>
       <ellipse cx={0} cy={4} rx={70 * (1 - Math.min(0.6, -yUp / height))} ry={12} fill={C.ink} opacity={0.18} />
       <g transform={`translate(0,${-74 + yUp + bounce}) scale(1,${sy})`}>
         <RCircle cx={0} cy={0} r={72} fill={face} seed="coin" amp={0.012} />
@@ -1377,7 +1383,7 @@ export const Booth: React.FC<P & {sign?: string; signFill?: string; stripe?: str
   const lines = sign.split('|');
   const wob = wobble ? Math.sin(f / 3) * 4 * wobble : 0;
   return (
-    <g transform={T(p)}>
+    <g transform={T(p)} {...framed(p, 'Booth')}>
       <RRect x={-330} y={-700} w={26} h={700} fill={C.woodDark} seed="bpostL" />
       <RRect x={304} y={-700} w={26} h={700} fill={C.woodDark} seed="bpostR" />
       <RRect x={-380} y={-260} w={760} h={260} fill={C.wood} seed="bcounter" />

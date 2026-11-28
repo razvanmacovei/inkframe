@@ -6,8 +6,11 @@
 // set the prop; the probe draws nothing (one hidden reference box the size of the composition).
 //
 // Roles come from the closest data-frame attribute (src/motion/shot.tsx Framed, the engine's Title,
-// Tag and Note, the mascot, the captions): label, key, set, caption, free. Text with no role is
-// judged like set text (never cut); text inside a key element is judged with the key.
+// Tag and Note, the mascot, the captions, the library props): label, key, prop, set, caption, bleed,
+// free. Text with no role is judged like set text (never cut); text inside a key or prop element is
+// judged with it. A bounded prop (a clock, a lamp, a window frame, a library prop) is measured whole;
+// `bleed` marks scenery that is meant to run off the frame (a wall, a floor, a rug): the element
+// itself is not judged, but props and text inside it still are.
 import React, {useLayoutEffect, useRef} from 'react';
 import {continueRender, delayRender, getInputProps, useCurrentFrame, useVideoConfig} from 'remotion';
 import {T} from './tokens';
@@ -35,9 +38,11 @@ export const framingAreas = (w: number, h: number, t: FramingTokens): {frame: Bo
   return {frame: [0, 0, w, h], picture, title: inset(picture, t.titleSafe), action: inset(picture, t.actionSafe), frameAction: inset([0, 0, w, h], t.actionSafe)};
 };
 
-export type FramingItem = {role: 'label' | 'key' | 'set' | 'caption' | 'text'; id: string; box: Box; o: number};
+export type FramingItem = {role: 'label' | 'key' | 'prop' | 'set' | 'caption' | 'text'; id: string; box: Box; o: number};
 
-const ROLES = new Set(['label', 'key', 'set', 'caption', 'free']);
+const ROLES = new Set(['label', 'key', 'prop', 'set', 'caption', 'bleed', 'free']);
+/** Roles that only describe their own element: role elements and text inside them are still judged. */
+const OPEN = new Set(['set', 'bleed']);
 
 /** Product of the opacities from the element up to the root; 0 when hidden. */
 const effectiveOpacity = (el: Element): number => {
@@ -128,21 +133,21 @@ const measure = (root: Element | null, w: number): FramingItem[] => {
   // elements that carry a role (the role's element is measured whole)
   for (const el of Array.from(document.querySelectorAll('[data-frame]'))) {
     const role = el.getAttribute('data-frame') ?? '';
-    if (!ROLES.has(role) || role === 'free' || role === 'set' || inDefs(el)) continue;
-    // a role element inside another role element is judged with its outer one
+    if (!ROLES.has(role) || role === 'free' || OPEN.has(role) || inDefs(el)) continue;
+    // a role element inside another role element is judged with its outer one (a set or bleed group is open)
     const outer = el.parentElement?.closest('[data-frame]');
-    if (outer && outer.getAttribute('data-frame') !== 'set') continue;
+    if (outer && !OPEN.has(outer.getAttribute('data-frame') ?? '')) continue;
     const b = box(el);
     if (b[2] - b[0] <= 0.5 || b[3] - b[1] <= 0.5) continue;
     const id = el.getAttribute('data-frame-id') || (el.textContent ?? '').trim().slice(0, 40) || role;
     items.push({role: role as FramingItem['role'], id, box: b, o: effectiveOpacity(el)});
   }
-  // every svg text outside a label, key, caption or free element: set text, never cut
+  // every svg text outside a label, key, prop, caption or free element: set text, never cut
   for (const el of Array.from(document.querySelectorAll('svg text'))) {
     if (inDefs(el)) continue;
     const owner = el.closest('[data-frame]');
     const role = owner?.getAttribute('data-frame');
-    if (role && role !== 'set') continue;
+    if (role && !OPEN.has(role)) continue;
     const t = (el.textContent ?? '').trim();
     if (!t) continue;
     const b = box(el);

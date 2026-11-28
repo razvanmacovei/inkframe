@@ -6,6 +6,9 @@
 //   text/set (any other visible text, world text included) never cut by the picture edge or the letterbox
 //   key      (the mascot, data-frame="key") never cut by the left, right or top edge of the picture
 //            (the bottom edge may crop a medium shot at the waist)
+//   prop     (a bounded drawn object: the library props, data-frame="prop") never cut by any edge of the
+//            picture while any of it shows (wholly off the picture is fine); scenery that is meant to run
+//            off the frame (a wall, a floor, a rug) carries data-frame="bleed" and is not judged
 //   caption  fully inside the frame's action-safe area
 // The picture, title-safe and action-safe come from the theme tokens `framing` (letterbox, titleSafe,
 // actionSafe). Samples: every N frames (qa setting framingEvery, default 3) plus the first frame of every
@@ -16,7 +19,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 type Box = [number, number, number, number];
-export type Item = {role: 'label' | 'key' | 'set' | 'caption' | 'text'; id: string; box: Box; o: number};
+export type Item = {role: 'label' | 'key' | 'prop' | 'set' | 'caption' | 'text'; id: string; box: Box; o: number};
 export type Areas = {frame: Box; picture: Box; title: Box; action: Box; frameAction: Box};
 export type Sample = {frame: number; view: [number, number]; tokens: {minOpacity: number; tolerance: number}; areas: Areas; items: Item[]};
 export type Problem = {frame: number; role: Item['role']; id: string; kind: string; detail: string};
@@ -51,6 +54,9 @@ export function judge(s: Sample): Problem[] {
       if (!intersects(it.box, picture)) continue;
       const cut = sides(it.box, picture, tol).filter((x) => !x.startsWith('bottom'));
       if (cut.length) add(it, 'cut', `cut by the picture edge: ${cut.join(', ')}`);
+    } else if (it.role === 'prop') {
+      if (!intersects(it.box, picture)) continue;
+      if (!inside(it.box, picture, tol)) add(it, 'cut', `prop cut by the picture edge${picture[1] > 0 ? ' or the letterbox' : ''}: ${sides(it.box, picture, tol).join(', ')} (mark scenery meant to run off the frame data-frame="bleed")`);
     } else {
       if (!intersects(it.box, picture)) continue;
       if (!inside(it.box, picture, tol)) add(it, 'cut', `text cut by the picture edge${picture[1] > 0 ? ' or the letterbox' : ''}: ${sides(it.box, picture, tol).join(', ')}`);
@@ -127,7 +133,7 @@ export function report(rs: Run[], tl: Tl, nSamples: number): {lines: string[]; f
     const span = x.from === x.to ? `${(x.from / fps).toFixed(2)}s` : `${(x.from / fps).toFixed(2)}-${(x.to / fps).toFixed(2)}s`;
     return `FAIL framing: ${beatAt(tl, x.from)} ${span} ${x.role} "${x.id}" ${x.detail}`;
   });
-  if (!rs.length) lines.push(`PASS framing: ${nSamples} sampled frames, every text inside title-safe or uncut, no key element cut, captions inside action-safe`);
+  if (!rs.length) lines.push(`PASS framing: ${nSamples} sampled frames, every text inside title-safe or uncut, no key element or prop cut, captions inside action-safe`);
   return {lines, failed: rs.length > 0};
 }
 

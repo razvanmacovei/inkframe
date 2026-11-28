@@ -37,6 +37,20 @@ describe('judge', () => {
     expect(judge(sample([{role: 'key', id: 'mascot', box: [600, 300, 900, 1200], o: 1}]))).toEqual([]);
     expect(judge(sample([{role: 'key', id: 'off', box: [-900, 300, -100, 900], o: 1}]))).toEqual([]);
   });
+  it('fails a prop cut by any edge of the picture, the bottom included (the wall clock cut at the top)', () => {
+    const top = judge(sample([{role: 'prop', id: 'clock', box: [800, 40, 1000, 240], o: 1}]));
+    expect(top).toHaveLength(1);
+    expect(top[0].detail).toMatch(/prop cut by the picture edge or the letterbox: top by 52 px/);
+    expect(top[0].detail).toMatch(/bleed/);
+    expect(judge(sample([{role: 'prop', id: 'lamp', box: [1800, 400, 2000, 700], o: 1}]))[0].detail).toMatch(/right by 80 px/);
+    expect(judge(sample([{role: 'prop', id: 'rug', box: [400, 800, 900, 1040], o: 1}]))[0].detail).toMatch(/bottom by 52 px/);
+  });
+  it('passes a prop wholly inside the picture, wholly off it, or within the tolerance', () => {
+    expect(judge(sample([{role: 'prop', id: 'clock', box: [800, 200, 1000, 400], o: 1}]))).toEqual([]);
+    expect(judge(sample([{role: 'prop', id: 'gone', box: [-400, 200, -100, 400], o: 1}]))).toEqual([]);
+    expect(judge(sample([{role: 'prop', id: 'edge', box: [-1, 200, 300, 400], o: 1}]))).toEqual([]);
+    expect(judge(sample([{role: 'prop', id: 'faint', box: [-100, 200, 300, 400], o: 0.05}]))).toEqual([]);
+  });
   it('keeps captions inside the frame action-safe area (they may sit on the letterbox)', () => {
     expect(judge(sample([{role: 'caption', id: 'caption', box: [600, 960, 1300, 1030], o: 1}]))).toEqual([]);
     expect(judge(sample([{role: 'caption', id: 'caption', box: [600, 990, 1300, 1070], o: 1}]))).toHaveLength(1);
@@ -58,6 +72,7 @@ describe('runs and report', () => {
   });
   it('passes with no runs', () => {
     expect(report([], tl, 10).lines[0]).toMatch(/^PASS framing: 10 sampled/);
+    expect(report([], tl, 10).lines[0]).toMatch(/no key element or prop cut/);
   });
   it('samples every N frames, every beat start and the last frame, inside a window', () => {
     expect(sampleFrames(tl, 120, 50)).toEqual([0, 50, 60, 100, 119]);
