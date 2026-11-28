@@ -11,6 +11,8 @@
     "clipHead": 0.05,
     "clipTail": 0.16,
     "chapterCards": true,
+    "rhythm": {"auto": false, "breath": 0.6, "hold": 1.4, "pause": 0.4, "reveal": 0.9, "question": 0.6, "prePayoff": 0.5,
+               "sentenceGap": 0.0, "slowSpeed": 0.92, "maxPause": 4.0},
     "render": {"crf": 18, "jpegQuality": 92, "draftScale": 0.5, "audioBitrate": "192k"},
     "mix": {"musicGain": 0.06, "sfxGain": 1.0, "lufs": -14, "limit": 0.82},
     "voice": {

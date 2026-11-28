@@ -100,7 +100,8 @@ def ids(v) -> list[str]:
 
 
 def n_words(text: str) -> int:
-    return len((text or "").split())
+    """Spoken words of a beat text (rhythm marks such as "[breath]" are not words)."""
+    return len(pacing.strip_marks(text or "")[0].split())
 
 
 def is_short(script: dict) -> bool:
@@ -133,11 +134,22 @@ def scene_gap_before(title: str, rules: dict, floor: float = pacing.CORE_TIMING[
 
 
 def _gap_after_scene(script: dict, k: int, t: dict, rules: dict) -> float:
-    """The pause after scene k: before a chapter card it is sized for the card (as the voice step does)."""
+    """The pause after scene k: before a chapter card it is sized for the card (as the voice step does),
+    never under the last beat's own pause or pace."""
     scenes = script.get("scenes") or []
+    hold = pacing.end_hold([as_beat(b) for b in scenes[k].get("beats") or []], _rhythm(t))
     if k + 1 < len(scenes) and t["chapterCards"]:
-        return pacing.scene_gap_before(scenes[k + 1].get("chapter", ""), t["sceneGap"], rules)
-    return t["sceneGap"]
+        return max(hold, pacing.scene_gap_before(scenes[k + 1].get("chapter", ""), t["sceneGap"], rules))
+    return max(hold, t["sceneGap"])
+
+
+def _rhythm(t: dict) -> dict:
+    return t.get("rhythm") or pacing.RHYTHM_DEFAULTS
+
+
+def _spoken_seconds(b: dict, wps: float, t: dict) -> float:
+    """A beat's estimated length: its words at `wps` plus the silence its rhythm marks add."""
+    return n_words(b.get("text", "")) / wps + pacing.marked_seconds(b.get("text", ""), _rhythm(t))
 
 
 def beat_times(script: dict, wps: float, rules: dict | None = None, timing: dict | None = None) -> list[tuple[str, int, dict, float]]:
@@ -148,12 +160,12 @@ def beat_times(script: dict, wps: float, rules: dict | None = None, timing: dict
     t = timing or pacing.timing(script)
     out, now = [], t["leadIn"]
     for k, sc in enumerate(script.get("scenes") or []):
-        beats = sc.get("beats") or []
+        beats = [as_beat(b) for b in sc.get("beats") or []]
+        gaps = pacing.scene_gaps(beats, t["beatGap"], _rhythm(t))
         for i, b in enumerate(beats):
-            b = as_beat(b)
             out.append((sc.get("id", ""), i, b, now))
-            # as the voice step: a beat gap between beats, the scene gap (or the card pause) after the last
-            now += n_words(b.get("text", "")) / wps + (t["beatGap"] if i < len(beats) - 1 else _gap_after_scene(script, k, t, rules))
+            # as the voice step: the beat's pause between beats, the scene gap (or the card pause) after the last
+            now += _spoken_seconds(b, wps, t) + (gaps[i] if i < len(beats) - 1 else _gap_after_scene(script, k, t, rules))
     return out
 
 
@@ -164,13 +176,13 @@ def estimate_seconds(script: dict, wps: float, rules: dict | None = None, end_ca
     t = timing or pacing.timing(script)
     beats = beats_of(script)
     scenes = script.get("scenes") or []
-    words = sum(n_words(b.get("text", "")) for _, _, b in beats)
-    beat_gaps = t["beatGap"] * max(0, len(beats) - len(scenes))
+    spoken = sum(_spoken_seconds(b, wps, t) for _, _, b in beats)
+    beat_gaps = sum(sum(pacing.scene_gaps([as_beat(b) for b in sc.get("beats") or []], t["beatGap"], _rhythm(t))) for sc in scenes)
     scene_gaps = sum(_gap_after_scene(script, k, t, rules) for k in range(len(scenes)))
     end = t["endCard"]
     if "endCard" not in script and end_card and not is_short(script):
         end = float(end_card)
-    return words / wps + beat_gaps + scene_gaps + t["leadIn"] + end
+    return spoken + beat_gaps + scene_gaps + t["leadIn"] + end
 
 
 def mmss(t: float) -> str:

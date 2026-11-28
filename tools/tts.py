@@ -77,6 +77,7 @@ import re
 import shutil
 import subprocess
 import sys
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -105,18 +106,47 @@ def dur(path: Path) -> float:
 
 
 # ---------------------------------------------------------------- script
-def beat_text(b) -> str:
+def raw_text(b) -> str:
+    """A beat's text as written in script.json, rhythm marks included."""
     return b if isinstance(b, str) else b["text"]
 
 
+def beat_text(b) -> str:
+    """A beat's text without its rhythm marks: what is spoken, captioned and shown."""
+    return pacing.strip_marks(raw_text(b))[0]
+
+
 def flatten(script: dict) -> list[dict]:
-    """Every beat of the script in order: {"sid", "i", "text", "voice" (the beat's override, or {})}."""
+    """Every beat of the script in order: {"sid", "i", "text" (marks stripped), "voice" (the beat's
+    override, or {})}, plus "raw" (as written) when the text has rhythm marks and "pace" when set."""
     out = []
     for sc in script["scenes"]:
         for i, b in enumerate(sc["beats"]):
             ov = b.get("voice") if isinstance(b, dict) else None
-            out.append({"sid": sc["id"], "i": i, "text": beat_text(b), "voice": ov if isinstance(ov, dict) else {}})
+            row = {"sid": sc["id"], "i": i, "text": beat_text(b), "voice": ov if isinstance(ov, dict) else {}}
+            if raw_text(b) != row["text"]:
+                row["raw"] = raw_text(b)
+            if isinstance(b, dict) and b.get("pace"):
+                row["pace"] = b["pace"]
+            out.append(row)
     return out
+
+
+def base_speed(settings: dict) -> float:
+    """The speed a provider voices at before any beat override (edge-tts speeds are relative: 1.0)."""
+    if settings.get("kind") == "edge":
+        return 1.0
+    vs = settings.get("voice_settings") if isinstance(settings.get("voice_settings"), dict) else {}
+    return float(vs.get("speed") or settings.get("speed") or 1.0)
+
+
+def pace_override(b: dict, settings: dict, r: dict) -> dict:
+    """The beat's voice override, with "pace": "slow" as a speed factor (rhythm slowSpeed) on the
+    provider's own speed. A beat that sets its own voice speed keeps it."""
+    ov = dict(b.get("voice") or {})
+    if b.get("pace") == "slow" and "speed" not in ov:
+        ov["speed"] = round(base_speed(settings) * float(r["slowSpeed"]), 3)
+    return ov
 
 
 def pronunciations(script: dict, voice_cfg: dict) -> dict:
@@ -196,11 +226,13 @@ def remap_words(segments: list[tuple[str, str]], words: list[dict]) -> list[dict
     return out
 
 
-def prepare(beats: list[dict], mod, settings: dict, table: dict) -> list[dict]:
-    """Per beat, for one provider: its effective settings, the spoken text and the cache key."""
+def prepare(beats: list[dict], mod, settings: dict, table: dict, r: dict | None = None) -> list[dict]:
+    """Per beat, for one provider: its effective settings, the spoken text and the cache key.
+    `r` is the rhythm settings (a "slow" beat is voiced at rhythm slowSpeed)."""
+    r = r or pacing.RHYTHM_DEFAULTS
     out = []
     for b in beats:
-        eff = voice_base.beat_settings(mod, settings, b["voice"])
+        eff = voice_base.beat_settings(mod, settings, pace_override(b, settings, r))
         spoken, segs = speak(b["text"], table)
         out.append({**b, "settings": eff, "spoken": spoken, "segments": segs, "key": mod.key(spoken, eff)})
     return out
@@ -467,7 +499,8 @@ def trim_points(words: list[dict], head: float, tail: float) -> tuple[float, flo
 def assemble(scenes: list[dict], clip: dict, t: dict, card_rules: dict | None = None) -> dict:
     """The timeline math, with no audio work.
 
-    scenes  [{"id", "chapter", "beats": [text, ...]}]
+    scenes  [{"id", "chapter", "beats": [text, ...], "gaps": [seconds after beat i, ...] (optional),
+             "endHold": seconds (optional, the least pause after the last beat)}]
     clip    {(scene id, beat index): {"dur": seconds of the trimmed clip, "words": [{"w","s","e"}] from its start}}
     t       timing(): beatGap, sceneGap, leadIn, endCard, chapterCards
     Returns {"scenes", "chapterCards", "end" (seconds, before the end card), "parts"}, where parts is
@@ -487,7 +520,11 @@ def assemble(scenes: list[dict], clip: dict, t: dict, card_rules: dict | None = 
             now += info["dur"]
             last = i == len(sc["beats"]) - 1
             carded = last and nxt is not None and t["chapterCards"]
-            gap = cards.scene_gap_before(nxt["chapter"], t["sceneGap"], card_rules) if carded else t["sceneGap"] if last else t["beatGap"]
+            gaps = sc.get("gaps") or []
+            gap = cards.scene_gap_before(nxt["chapter"], t["sceneGap"], card_rules) if carded else t["sceneGap"] if last \
+                else (gaps[i] if i < len(gaps) else t["beatGap"])
+            if last:
+                gap = max(gap, float(sc.get("endHold") or 0))
             if gap > 0:
                 parts.append(("silence", gap))
             now += gap
@@ -496,6 +533,39 @@ def assemble(scenes: list[dict], clip: dict, t: dict, card_rules: dict | None = 
                                       "duration": round(cards.chapter_card_seconds(nxt["chapter"], card_rules), 3)})
         scenes_out.append({"id": sc["id"], "chapter": sc["chapter"], "start": round(scene_start, 3), "end": round(now, 3), "beats": beats})
     return {"scenes": scenes_out, "chapterCards": chapter_cards, "end": now, "parts": parts}
+
+
+def splice_silence(path: Path, cuts: list[tuple[float, float]]) -> None:
+    """Insert silence into a PCM wav in place: [(at seconds, length seconds)], cut points in order."""
+    if not cuts:
+        return
+    with wave.open(str(path), "rb") as w:
+        params, frames = w.getparams(), w.readframes(w.getnframes())
+    width, rate = params.sampwidth * params.nchannels, params.framerate
+    out, pos = bytearray(), 0
+    for at, sec in sorted(cuts):
+        k = min(len(frames), max(pos, int(round(at * rate)) * width))
+        out += frames[pos:k] + b"\x00" * (int(round(sec * rate)) * width)
+        pos = k
+    out += frames[pos:]
+    with wave.open(str(path), "wb") as w:
+        w.setparams(params)
+        w.writeframes(bytes(out))
+
+
+def place_pauses(words: list[dict], pauses: list[tuple[int, float]]) -> tuple[list[dict], list[tuple[float, float]]]:
+    """(the word timings with the inner pauses in, [(cut at seconds in the original clip, length)]).
+    Each pause after word k is cut halfway between word k's end and word k + 1's start."""
+    if not pauses:
+        return words, []
+    shift = {k: sec for k, sec in pauses}
+    cuts, out, moved = [], [], 0.0
+    for k, w in enumerate(words):
+        out.append({**w, "s": round(w["s"] + moved, 3), "e": round(w["e"] + moved, 3)})
+        if k in shift and k + 1 < len(words):
+            cuts.append(((w["e"] + words[k + 1]["s"]) / 2, shift[k]))
+            moved += shift[k]
+    return out, cuts
 
 
 def runtime_report(total: float, short: bool, qa: dict, profile: str) -> tuple[str, str]:
@@ -551,26 +621,35 @@ def build_timeline(video: Path, script: dict, beats: list[dict], clips: Path, sr
     aud = video / "audio"
     for d in (aud, wavs):
         d.mkdir(parents=True, exist_ok=True)
-    scenes = [{"id": sc["id"], "chapter": sc["chapter"], "beats": [beat_text(b) for b in sc["beats"]]} for sc in script["scenes"]]
+    r = t.get("rhythm") or pacing.RHYTHM_DEFAULTS
+    scenes = [{"id": sc["id"], "chapter": sc["chapter"], "beats": [beat_text(b) for b in sc["beats"]],
+               "gaps": pacing.scene_gaps(sc["beats"], t["beatGap"], r), "endHold": pacing.end_hold(sc["beats"], r)}
+              for sc in script["scenes"]]
     clip = {}
     for b in beats:
         stem = clips / f"{b['sid']}_{b['i']:02d}"
         src, wav = audio_of(stem), wavs / f"{b['sid']}_{b['i']:02d}.wav"
         raw = json.loads(_sib(stem, "json").read_text())
         t0, t1 = trim_points(raw, t["head"], t["tail"])
-        # the trimmed wav is keyed by its clip, the trim points (head and tail) and the sample rate
-        trim_key = json.dumps({"clip": src.name, "key": _sib(stem, "txt").read_text(), "head": t["head"], "tail": t["tail"],
-                               "t0": round(t0, 3), "t1": round(t1, 3), "sr": sr}, sort_keys=True)
+        # captions show the written words: map the timings of the spoken text back onto them
+        words = [{**w, "s": w["s"] - t0, "e": w["e"] - t0} for w in remap_words(b["segments"], raw)]
+        # the rhythm: silence inside the clip at the beat's marks (and sentence ends, with rhythm auto)
+        words, cuts = place_pauses(words, pacing.inner_pauses(b.get("raw", b["text"]), words, r))
+        # the trimmed wav is keyed by its clip, the trim points (head and tail), the inner pauses and the sample rate
+        trim_key = {"clip": src.name, "key": _sib(stem, "txt").read_text(), "head": t["head"], "tail": t["tail"],
+                    "t0": round(t0, 3), "t1": round(t1, 3), "sr": sr}
+        if cuts:
+            trim_key["cuts"] = [[round(a, 3), round(x, 3)] for a, x in cuts]
+        trim_key = json.dumps(trim_key, sort_keys=True)
         key_file = wav.with_suffix(".key")
         stale = not wav.exists() or wav.stat().st_mtime < src.stat().st_mtime
         if stale or not key_file.exists() or key_file.read_text() != trim_key:
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-ss", f"{t0:.3f}", "-to", f"{t1:.3f}",
                             "-af", "afade=t=out:st=%.3f:d=0.08" % max(0, t1 - t0 - 0.08),
                             "-ar", str(sr), "-ac", "1", "-c:a", "pcm_s16le", str(wav)], check=True)
+            splice_silence(wav, cuts)
             key_file.write_text(trim_key)
-        # captions show the written words: map the timings of the spoken text back onto them
-        words = remap_words(b["segments"], raw)
-        clip[(b["sid"], b["i"])] = {"dur": dur(wav), "words": [{"w": w["w"], "s": w["s"] - t0, "e": w["e"] - t0} for w in words]}
+        clip[(b["sid"], b["i"])] = {"dur": dur(wav), "words": [{"w": w["w"], "s": w["s"], "e": w["e"]} for w in words]}
     a = assemble(scenes, clip, t, card_rules)
 
     silences = {}
@@ -711,7 +790,7 @@ def main(argv: list[str]) -> None:
 
     reason = mod.check(settings)
     if dry:
-        jobs, kept, restored = plan(video, video / "voice/clips", prepare(beats, mod, settings, table), force=force, redo=redo, dry=True)
+        jobs, kept, restored = plan(video, video / "voice/clips", prepare(beats, mod, settings, table, t["rhythm"]), force=force, redo=redo, dry=True)
         report(jobs, kept, restored, mod, settings, name)
         for j in jobs:
             print(f"  would synthesize {j['stem'].name} ({len(j['text'])} characters): {j['text'][:70]}")
@@ -730,7 +809,7 @@ def main(argv: list[str]) -> None:
     def voice_with(pname, pmod, psettings, clips) -> tuple[list[dict], str | None]:
         """Plan, check the budget, synthesize. Returns the prepared beats and why the provider failed (or None)."""
         clips.mkdir(parents=True, exist_ok=True)
-        prepared = prepare(beats, pmod, psettings, table)
+        prepared = prepare(beats, pmod, psettings, table, t["rhythm"])
         jobs, kept, restored = plan(video, clips, prepared, force=force, redo=redo)
         need = report(jobs, kept, restored, pmod, psettings, pname)
         if not jobs:
