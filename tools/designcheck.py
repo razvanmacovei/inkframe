@@ -254,6 +254,45 @@ def events_in(code: str, kit: dict[str, int], event: re.Pattern) -> int:
     return n
 
 
+STAGE_SHOT = re.compile(r"^\s*beat:\s*(\d+)\s*,", re.M)
+STAGE_MOVE = re.compile(r"kind:\s*['\"](?:pan|push|pull)['\"]")
+
+
+def kit_hooks(kit_src: str) -> re.Pattern | None:
+    """Lowercase helpers exported by shots/kit.tsx that animate (their body calls interpolate or spring),
+    such as `lin`: a call to one of them in a shot is a timed change, like a call to interpolate."""
+    names = [m.group(1) for m in re.finditer(r"^export const ([a-z]\w*)\s*=\s*(.*?)(?=^export |\Z)", kit_src, re.S | re.M)
+             if re.search(r"\b(interpolate|spring)\(", m.group(2))]
+    return re.compile(r"\b(" + "|".join(map(re.escape, names)) + r")\(") if names else None
+
+
+def stage_shot_events(src: str, kit: dict[str, int], event: re.Pattern, hooks: re.Pattern | None) -> dict[tuple[str, int], int]:
+    """Motion of film-style stage shots, per beat: {(SceneDef variable, beat): events}.
+
+    A scene whose `stage` is a sequence of full-frame shots (inkframe/motion ShotSeq) puts the picture of a beat on
+    the stage, and its `shots` entry may be only the labels, or nothing. A stage shot that declares the beat it cuts
+    in on (`beat: N,` in its entry) is credited to that beat: the cut to a new composition is one event, plus what
+    moves inside it (entrances, timed changes, the mascot when it is one of the event tags, a camera move)."""
+    out: dict[tuple[str, int], int] = {}
+    for m in re.finditer(r"^export const (\w+): SceneDef = \{(.*?)^\};", src, re.S | re.M):
+        st = re.search(r"\bstage:\s*(\w+)", m.group(2))
+        if not st:
+            continue
+        body = re.search(r"^const " + re.escape(st.group(1)) + r"\b(.*?)(?=^(?:export )?const |\Z)", src, re.S | re.M)
+        if not body:
+            continue
+        code = body.group(1)
+        marks = list(STAGE_SHOT.finditer(code))
+        for i, mk in enumerate(marks):
+            block = code[mk.end():marks[i + 1].start() if i + 1 < len(marks) else len(code)]
+            n = 1 + events_in(block, kit, event) + len(STAGE_MOVE.findall(block))
+            if hooks:
+                n += len(hooks.findall(block))
+            key = (m.group(1), int(mk.group(1)))
+            out[key] = out.get(key, 0) + n
+    return out
+
+
 def safe_area(tok: dict, short: bool) -> list[float]:
     """The anchor safe area: layout.long.safe; for a Short the portrait content zone (short.zones.content),
     or layout.short.safe when short.backgrounds is "cover" (the compat crop layout)."""
@@ -303,6 +342,7 @@ def main():
     kit_path = video / "shots" / "kit.tsx"
     kit_src = kit_path.read_text(errors="ignore") if kit_path.exists() else ""
     kit = kit_events(kit_src, EVENT)
+    hooks = kit_hooks(kit_src)
     if short:
         for extra in (video.parent.parent / "shots" / "kit.tsx", video.parent / "kit.tsx"):
             if extra.exists():
@@ -353,6 +393,7 @@ def main():
             # local helpers count like kit components; one whose own top elements all enter and exit is itself safe
             file_kit = {**kit, **{n: min(2, len(EVENT.findall(s)) + len(HOOK.findall(s))) for n, s in local.items()}}
             file_ok = ENTER_EXIT | {n for n, s in local.items() if (t := top_elements(s)) and all(e in ENTER_EXIT for e, _ in t)}
+        staged = stage_shot_events(src, file_kit, EVENT, hooks)
         for sc in scenes:
             sid = var_to_id.get(sc["id"], sc["id"])
             prev_pos = {}
@@ -360,7 +401,7 @@ def main():
             for sh in sc["shots"]:
                 d = durs.get((sid, sh["index"]), 4.0)
                 need = max(1, math.ceil(d / TOK["motion"]["staticMaxS"]))
-                ev = events_in(sh["code"], file_kit, EVENT)
+                ev = events_in(sh["code"], file_kit, EVENT) + staged.get((sc["id"], sh["index"]), 0)
                 sc_events += ev
                 sc_secs += d
                 n_shots += 1

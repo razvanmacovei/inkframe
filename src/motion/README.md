@@ -28,6 +28,11 @@ entrance and cubic-in exit in seconds) and `motion`; `LiveMascot` `motion`; `Jol
 frames); `Drop` `fallS`; `Camera`, `ZoomIn`, `Pan` `purpose` and `landsOn`; `Character` `speechLevels`, `mood` and
 `ik` (fixed-length arms by two-bone IK on the pose's elbow side, with the rig assertions reporting).
 
+**Stage shots and the design check.** When a scene films its beats as full-frame `ShotSeq` shots on the stage and
+leaves the beat's `shots` entry to the labels (or to nothing), give each stage shot the beat it cuts in on (`beat: N,`
+in its entry). `inkframe design` then credits that beat with the cut and with what moves inside the shot (entrances,
+the mascot, a `pan`, `push` or `pull`, a timed change through `interpolate` or a kit helper built on it).
+
 ## One beat, worked
 
 The beat: *"Then a reward locks the loop in place."* In `script.json` (scene `example`, beat 2):

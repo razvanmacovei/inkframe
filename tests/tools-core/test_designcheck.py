@@ -57,3 +57,48 @@ def test_safe_area_per_format():
     assert dc.safe_area(TOK, True) == TOK["short"]["zones"]["content"]          # native portrait
     compat = {**TOK, "short": {**TOK["short"], "backgrounds": "cover"}}
     assert dc.safe_area(compat, True) == TOK["layout"]["short"]["safe"]          # the cropped compat layout
+
+
+STAGED = """import React from 'react';
+const cStage: SceneDef['stage'] = ({b}) => {
+  const shots = [
+    {
+      // 1 wide, the world holds still
+      beat: 0,
+      at: 0,
+      C: ({f}) => <ShotCam start={{x: 960, y: 540, z: 1}} moves={[{kind: 'hold', at: 0}]}><Room /></ShotCam>,
+    },
+    {
+      // 2 the mascot walks in, the camera pushes, a timed change
+      beat: 2,
+      at: b(2, -4),
+      C: ({f}) => <ShotCam start={{x: 960, y: 540, z: 1}} moves={[{kind: 'push', at: 3, dur: 40, to: {x: 1000, y: 500, z: 1.2}}]}>
+        <Room light={lin(f, 4, 20, 0, 1)} /><LiveMascot keys={[]} /></ShotCam>,
+    },
+  ];
+  return <ShotSeq shots={shots} />;
+};
+export const c: SceneDef = {
+  bg: 'night',
+  stage: cStage,
+  shots: [
+    // 0 nothing on the label layer
+    () => null,
+    // 1 nothing either, and no stage shot cuts in here
+    () => null,
+    // 2 labels
+    () => null,
+  ],
+};
+"""
+
+
+def test_stage_shots_credit_motion_to_the_beat_they_cut_in_on():
+    hooks = dc.kit_hooks("export const lin = (f, a, b) =>\n  interpolate(f, [a, b], [0, 1]);\nexport const GROUND = 900;\n")
+    assert hooks is not None and hooks.search("x = lin(f, 1, 2)") and not hooks.search("GROUND(")
+    event = dc.event_regex(['LiveMascot'])
+    ev = dc.stage_shot_events(STAGED, {}, event, hooks)
+    assert ev[("c", 0)] == 1                       # the cut to a new composition, nothing moves inside
+    assert ev[("c", 2)] == 1 + 1 + 1 + 1           # the cut, the mascot, the push, the timed change
+    assert ("c", 1) not in ev                      # a beat with no stage shot gets no credit
+    assert dc.stage_shot_events(SRC, {}, event, None) == {}   # a scene without a stage: nothing changes
