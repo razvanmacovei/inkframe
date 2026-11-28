@@ -235,11 +235,16 @@ def lines_of(found: list[tuple[str, str]], strict: bool) -> list[str]:
     return [f"{'PASS' if lvl == 'ok' else word} rhythm: {msg}" for lvl, msg in found]
 
 
-def voice_speed(c) -> float | None:
+def voice_speed(c, script: dict | None = None) -> float | None:
+    """The speed this video is voiced at: the default provider's settings with the script's own voice
+    fields merged over them (the same resolution as the voice stage, tools/tts.py pick_provider)."""
     try:
         v = c.voice()
         p = (v.get("providers") or {}).get(v.get("default")) or {}
-    except Exception:  # noqa: BLE001 (no voice config: nothing to say about speed)
+        if script is not None:
+            import tts  # noqa: PLC0415 (only for the resolution of the script's voice fields)
+            _, p, _ = tts.pick_provider(script, v)
+    except (Exception, SystemExit):  # noqa: BLE001 (no voice config: nothing to say about speed)
         return None
     if p.get("kind") == "edge":
         return None
@@ -261,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     s = settings(c)
     script = json.loads((video / "script.json").read_text())
     r = pacing.rhythm(script, c.module("core"))
-    found = check_script(script, s, r, voice_speed(c))
+    found = check_script(script, s, r, voice_speed(c, script))
     tl_path = video / "timeline.json"
     m = None
     if not script_only and tl_path.exists():

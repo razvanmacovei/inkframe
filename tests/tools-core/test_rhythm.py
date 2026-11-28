@@ -165,3 +165,15 @@ def test_check_timeline_flags_a_rushed_uniform_narration_and_passes_a_breathing_
     busy, _ = rhythm.check_timeline(_timeline([0.4, 1.2] * 3), None, s, {"beats": {"a[0]": ["A", "B", "C"]}})
     assert any("show more than 2 text labels" in msg for lvl, msg in busy if lvl == "bad")
     assert rhythm.lines_of([("bad", "x")], True) == ["FAIL rhythm: x"] and rhythm.lines_of([("ok", "y")], True) == ["PASS rhythm: y"]
+
+
+def test_voice_speed_reads_the_scripts_own_voice_settings():
+    class Ctx:
+        def voice(self):
+            return {"default": "el", "providers": {"el": {"kind": "elevenlabs", "voice": "v", "voice_settings": {"speed": 1.05}}}}
+
+    c = Ctx()
+    assert rhythm.voice_speed(c) == 1.05                                                 # the project's provider setting
+    assert rhythm.voice_speed(c, {"scenes": []}) == 1.05                                 # a script that sets nothing
+    assert rhythm.voice_speed(c, {"voice": {"voice_settings": {"speed": 1.0}}}) == 1.0   # the video's own voice wins
+    assert rhythm.voice_speed(c, {"voice": {"provider": "other"}}) is None              # unknown provider: nothing to say
