@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {beatAt, judge, report, runs, sampleFrames, type Item, type Sample} from '../../cli/framing';
+import {beatAt, judge, onScreen, report, runs, sampleFrames, type Item, type Sample} from '../../cli/framing';
 import {framingAreas} from '../../src/framing';
 
 const tokens = {letterbox: 92, titleSafe: 0.05, actionSafe: 0.035, minOpacity: 0.15, tolerance: 2};
@@ -72,5 +72,16 @@ describe('runs with twins', () => {
     const a: Item = {role: 'text', id: '3', box: [100, 950, 160, 1010], o: 1};
     const ps = [0, 3, 6].flatMap((f) => judge(sample([a, {...a, box: [900, 950, 960, 1010]}], f)));
     expect(runs(ps, [0, 3, 6]).map((r) => [r.from, r.to, r.count])).toEqual([[0, 6, 3]]);
+  });
+});
+
+describe('onScreen', () => {
+  it('lists the distinct visible labels and texts of each beat', () => {
+    const tl = {fps: 30, total: 4, scenes: [{id: 'a', start: 0, beats: [{start: 0}, {start: 2}]}]};
+    const lab = (id: string, o = 1): Item => ({role: 'label', id, box: [400, 300, 600, 360], o});
+    const key: Item = {role: 'key', id: 'hero', box: [100, 100, 200, 200], o: 1};
+    const got = onScreen([sample([lab('DAY 2'), key], 0), sample([lab('DAY 2'), lab('faint', 0.05)], 30),
+      sample([lab('PROBLEM 1'), {role: 'text', id: '30', box: [10, 10, 40, 40], o: 1}], 60)], tl);
+    expect(got).toEqual({'a[0]': ['DAY 2'], 'a[1]': ['30', 'PROBLEM 1']});
   });
 });

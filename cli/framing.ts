@@ -108,6 +108,19 @@ export function beatAt(tl: Tl, frame: number): string {
   return label;
 }
 
+/** The text each beat shows: the distinct label and text ids visible (opacity at least minOpacity)
+ * in any sampled frame of the beat, keyed "scene[beat]". Read by the rhythm check (labels per shot). */
+export function onScreen(samples: Sample[], tl: Tl): Record<string, string[]> {
+  const out: Record<string, Set<string>> = {};
+  for (const s of samples) {
+    const minO = s.tokens?.minOpacity ?? 0.15;
+    const key = beatAt(tl, s.frame);
+    out[key] ??= new Set();
+    for (const it of s.items) if ((it.role === 'label' || it.role === 'text') && it.o >= minO) out[key].add(it.id);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort()]));
+}
+
 export function report(rs: Run[], tl: Tl, nSamples: number): {lines: string[]; failed: boolean} {
   const fps = tl.fps ?? 30;
   const lines = rs.map((x) => {
@@ -196,6 +209,8 @@ async function main(argv: string[]): Promise<number> {
   fs.mkdirSync(out, {recursive: true});
   fs.writeFileSync(path.join(out, 'framing.txt'), lines.join('\n') + '\n');
   fs.writeFileSync(path.join(out, 'framing.json'), JSON.stringify({every, frames: frames.length, runs: rs}, null, 1));
+  // the text each shot shows, for the rhythm check (inkframe rhythm: labels per shot)
+  fs.writeFileSync(path.join(out, 'onscreen.json'), JSON.stringify({every, beats: onScreen([...samples.values()], tl)}, null, 1));
   // --dump: every sample as measured, for debugging a probe or a shot
   if (args.includes('--dump')) fs.writeFileSync(path.join(out, 'framing-samples.json'), JSON.stringify([...samples.values()].sort((a, b) => a.frame - b.frame)));
   for (const l of lines) console.log(l);
