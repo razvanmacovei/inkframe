@@ -78,7 +78,7 @@ export type Theme = {
 };
 ```
 
-- `Mascot` is the character rig with the theme's look: `<Character hair={...} shirt={...} seed="..." {...props} />`. A look of its own comes from a custom hair shape (`HairFC = React.FC<{color: string; seed: string; sway: number}>`, drawn in head units over the head) and the `pocket` color.
+- `Mascot` is the character rig with the theme's look: `<Character hair={...} shirt={...} seed="..." {...props} />`. A look of its own comes from a custom hair shape (`HairFC = React.FC<{color: string; seed: string; sway: number}>`, drawn in head units over the head) and the `pocket` color. Clothing worn on the body (a tie, lapels, buttons) goes in `bodyOverlay={<Tie />}`: drawn in character units (feet at y=0, head center at y=-300) in front of the torso and the head, it moves with the idle bob and the breathing torso. Do not draw it in a group beside the `Character`: that group only gets the outer position and drifts against the body.
 - `ChapterCard`: full frame, 1920x1080. `index` is the 1-based chapter number, `duration` the card's length in frames, `first` is true on the first card (the one that carries the wordmark). Build it on `ChapterPanel` from `inkframe/cards`: its `children` is a function `({textOp}) => ReactNode` drawn between the panel and the title.
 - `EndCard`: long videos only. `line` is `script.json` `endCardLine`. Build it on `EndScene`.
 - `Wordmark`: the project name around (0, 0).

@@ -94,6 +94,14 @@ export type CharProps = {
    * Off by default: the pose table draws as it always has.
    */
   ik?: boolean;
+  /**
+   * Things worn on the body (a tie, lapels, buttons, a watch chain), drawn in character units (feet at
+   * y=0, head center at y=-300, before scale and flip) in front of the torso and the head. They move
+   * with the body: the idle bob and the breathing swell of the torso about the hips. Not drawn with
+   * `headOnly`. A theme Mascot passes its clothing here instead of drawing it in a group beside the
+   * Character, which only gets the outer position and drifts against the torso.
+   */
+  bodyOverlay?: React.ReactNode;
 };
 
 const SW = STROKE;
@@ -313,7 +321,7 @@ export const armPose = (arms: Arms, side: -1 | 1, t: number): Seg => {
 export const Character: React.FC<CharProps> = ({
   x = 0, y = 0, s = 1, flip = false, expr: exprProp, mood, speechLevels, arms = 'down', legs = 'stand', hair = 'short',
   hairColor = C.hairBrown, shirt = C.mustard, pants = C.navy, pocket, skin = C.skin, glasses, labcoat, headOnly,
-  bob = true, seed = 'ch', look = 0, rotate = 0, yawn = 1, feet, hands, breathe, hairSway = 0, tilt = 0, armsFrom, armsK = 1, faceInk, faceLight, ik, walkK = 1,
+  bob = true, seed = 'ch', look = 0, rotate = 0, yawn = 1, feet, hands, breathe, hairSway = 0, tilt = 0, armsFrom, armsK = 1, faceInk, faceLight, ik, walkK = 1, bodyOverlay,
 }) => {
   const frame = useCurrentFrame();
   const expr: Expr = exprProp ?? (mood ? MOOD_EXPR[mood] : 'happy');
@@ -358,6 +366,8 @@ export const Character: React.FC<CharProps> = ({
   };
   const coat = labcoat ? C.white : shirt;
   const armSw = walking ? sw * 0.5 : 0;
+  // breathing swells the torso up from the hips (at full inhale the shoulders rise about as far as the head lift)
+  const breath = bAmp ? `translate(0,${hip}) scale(${1 + 0.012 * bAmp * inhale},${1 + 0.026 * bAmp * inhale}) translate(0,${-hip})` : undefined;
 
   return (
     <g transform={tr}>
@@ -413,7 +423,7 @@ export const Character: React.FC<CharProps> = ({
           );
         })}
         {/* torso (breathing scales it up from the hips) */}
-        <g transform={bAmp ? `translate(0,${hip}) scale(${1 + 0.012 * bAmp * inhale},${1 + 0.026 * bAmp * inhale}) translate(0,${-hip})` : undefined}>
+        <g transform={breath}>
         <RPoly
           pts={[[-56, shoulderY], [56, shoulderY], [72, hip + 6], [-72, hip + 6]]}
           fill={coat}
@@ -429,6 +439,8 @@ export const Character: React.FC<CharProps> = ({
         <g transform={`translate(0,${-300 + lift})`}>
           <Head expr={expr} hair={hair} hairColor={hairColor} skin={skin} glasses={glasses} seed={seed} look={look} yawn={yawn} hairSway={hairSway} tilt={tilt} talk={talk} naturalBlink={naturalBlink} faceInk={faceInk} faceLight={faceLight} />
         </g>
+        {/* clothing worn on the body, in front of the torso and the head, with the torso's breathing */}
+        {bodyOverlay != null && <g transform={breath}>{bodyOverlay}</g>}
       </g>
     </g>
   );
