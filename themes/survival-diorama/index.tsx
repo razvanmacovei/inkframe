@@ -5,7 +5,7 @@
 // finish the picture; the 16:9 frame is letterboxed to a wide format. Characters are small in the set
 // (tokens look.scale). Exports the theme slots and, in `props`, Backdrop, Frame, Overlay and Bulb (the
 // demo prop as a bare bulb hanging from its cord).
-import React from 'react';
+import React, {useId} from 'react';
 import {AbsoluteFill, Easing, interpolate, random, useCurrentFrame, useVideoConfig} from 'remotion';
 import {Character, type HairFC} from 'inkframe/draw/Character';
 import {RCircle, RCurve, RPoly, RRect} from 'inkframe/draw/rough';
@@ -332,29 +332,33 @@ const Hood: HairFC = ({color, seed, sway}) => (
 );
 
 /** The survivor: an ochre parka with a fur-trimmed hood, slate trousers, rimmed by the warm practical light. */
-export const Mascot: React.FC<MascotProps> = (p) => (
-  <g filter="url(#sd-rim)">
-    <defs>
-      <filter id="sd-rim" x="-10%" y="-10%" width="120%" height="120%">
-        {/* the practicals catch the edges: a warm rim just outside every figure, stronger toward the lantern */}
-        <feMorphology in="SourceAlpha" operator="dilate" radius={3} result="out" />
-        <feComposite in="out" in2="SourceAlpha" operator="out" result="halo" />
-        <feFlood floodColor="#d8b98a" floodOpacity={0.75} />
-        <feComposite in2="halo" operator="in" result="soft" />
-        <feOffset in="SourceAlpha" dx={4} dy={2} result="shifted" />
-        <feComposite in="halo" in2="shifted" operator="out" result="lampSide" />
-        <feFlood floodColor={WARM} floodOpacity={1} />
-        <feComposite in2="lampSide" operator="in" result="warm" />
-        <feMerge>
-          <feMergeNode in="soft" />
-          <feMergeNode in="warm" />
-          <feMergeNode in="SourceGraphic" />
-        </feMerge>
-      </filter>
-    </defs>
-    <Character hair={Hood} hairColor={C.mustard} shirt={C.mustard} pants={C.blue} seed="sd" {...p} />
-  </g>
-);
+export const Mascot: React.FC<MascotProps> = (p) => {
+  // one filter per figure: two mascots in a frame must not share an SVG id
+  const rim = 'sd-rim-' + useId().replace(/[^A-Za-z0-9_-]/g, '');
+  return (
+    <g filter={`url(#${rim})`}>
+      <defs>
+        <filter id={rim} x="-10%" y="-10%" width="120%" height="120%">
+          {/* the practicals catch the edges: a warm rim just outside every figure, stronger toward the lantern */}
+          <feMorphology in="SourceAlpha" operator="dilate" radius={3} result="out" />
+          <feComposite in="out" in2="SourceAlpha" operator="out" result="halo" />
+          <feFlood floodColor="#d8b98a" floodOpacity={0.75} />
+          <feComposite in2="halo" operator="in" result="soft" />
+          <feOffset in="SourceAlpha" dx={4} dy={2} result="shifted" />
+          <feComposite in="halo" in2="shifted" operator="out" result="lampSide" />
+          <feFlood floodColor={WARM} floodOpacity={1} />
+          <feComposite in2="lampSide" operator="in" result="warm" />
+          <feMerge>
+            <feMergeNode in="soft" />
+            <feMergeNode in="warm" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <Character hair={Hood} hairColor={C.mustard} shirt={C.mustard} pants={C.blue} seed="sd" {...p} />
+    </g>
+  );
+};
 
 /** The project name in worn stencil capitals. */
 export const Wordmark: React.FC<WordmarkProps> = ({size = 54}) => (
