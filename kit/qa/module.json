@@ -1,6 +1,6 @@
 {
   "name": "qa",
-  "description": "Render checks: streams, runtime, loudness, frame checks, motion density, pops, label fit, contact, framing, contact sheets",
+  "description": "Render checks: streams, runtime, loudness, frame checks, motion density, pops, label fit, contact, framing, rig, contact sheets",
   "requires": [],
   "defaults": {
     "longMinS": 420,
@@ -41,8 +41,10 @@
      "help": "pop-in and abrupt-exit check on the render -> build/qa/pops.txt"},
     {"name": "labels", "run": ["python", "tools/textfit.py"], "args": "<video> [--no-render]",
      "help": "label fit: every Pill and PillS holds its text (static check plus a spot render)"},
-    {"name": "contact", "run": ["tsx", "tools/contact.mjs"], "args": "",
-     "help": "contact check of the rigged props (hands and feet reach what they use)"},
+    {"name": "contact", "run": ["tsx", "tools/contact.mjs"], "args": "[video]",
+     "help": "contact check of the bike rig (hands and feet reach the pedals and grips), and a list of the video's LiveMascot `over` props to check by eye"},
+    {"name": "rigcheck", "run": ["tsx", "tools/rigcheck.mjs"], "args": "[video]",
+     "help": "rig check of the theme's Mascot: everything drawn beside the Character moves with the body (bodyOverlay, headOverlay) or is marked Static"},
     {"name": "framing", "run": ["tsx", "cli/framing.ts"], "args": "<video> [--every N] [--from S] [--to S]",
      "help": "framing check on sampled frames (camera moves included): labels inside title-safe, no text cut by the frame or the letterbox, no key element or prop cut (data-frame=\"bleed\" scenery may run off), captions inside action-safe"},
     {"name": "rhythm", "run": ["python", "tools/rhythm.py"], "args": "<video> [--script]",
@@ -53,7 +55,8 @@
   "gates": [
     {"stage": "qa", "id": "qa.framing", "run": ["tsx", "cli/framing.ts", "--gate"]},
     {"stage": "check", "id": "qa.rhythm-plan", "run": ["python", "tools/rhythm.py", "--gate", "--script"], "severity": "warn"},
-    {"stage": "qa", "id": "qa.rhythm", "run": ["python", "tools/rhythm.py", "--gate"], "severity": "warn"}
+    {"stage": "qa", "id": "qa.rhythm", "run": ["python", "tools/rhythm.py", "--gate"], "severity": "warn"},
+    {"stage": "check", "id": "qa.rig", "run": ["tsx", "tools/rigcheck.mjs"], "severity": "warn"}
   ],
   "skills": []
 }

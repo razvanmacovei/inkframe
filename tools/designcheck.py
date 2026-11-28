@@ -23,6 +23,9 @@ Checks (every one is enforced; thresholds come from the theme tokens and the qa 
             the beat start and is cut at its end. Elements that enter but never exit belong inside a
             Show. `// enter-ok: <why>` on the shot turns these into WARNs
   focus     FAIL on more than one Focus per shot (one focus on screen at a time)
+  rig       WARN when a theme's Mascot draws a group at `translate(${x},${y}) scale(...)` beside its
+            Character: it only gets the outer position and drifts against the bob and the breathing.
+            Clothing goes in bodyOverlay / headOverlay (`inkframe rigcheck` renders and checks it)
   safe      FAIL when a top-level element or a Title / Tag / Note is anchored outside the safe area,
             WARN when its text probably reaches outside. The safe area is tokens layout.long.safe for
             a long video; for a Short the native portrait content zone (tokens short.zones.content:
@@ -59,6 +62,8 @@ PLACED = re.compile(r"<([A-Z]\w*)\b([^>]*?)\bx=\{(-?\d+(?:\.\d+)?)\}[^>]*?\by=\{
 TEXT_Y = re.compile(r"<(Word|Pill|Label)\b[^>]*?\by=\{(\d+)\}")
 ZOOM = re.compile(r"<(Camera|ZoomIn)\b[^>]*?\bz(?:oom)?[=:]\s*\{?(\d+(?:\.\d+)?)")
 STATIC_NAMES = {"Background", "Bg", "RRect", "RCircle", "RPoly", "RCurve", "RLine", "Face"}
+MASCOT_HEAD = re.compile(r"^export const Mascot\b")
+SIBLING_G = re.compile(r"<g\s+transform=\{`translate\(\$\{[^`]*\}\)\s*scale\(")
 
 
 def split_scenes(tsx: str) -> list[dict]:
@@ -293,6 +298,22 @@ def stage_shot_events(src: str, kit: dict[str, int], event: re.Pattern, hooks: r
     return out
 
 
+def mascot_sibling_groups(src: str) -> list[int]:
+    """Lines of a theme's `export const Mascot` that draw a group placed at translate(${x},${y}) scale(...)
+    next to its Character (or a base theme's Mascot): the drifting-clothing pattern."""
+    lines = src.splitlines()
+    out = []
+    for i, line in enumerate(lines):
+        if not MASCOT_HEAD.match(line):
+            continue
+        end = next((j for j in range(i + 1, len(lines)) if lines[j].startswith(("};", ");"))), len(lines) - 1)
+        body = lines[i:end + 1]
+        if not any(re.search(r"<(Character|BaseMascot|Mascot)\b", b) for b in body):
+            continue
+        out += [i + 1 + k for k, b in enumerate(body) if SIBLING_G.search(b)]
+    return out
+
+
 def safe_area(tok: dict, short: bool) -> list[float]:
     """The anchor safe area: layout.long.safe; for a Short the portrait content zone (short.zones.content),
     or layout.short.safe when short.backgrounds is "cover" (the compat crop layout)."""
@@ -358,6 +379,14 @@ def main():
     allowed_ext = {h.lower() for h in ext_decl}
     if len(allowed_ext) > ext_max:
         fails.append(f"kit.tsx declares {len(allowed_ext)} palette extensions, max {ext_max}")
+
+    # the theme's Mascot: clothing in a group beside the Character drifts against the body (warn only)
+    for d in c.theme_dirs():
+        idx = Path(d) / "index.tsx"
+        for ln in mascot_sibling_groups(idx.read_text(errors="ignore")) if idx.exists() else []:
+            warns.append(f"theme {idx}:{ln}: the Mascot draws a group at translate(x,y) scale(s) beside its Character; it does not follow "
+                         "the bob and the breathing. Pass it as bodyOverlay (body units) or headOverlay (head units), "
+                         "or wrap a drawing that stays put on purpose in Static; check with `inkframe rigcheck`")
 
     files = sorted(p for p in (video / "shots").glob("*.tsx") if p.name != "thumbnails.tsx")
     total_events, total_secs, n_shots = 0, 0.0, 0

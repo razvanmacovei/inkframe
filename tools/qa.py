@@ -23,7 +23,8 @@ and pop thresholds are theme tokens):
              composition cadence (tokens "reference"), long videos, when compositionCadence is on
   pops       no pop-ins or abrupt exits (tools/popcheck.py), when pops is on
   labels     every Pill / PillS holds its text (tools/textfit.py)
-  contact    hands and feet of rigged props reach what they use (tools/contact.mjs)
+  contact    the bike rig: hands and feet reach the pedals and grips (tools/contact.mjs); WARN on a
+             LiveMascot `over` prop placed from x, y, s only (held props are not measured)
   text       no em dash in the video's files; WARN on glyphs outside Latin-1 in the shots
 Exit code 1 when a hard check fails.
 
@@ -396,9 +397,10 @@ def main(argv: list[str]) -> int:
     if r.returncode not in (0, 1):
         rep.fails.append("label check crashed: " + (r.stderr or r.stdout)[-400:])
     # through tsx: the check imports the rig geometry from a TypeScript file
-    r = subprocess.run(["node", str(home / "node_modules" / "tsx" / "dist" / "cli.mjs"), "tools/contact.mjs"], cwd=home, capture_output=True, text=True)
+    r = subprocess.run(["node", str(home / "node_modules" / "tsx" / "dist" / "cli.mjs"), "tools/contact.mjs", str(video)], cwd=home, capture_output=True, text=True)
     print("  " + (r.stdout.strip().splitlines() or ["contact: no output"])[-1])
     rep.fails += ["contact: " + line[6:] for line in r.stdout.splitlines() if line.startswith("FAIL: ")]
+    rep.warns += ["contact: " + line[6:] for line in r.stdout.splitlines() if line.startswith("WARN: ")]
     if r.returncode not in (0, 1):
         rep.fails.append("contact check crashed: " + (r.stderr or r.stdout)[-400:])
 

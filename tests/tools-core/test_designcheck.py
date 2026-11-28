@@ -102,3 +102,34 @@ def test_stage_shots_credit_motion_to_the_beat_they_cut_in_on():
     assert ev[("c", 2)] == 1 + 1 + 1 + 1           # the cut, the mascot, the push, the timed change
     assert ("c", 1) not in ev                      # a beat with no stage shot gets no credit
     assert dc.stage_shot_events(SRC, {}, event, None) == {}   # a scene without a stage: nothing changes
+
+
+OUTFIT = """export const Mascot: React.FC<OutfitProps> = ({outfit, ...p}) => {
+  if (outfit === 'winter') {
+    const {x = 0, y = 0, s = 1} = p;
+    return (
+      <g>
+        <BaseMascot seed="m" {...p} />
+        <g transform={`translate(${x},${y}) scale(${s})`}>
+          <NameTag />
+        </g>
+      </g>
+    );
+  }
+  return <Character bodyOverlay={<Tie />} {...p} />;
+};
+
+const Card = ({x, y, s}) => <g transform={`translate(${x},${y}) scale(${s})`}><Character /></g>;
+"""
+
+
+def test_mascot_sibling_groups_flags_a_group_beside_the_character():
+    assert dc.mascot_sibling_groups(OUTFIT) == [7]
+    # outside the Mascot (another component) or a Mascot without a Character: not flagged
+    assert dc.mascot_sibling_groups(OUTFIT.replace("export const Mascot", "export const Other")) == []
+    assert dc.mascot_sibling_groups("export const Mascot = (p) => (\n  <g transform={`translate(${p.x},${p.y}) scale(2)`}><path /></g>\n);\n") == []
+
+
+def test_engine_themes_have_no_sibling_groups():
+    for idx in sorted((HOME / "themes").glob("*/index.tsx")):
+        assert dc.mascot_sibling_groups(idx.read_text()) == [], idx

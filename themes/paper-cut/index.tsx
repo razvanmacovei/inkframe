@@ -6,6 +6,7 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, useCurrentFrame} from 'remotion';
 import {Character, type HairFC} from 'inkframe/draw/Character';
+import {Static} from 'inkframe/draw/rig';
 import {RPoly} from 'inkframe/draw/rough';
 import {titleLines} from 'inkframe/cards';
 import {C, FONT_HAND, FONT_MARKER} from 'inkframe/theme';
@@ -134,7 +135,8 @@ export const Mascot: React.FC<MascotProps> = (p) => {
   const y = p.y ?? 0;
   return (
     <g>
-      {!p.headOnly && <rect x={x - 6 * s} y={y - 140 * s} width={12 * s} height={600} fill={C.woodDark} stroke={C.ink} strokeWidth={2} />}
+      {/* the rod goes behind the body and down out of frame: the 4-unit bob opens no gap */}
+      {!p.headOnly && <Static why="puppet rod"><rect x={x - 6 * s} y={y - 140 * s} width={12 * s} height={600} fill={C.woodDark} stroke={C.ink} strokeWidth={2} /></Static>}
       <Character hair={Bob} hairColor={C.hairBrown} shirt={C.mustard} pants={C.teal} seed="pc" {...p} />
     </g>
   );

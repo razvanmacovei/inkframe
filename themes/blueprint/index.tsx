@@ -5,6 +5,7 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, useCurrentFrame} from 'remotion';
 import {Character, type HairFC} from 'inkframe/draw/Character';
+import {Static} from 'inkframe/draw/rig';
 import {RCircle, RCurve, RLine, RPoly, RRect} from 'inkframe/draw/rough';
 import {titleLines} from 'inkframe/cards';
 import {C, FONT_HAND, FONT_MARKER} from 'inkframe/theme';
@@ -191,7 +192,7 @@ export const Mascot: React.FC<MascotProps> = (p) => {
   const y = p.y ?? 0;
   return (
     <g>
-      {!p.headOnly && <Dim x1={x} y1={y} x2={x} y2={y - 400 * s} label={`H ${Math.round(400 * s)}`} size={26} />}
+      {!p.headOnly && <Static why="height dimension"><Dim x1={x} y1={y} x2={x} y2={y - 400 * s} label={`H ${Math.round(400 * s)}`} size={26} /></Static>}
       <Character hair={HardHat} hairColor={C.blue} shirt={C.blue} pants={C.navy} skin={FACE.skin} faceInk={FACE.ink} faceLight={FACE.light} glasses seed="bp" {...p} />
     </g>
   );
