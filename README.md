@@ -7,7 +7,7 @@
 ![Remotion 4.0.542](https://img.shields.io/badge/Remotion-4.0.542-0B84F3?style=flat-square)
 ![Node 20+](https://img.shields.io/badge/Node-20%2B-339933?style=flat-square)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)
-![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey?style=flat-square)
+![License: MIT](https://img.shields.io/badge/License-MIT-16a34a?style=flat-square)
 
 A modular engine where every frame is SVG drawn in React, timed to the real voice, mixed with licensed or synthesized sound, rendered with a per-scene cache and checked before it ships.
 
@@ -360,7 +360,7 @@ A theme is a folder with `tokens.json` (palette, line weights and boil, type, sp
 
 ### Is it free?
 
-Inkframe has no license granted yet (see [License](#-license)). Rendering uses Remotion, which is free for individuals, for-profit organizations with up to 3 employees and non-profits, and requires a paid Company License for other organizations. Three voices cost nothing: `placeholder` (offline tones), `edge` (edge-tts, needs the network) and `kokoro` (local). Synthesized music and effects are free and need no credit; the library sound is CC0 or CC BY.
+Inkframe is free and open source under the MIT License (see [License](#-license)). Rendering uses Remotion, which is free for individuals, for-profit organizations with up to 3 employees and non-profits, and requires a paid Company License for other organizations. Three voices cost nothing: `placeholder` (offline tones), `edge` (edge-tts, needs the network) and `kokoro` (local). Synthesized music and effects are free and need no credit; the library sound is CC0 or CC BY.
 
 ### Do I need ElevenLabs?
 
@@ -404,7 +404,7 @@ npm run brand-gate
 
 ## 📄 License
 
-Inkframe itself: **all rights reserved, no license granted yet** (`NOTICE.md`, with the third-party notices).
+Inkframe itself is released under the **MIT License** (`LICENSE`). The third-party parts keep their own licenses, listed below and in `NOTICE.md`.
 
 **Remotion is not open source in the usual sense.** Inkframe renders with Remotion (version 4.0.542, pinned in `package.json`), and Remotion has its own license, `node_modules/remotion/LICENSE.md`. In short, as that file states it:
 
@@ -420,3 +420,5 @@ Whoever runs Inkframe for an organization must check which tier applies to them 
 **Voices.** ElevenLabs, edge-tts and Kokoro have their own terms; the voice a channel uses is the owner's account and the owner's responsibility. No voice, voice id or model ships with the engine. The `placeholder` voice is a tone per word, for layout and tests only.
 
 **Fonts.** The default theme ships Patrick Hand (SIL Open Font License 1.1) and Permanent Marker (Apache License 2.0), unmodified; details in `NOTICE.md`.
+
+**Python packages.** The pinned packages of `requirements.txt` come with their own licenses and none is committed here. The optional Kokoro extra (`inkframe setup --with kokoro`) installs `phonemizer`, licensed under the GNU GPL 3.0; it is not shipped with Inkframe and is installed only on request.

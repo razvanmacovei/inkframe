@@ -28,7 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TERMS = Path(os.environ.get("BRAND_TERMS_FILE") or ROOT / "tests" / "brand-terms.txt")
-SKIP = {"package-lock.json", "tests/brand-terms.txt", "tests/kit-terms.txt"}
+# LICENSE names the copyright holder, as the MIT license requires; it is the one file allowed to.
+SKIP = {"package-lock.json", "tests/brand-terms.txt", "tests/kit-terms.txt", "LICENSE"}
 MAX_N = 3
 
 _split = re.compile(r"[^A-Za-z0-9]+")

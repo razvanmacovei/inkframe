@@ -80,9 +80,9 @@ Fetched 2026-11-27T08:41:05 (suggestqueries, client firefox, hl en, gl us).
 ## Search results (generated)
 | # | Video | Channel | Views | Age | Length |
 |---|---|---|---|---|---|
-| 1 | [✏️ How Does a Pencil Write? / The Science Behind Pencil Writing](https://youtu.be/UnXx_o7ewHo) | SooGenius  | 21 views | 5mo ago | 1:44 |
-| 2 | [How Does Graphite Get Inside a Pencil?](https://youtu.be/xIif1XfcgPU) | Margin Notes | 76 views | 1mo ago | 3:19 |
-| 3 | [How Does a Pencil Write? ✏️ / The Secret Behind Pencil Marks! / Amazin](https://youtu.be/VjHLqUlL5b8) | Hiyu Ka Hungama | 15 views | 2w ago | 2:23 |
+| 1 | [How a Pencil Leaves a Mark / Example Video One](https://youtu.be/exampleVid1) | Example Desk Lab | 21 views | 5mo ago | 1:44 |
+| 2 | [What Is Inside a Pencil Core? (Example Video Two)](https://youtu.be/exampleVid2) | Example Graphite Corner | 76 views | 1mo ago | 3:19 |
+| 3 | [Why Pencil Lines Smudge / Example Video Three](https://youtu.be/exampleVid3) | Example Science Hour | 15 views | 2w ago | 2:23 |
 
 Query `how does a pencil write`, filter this year (search page), 3 results, 0 of them 8 minutes or longer. Views in the search page are rounded (K, M). Use this for the competition_gap row and to choose outlier candidates for `inkframe topic outlier`.
 

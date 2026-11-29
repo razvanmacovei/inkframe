@@ -1,9 +1,8 @@
 # Notice
 
-**All rights reserved, no license granted yet.** The owner of this repository has not chosen a
-license for Inkframe. Until a license file is added, no permission is granted to copy, modify,
-distribute or use this code beyond what the law allows without one. The third-party parts below keep
-their own licenses, which this notice does not change.
+**Inkframe is released under the MIT License** (`LICENSE`). That license covers the code and the
+files of this repository written for it. The third-party parts below keep their own licenses, which
+the MIT License does not change.
 
 ## Third-party notices
 
@@ -44,3 +43,8 @@ own account or local model files; no voice, voice id or model ships with the eng
 
 `requirements.txt` lists the pinned Python packages installed into `.venv/` by `inkframe setup`;
 each comes with its own license in the venv and none is committed here.
+
+The optional Kokoro voice (`inkframe setup --with kokoro`, pinned in `requirements-kokoro.txt`)
+installs `phonemizer`, which is licensed under the GNU GPL 3.0, and the espeak-ng data loader. They
+are not shipped with Inkframe and are installed only when the owner asks for that extra; anyone
+who redistributes an environment that bundles them must follow their licenses.
