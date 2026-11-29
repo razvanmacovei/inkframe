@@ -131,6 +131,10 @@ Decisive travel, then a readable hold; one lead per beat that hands over to the 
 
 Cameras get a purpose: `Camera`, `ZoomIn` and `Pan` take `purpose` and `landsOn`, and the `motion` checks flag a move without them.
 
+### Storyboard (`docs/storyboard.md`)
+
+- **A shot list per beat** in `script.json`, all optional: shot size, a camera move (`static`, `push-in`, `pull-out`, `pan-left`, `pan-right`, `zoom-detail` on a subject), the characters' expression, pose and position, the action, props, background, the intent and emotion, and the transition (`cut`, `dissolve`). The composition films the camera and the dissolve, `LiveMascot` starts from the planned character, shots read it with `useStoryboard()`, and `inkframe storyboard <video>` checks it (gate `core.storyboard` on `check`) with the allowed values and a "did you mean" for every bad one.
+
 ### Pacing (`docs/pacing.md`)
 
 Per beat in the script: `pace` (`fast`, `breath`, `hold`, `slow`), an exact `pause`, `reveal: true`, and inline marks (`[breath]`, `[hold]`, `[pause 0.8]`) that are never spoken or captioned. With `rhythm.auto` the engine adds holds after reveals and questions and before a payoff. `inkframe rhythm <video>` measures words per minute (overall and per window), breaths, the longest stretch with no breath, the beat pause spread, numbers per minute and labels per shot. The voice speed is never raised to fit a runtime.
@@ -171,6 +175,7 @@ One clip per beat, cached by a hash of provider, voice, settings and text: chang
 | `inkframe contrast` | Caption, label and character contrast on rendered stills (WCAG 4.5:1 and 3:1), with protanopia and deuteranopia simulated |
 | `inkframe contactcheck`, `contact` | Heads on pillows, bodies on supports, held props touching the hand, wires with two anchored ends |
 | `inkframe rigcheck` | Anything a theme's Mascot draws beside the Character that would drift against the breathing body |
+| `inkframe storyboard` | The shot list of every beat: known keys and values (with a "did you mean"), props and backgrounds the video draws, agreement with `shot`, the coverage |
 | `inkframe motion ...` | Lead, action and hold fields, shot lints, principal motion, simultaneity, the relay, the opening |
 | `inkframe portrait`, `captions`, `pops`, `labels`, `framereview` | A Short's portrait layout, caption chunks, pop-ins, label fit, the full-resolution review sheet |
 
@@ -385,6 +390,7 @@ Yes. Copy `themes/default` into your project's `theme/`, change `tokens.json` an
 | `docs/GETTING_STARTED.md` | Install, create a channel, make the first video, who does what |
 | `docs/CONTRACT.md` | The interfaces: project config, modules, the video folder, theme, sound |
 | `docs/pacing.md` | Rhythm fields, automatic holds and the rhythm check |
+| `docs/storyboard.md` | The shot list per beat: every field, what the engine does with it, the check |
 | `cli/README.md` | Every command, the stages and gates, the voice settings, the render cache |
 | `examples/minimal` | Core only: three tiny videos (two long ones and a Short), every kit module off |
 | `examples/motion-demo` | The directing primitives: the same beats authored twice, plus a worked example |

@@ -12,15 +12,67 @@
    "beats": [
     {
      "text": "A habit starts with a tiny cue.",
-     "visual": "Old way: title, tag, clock and note pop together, the camera drifts over the whole beat."
+     "visual": "Old way: title, tag, clock and note pop together, the camera drifts over the whole beat.",
+     "storyboard": {
+      "shot": "medium",
+      "characters": [
+       {
+        "expression": "neutral",
+        "position": "left"
+       }
+      ],
+      "props": [
+       "Clock"
+      ],
+      "background": "paper",
+      "action": "title, tag, clock and note pop in together",
+      "intent": "the cue, told the chaotic way",
+      "emotion": "calm"
+     }
     },
     {
      "text": "The cue sets off a routine, almost on its own.",
-     "visual": "Old way: title and tag again, a question mark eases across the frame for the whole sentence."
+     "visual": "Old way: title and tag again, a question mark eases across the frame for the whole sentence.",
+     "storyboard": {
+      "shot": "medium",
+      "characters": [
+       {
+        "expression": "happy",
+        "pose": "up",
+        "position": "left"
+       }
+      ],
+      "props": [
+       "Question"
+      ],
+      "background": "paper",
+      "action": "a question mark eases across the frame for the whole sentence",
+      "intent": "the routine, told the chaotic way",
+      "emotion": "curious"
+     }
     },
     {
      "text": "Then a reward locks the loop in place.",
-     "visual": "Old way: title and tag again, heart, check and arrow pop together, the camera drifts."
+     "visual": "Old way: title and tag again, heart, check and arrow pop together, the camera drifts.",
+     "storyboard": {
+      "shot": "medium",
+      "characters": [
+       {
+        "expression": "grin",
+        "pose": "point",
+        "position": "left"
+       }
+      ],
+      "props": [
+       "Heart",
+       "Check",
+       "Arrow"
+      ],
+      "background": "paper",
+      "action": "heart, check and arrow pop in together",
+      "intent": "the reward, told the chaotic way",
+      "emotion": "pleased"
+     }
     }
    ]
   },
@@ -57,7 +109,18 @@
        "from": 1.2,
        "until": 3.4
       }
-     ]
+     ],
+     "storyboard": {
+      "shot": "insert",
+      "camera": "static",
+      "props": [
+       "Clock"
+      ],
+      "background": "paper",
+      "action": "the alarm clock drops, lands with a squash and rings",
+      "intent": "one small trigger starts everything",
+      "emotion": "surprised"
+     }
     },
     {
      "text": "The cue sets off a routine, almost on its own.",
@@ -65,6 +128,20 @@
      "lead": {
       "id": "hero",
       "takeover": "replace"
+     },
+     "storyboard": {
+      "shot": "medium",
+      "camera": "static",
+      "characters": [
+       {
+        "expression": "surprised",
+        "position": "center"
+       }
+      ],
+      "background": "paper",
+      "action": "the mascot rises in, recoils as the clock leaves, then steps forward",
+      "intent": "the routine answers the cue on its own",
+      "emotion": "curious"
      }
     },
     {
@@ -74,6 +151,25 @@
       "id": "reward",
       "takeover": "replace",
       "demotes": "hero"
+     },
+     "storyboard": {
+      "shot": "wide",
+      "camera": "static",
+      "characters": [
+       {
+        "expression": "grin",
+        "pose": "point",
+        "position": "center"
+       }
+      ],
+      "props": [
+       "Check",
+       "Arrow"
+      ],
+      "background": "paper",
+      "action": "a check pops in on 'reward' and two arrows close the loop",
+      "intent": "the reward closes the loop",
+      "emotion": "pleased"
      }
     }
    ]
@@ -88,6 +184,23 @@
      "lead": {
       "id": "talker",
       "takeover": "replace"
+     },
+     "storyboard": {
+      "shot": "medium",
+      "camera": {
+       "move": "push-in",
+       "purpose": "lean in as the mascot explains"
+      },
+      "characters": [
+       {
+        "expression": "curious",
+        "pose": "point"
+       }
+      ],
+      "background": "paper",
+      "action": "the mascot talks and points on 'idea'",
+      "intent": "the idea is worth listening to",
+      "emotion": "curious"
      }
     },
     {
@@ -110,6 +223,19 @@
        "delayed_response": 1.45,
        "recovery": 1.85
       }
+     },
+     "storyboard": {
+      "shot": "insert",
+      "camera": "static",
+      "transition": "dissolve",
+      "props": [
+       "Book",
+       "Gremlin"
+      ],
+      "background": "paper",
+      "action": "a heavy book falls and flattens the gremlin",
+      "intent": "a weight lands, the problem is squashed",
+      "emotion": "delighted"
      }
     },
     {
@@ -132,6 +258,27 @@
        "delayed_response": 1.25,
        "recovery": 1.7
       }
+     },
+     "storyboard": {
+      "shot": "wide",
+      "camera": {
+       "move": "pull-out",
+       "purpose": "step back to show the whole loop"
+      },
+      "characters": [
+       {
+        "expression": "happy",
+        "pose": "point"
+       }
+      ],
+      "props": [
+       "Check",
+       "Arrow"
+      ],
+      "background": "paper",
+      "action": "the guide points on 'reward', the prize drops, two arrows close the loop",
+      "intent": "the reward closes the loop",
+      "emotion": "pleased"
      }
     }
    ]

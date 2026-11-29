@@ -37,7 +37,7 @@ command, command of a module that is off, bad config, no such video).
 | `credits` | ElevenLabs credits remaining (the API, else the local ledger). |
 | `typecheck <video>` | `tsc` over the engine, the theme and the video's shots (`<project>/.inkframe/tsconfig.video.json`). |
 | `frame <video> <seconds> [out.jpg]` | One frame of the video. |
-| `frames <video> [scene ...] [--at 0.8] [--phone]` | One still per beat, tiled into `build/frames/sheet_NN.jpg`. `--phone`: 360 px wide tiles (phone size, for Shorts review) into `build/frames/phone_NN.jpg`. |
+| `frames <video> [scene ...] [--at 0.8] [--phone]` | One still per beat, tiled into `build/frames/sheet_NN.jpg`. `--phone`: 360 px wide tiles (phone size, for Shorts review) into `build/frames/phone_NN.jpg`. `build/frames/index.txt` lists each tile, with the beat's storyboard summary (shot, camera, expression, transition) when it has one. |
 | `stills <video>` | `thumbnail.png`, `thumbnail-alt1.png`, `thumbnail-alt2.png` when `shots/thumbnails.tsx` exists. |
 | `studio <video>` | Remotion Studio. |
 | `render <video> [--no-cache] [--frames=a-b] [--scale=n]` | Renders the **silent** picture scene by scene into the segment cache (`build/segments/<scene>-<hash>.mp4`; only scenes whose inputs changed render again), joins the segments by stream copy into `build/picture.mp4` (the frame count must equal the timeline's), then muxes it with the audio into `video.mp4`. `--no-cache` renders every scene. With `--frames` or `--scale` it is a single-pass sample: `build/sample.mp4`, and `build/picture.mp4` and `video.mp4` stay untouched. |
@@ -46,6 +46,7 @@ command, command of a module that is off, bad config, no such video).
 | `docs <video>` | `script.md`, `captions.srt`, `chapters.txt` from the real timings. |
 | `clean <video>` | Deletes `build/` and `audio/*.wav`. The voice cache is kept. |
 | `brand [--theme <id>] [--out DIR]` | The channel identity from the theme: `avatar.png` (800x800), `banner.png` (2560x1440) and `watermark.png` (150x150, transparent) into `<data>/brand/` (or DIR, relative to where you ran it; required outside a project), plus `check/`: the avatar round at 98 and 24 px, the banner with the 1546x423 safe area outlined, and the safe area at 390 px as a phone shows it. The theme's `Avatar`, `Banner`, `Watermark` exports (project, then base theme, then the default's simple ones from tokens `brand.name`). The base theme: `--theme`, else the project's default profile `theme`. An unknown id exits 2 with the valid ids. |
+| `storyboard [video] [--all-in <dir>]` | The shot list check (`tools/storyboard.py`, `docs/storyboard.md`; gate `core.storyboard` on `check`, severity fail): every beat's `storyboard` in `script.json`. FAIL on malformed data where a storyboard is present (an unknown key, a wrong type, a value outside its list), each line with the file, the scene id, the beat index, the field, the bad value, the allowed values and a "did you mean"; WARN on props and backgrounds neither the engine library nor the video's shots and theme draw, on `storyboard.shot` against `shot.size`, the camera against `shot.move`, chained push-ins and a dissolve on a Short's first beat; PASS with the coverage (beats with a storyboard). A beat without a storyboard is never flagged, so a video without any passes. `--all-in <dir>` checks every `script.json` under a folder (relative to where you run it). |
 | `setup [--with kokoro]` | `npm ci` (the exact versions of package-lock.json), the Python venv, `pip install -r requirements.txt` (pinned). Runs outside a project too. `--with kokoro` then installs the optional Kokoro voice from `requirements-kokoro.txt` (pinned, with `requirements.txt` as its constraints). kokoro-onnx 0.6.1 supports Python 3.10 to 3.13 and onnxruntime has no wheel for a newer Python: on such a venv pip stops with "No matching distribution found" and the rest of the setup is already done. |
 
 **The segment cache.** A segment is one scene's frame range of the full composition (from its
@@ -233,6 +234,10 @@ Stages, in order: `check`, `voice`, `sound`, `assets`, `typecheck`, `design`, `r
    `draw`, `motion`, `sound`, `qa`). The `render` stage also runs `stills`. A stage without such a
    command (`check`, `assets`, `publish`) has no core step and is reported as `SKIP`;
 3. the **after gates** of the stage.
+
+The always-on modules' own gates run like any other: on `check`, the core gate `core.storyboard`
+(the shot list, severity fail: it blocks only on malformed storyboard data, a video without any
+storyboard passes), `motion.fields`, `qa.rhythm-plan` and `qa.rig` (warn).
 
 A failing step stops the run. A failing gate stops the run unless its `severity` is `warn`: then it
 is reported as `WARN` and the run goes on. A gate that exits with anything but 0 or 1 is reported

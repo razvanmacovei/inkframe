@@ -8,7 +8,9 @@
       "id": "cold",
       "chapter": "The question",
       "beats": [
-        {"text": "One concrete line that lands in under five seconds.", "visual": "The one drawing that carries the hook, on screen from frame 1"},
+        {"text": "One concrete line that lands in under five seconds.", "visual": "The one drawing that carries the hook, on screen from frame 1",
+         "storyboard": {"shot": "wide", "characters": [{"expression": "curious", "position": "left"}], "background": "paper",
+                        "action": "The hook word pops in over the mascot", "intent": "The viewer wants the answer", "emotion": "curious", "transition": "cut"}},
         {"text": "Why it matters to the viewer.", "visual": "The mascot in the everyday situation"}
       ]
     },

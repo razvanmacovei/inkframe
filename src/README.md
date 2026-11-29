@@ -24,7 +24,7 @@ One function builds this map for every caller: `src/webpack-aliases.mjs` (`engin
 |---|---|
 | `index.ts` | Remotion entry of a video: registers `Root`. |
 | `Root.tsx` | Compositions `Main` (the video) and `Thumb1`, `Thumb2`, `Thumb3` (1280x720 stills from `@video/shots/thumbnails`). |
-| `Video.tsx` | The composition: scenes and beats from `timeline.json`, the scene `stage` layer, beat overlap, camera drift, captions, chapter cards and end card (theme slots), audio with music ducking. Exports `TL`, `SHORT`, `W`, `H`, `FPS`, `SHORT_CAPTION_BAND`, `buildChunks`, `chapterCardSeconds`, `chapterCardTiming`, `duckLevel`, `MainVideo`. |
+| `Video.tsx` | The composition: scenes and beats from `timeline.json`, the scene `stage` layer, beat overlap, camera drift, the beat storyboards (context, scene camera, dissolve), captions, chapter cards and end card (theme slots), audio with music ducking. Exports `TL`, `SHORT`, `W`, `H`, `FPS`, `SHORT_CAPTION_BAND`, `buildChunks`, `chapterCardSeconds`, `chapterCardTiming`, `duckLevel`, `MainVideo`. |
 | `types.ts` | `Sh`, `ShotDef`, `SceneDef`, `StageLayerProps`, the timeline types, `ScriptMeta`, and the theme API types (below). |
 | `tokens.ts` | `T`: the theme tokens (`themes/default/tokens.json`, then the base theme's, then `@theme/tokens.json`, then its `bases.<id>` section; `layerTokens` in `merge.ts`). Also `PALETTE`, `PALETTE_HEX`, `EASE`, `FPS`, `sec`, `stagger`, `DESIGN_VERSION`, `BASE_THEME`. |
 | `theme.ts` | `C` (the palette, `T.palette`), `STROKE`, `FONT_HAND`, `FONT_MARKER`, `loadFonts()` (loads `@theme/fonts/hand.ttf` and `marker.ttf`). |
@@ -49,12 +49,13 @@ One function builds this map for every caller: `src/webpack-aliases.mjs` (`engin
 | `format.ts` | `IS_SHORT` and `FZ` (frameZones of the video being rendered), for shot code that composes for both ratios. Needs a video bundle (`@video`). |
 | `draw/anim.tsx` | `Pop`, `Slide`, `Fade`, `Move`, `Float`, `Shake`, `Word`, `Pill`, `Label`, `Card`, `Draw`, `useT`, `useYawn`, `LoopSeam`. |
 | `draw/motion.tsx` | `Jolt`, `Reaction`, `Squash`, `Anticipate`, `Drop`, `Walk`, `Camera`, `ZoomIn`, `Pan`, `Parallax`, `Layer`, `Steps`, `useStep`, `useCount`, `Morph`, `exprAt`. |
-| `draw/stage.tsx` | The stage system: `Show`, `Title`, `Tag`, `Note`, `Focus`, `Dim`, the layout grid `Z`, `ZS`, `zone`, `Fit`, `LiveMascot` (and its `OverState`), `BeatCtx`, `beatKeys`, `useBeatIndex`, `useEase`, `lerpAt`. |
+| `draw/stage.tsx` | The stage system: `Show`, `Title`, `Tag`, `Note`, `Focus`, `Dim`, the layout grid `Z`, `ZS`, `zone`, `Fit`, `LiveMascot` (and its `OverState`), `BeatCtx`, `beatKeys`, `useBeatIndex`, `useEase`, `lerpAt`, and the storyboard context: `StoryboardCtx`, `useStoryboard()` (the beat's storyboard, or null), `useSceneStoryboards()` (every beat's, for a scene layer), `storyboardKeys` (stage mascot keys from them). |
+| `storyboard.ts` | The beat field `storyboard` (`docs/storyboard.md`), pure: the value lists, `normalizeStoryboard`, `storyboardAt`, `sceneStoryboards`, `castOf`, `positionX`, `zoneBox`, `storyboardMoves` (the camera values as ShotCam moves), `storyboardSummary`. |
 | `draw/set.tsx` | Wide drawn sets and their camera: `SetCam`, `camAt`, `camKeys`, `Wash`, `fr`, `pl`. |
 | `draw/text.ts` | Text measurement from `@theme/fonts/metrics.json`: `measure`, `fitPill`, `splitTwo`. |
 | `draw/label-rules.json` | Pill sizing rules, shared with the label fit check. |
 | `draw/thumb.tsx` | Thumbnail pieces: `ThumbFrame`, `Big`, `PillS`. |
-| `motion/` | `inkframe/motion`: directing primitives (track, curves, Relay and Lead, Stagger, Gesture, Connector, atWord, IK and rig assertions, SquashHit and Flatten, the action card, face helpers, the isolate render mode). See `src/motion/README.md`. |
+| `motion/` | `inkframe/motion`: directing primitives (track, curves, Relay and Lead, Stagger, Gesture, Connector, atWord, IK and rig assertions, SquashHit and Flatten, the action card, face helpers, the isolate render mode, `StoryboardCam`). See `src/motion/README.md`. |
 
 ## Theme API
 
@@ -143,6 +144,27 @@ Removed, with no replacement:
 | Kit fields in `ScriptMeta` | The composition types only what it reads; kit modules own their fields. |
 
 Compat shims exist only to prove parity (old shots rendered on this engine, pixel for pixel). They live in the source project next to its theme, with an alias file passed to `tests/parity/capture.mjs --aliases`. The CLI does not read them: new videos are written against the new names.
+
+## The storyboard of a beat
+
+`script.json` beats may carry `storyboard` (the shot list, `docs/storyboard.md`). `Video.tsx` reads it
+by scene id and beat index and provides it next to `BeatCtx`:
+
+```tsx
+import {useStoryboard, useSceneStoryboards, storyboardKeys} from 'inkframe/draw/stage';
+import {StoryboardCam} from 'inkframe/motion';
+
+const sb = useStoryboard();   // {shot?, camera?, characters, action?, props, background?, intent?, emotion?, transition} or null
+```
+
+- `LiveMascot` (the mascot, or `cast="<id>"`) starts from the planned expression, pose and position;
+  its keys and an `x` prop always win. Without a storyboard it draws as before.
+- The camera: a drifting scene films `storyboard.camera` at the scene camera (every layer); a scene
+  with `drift: false` leaves it to its shots, which use `StoryboardCam` (it passes through where the
+  scene already films it, so a move is never applied twice).
+- `transition: "dissolve"` fades the beat's shot in over the `beatTail` overlap; `cut` is as before.
+- A scene layer is outside every beat: `useSceneStoryboards()` and `storyboardKeys(b, boards)` give
+  its mascot keys from the plan.
 
 ## Typechecking a video
 
