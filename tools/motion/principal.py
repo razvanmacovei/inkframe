@@ -10,8 +10,10 @@ mode: everything else hidden, boil, blink, idle loops, parallax and cameras froz
                 `decisiveMaxS` earn credit (a sentence-long ease earns nothing). Layers whose role is not
                 actor, prop or information, and layers whose painted box spans `wideShare` of the frame
                 width, earn nothing. Rolling `windowS` windows stepped `stepS` (theirs: 2.25 s, 0.25 s):
-                a stretch of more than `gapMaxS` (theirs: 2.5 s) with no credited motion inside a scene
-                fails, unless a declared hold (script beat `holds`) covers it.
+                a stretch of more than `gapMaxS` (default 5 s) with no credited motion inside a scene
+                fails, unless a declared hold (script beat `holds`) covers it. A standing mascot
+                (role actor with no credited / declared action) does not fill or fail the gap;
+                the check applies when a prop or information layer, or an acting mascot, is present.
   simultaneity  per beat, more than `simultaneityMax` layers starting a motion on the same sample with the
                 same duration (within one sample) fails (ours: 2).
   relay         for each beat with a `lead`: the lead layer paints within `leadInMaxS` of its beat; at the
@@ -276,6 +278,28 @@ def load_frames(d: Path, frames: list[int]):
     return out
 
 
+
+def gap_applies_and_times(layers, motion_times: dict[str, list[float]], scene_id: str) -> tuple[bool, list[float]]:
+    """Whether the principal gap applies in this scene, and the motion times that fill it.
+
+    Prop and information layers always count (the check applies if any such layer is in the scene).
+    Actor layers count only when they have credited decisive motion (a declared action). If the
+    scene has only a standing mascot, the gap is not applied.
+    """
+    times: list[float] = []
+    applies = False
+    for L in layers:
+        if L.scene != scene_id:
+            continue
+        if L.role in ("prop", "information"):
+            applies = True
+            times.extend(motion_times.get(L.id, []))
+        elif L.role == "actor" and motion_times.get(L.id):
+            applies = True
+            times.extend(motion_times[L.id])
+    return applies, sorted(times)
+
+
 def analyse(video: Path, s: dict, rerender: bool = True) -> tuple[Report, Report, Report, dict]:
     tl = load_json(video / "timeline.json")
     script = load_json(video / "script.json") or {}
@@ -331,21 +355,26 @@ def analyse(video: Path, s: dict, rerender: bool = True) -> tuple[Report, Report
         for h in b.get("holds") or []:
             if isinstance(h, dict) and isinstance(h.get("until"), (int, float)):
                 holds.append((b0 + float(h.get("from", 0)), b0 + float(h["until"])))
-    gap_max = float(s.get("gapMaxS", 2.5))
+    gap_max = float(s.get("gapMaxS", 5))
     window, step = float(s.get("windowS", 2.25)), float(s.get("stepS", 0.25))
-    all_motion = sorted(t for v in motion_times.values() for t in v)
     scenes_report = {}
     for i, sc in enumerate(tl["scenes"]):
         span = (sc["start"], sc["end"])
-        gaps = credited_gaps(all_motion, span, holds, window, step)
-        wins = rolling_windows(all_motion, span, window, step)
+        applies, scene_motion = gap_applies_and_times(layers, motion_times, sc["id"])
+        if not applies:
+            scenes_report[sc["id"]] = {"longest_gap_s": 0.0, "gap_at": span[0], "windows": 0, "empty_windows": 0,
+                                       "credited_events": 0, "gap_skipped": "standing actor"}
+            rp.ok(f"scene {sc['id']}: principal gap not applied (mascot has no declared action)")
+            continue
+        gaps = credited_gaps(scene_motion, span, holds, window, step)
+        wins = rolling_windows(scene_motion, span, window, step)
         worst = max(gaps, key=lambda g: g[1]) if gaps else (span[0], 0.0)
         empty = sum(1 for _, ok in wins if not ok)
         scenes_report[sc["id"]] = {"longest_gap_s": round(worst[1], 2), "gap_at": round(worst[0], 2), "windows": len(wins), "empty_windows": empty,
-                                   "credited_events": sum(1 for t in all_motion if span[0] <= t <= span[1])}
+                                   "credited_events": sum(1 for t in scene_motion if span[0] <= t <= span[1])}
         if worst[1] > gap_max:
             rp.fail(f"scene {sc['id']}: {worst[1]:.1f}s with no credited motion from {worst[0]:.1f}s (max {gap_max}s): "
-                    "move an actor, a prop or an information layer, or declare a hold")
+                    "move a prop or an information layer, or declare a hold")
         else:
             rp.ok(f"scene {sc['id']}: longest gap {worst[1]:.1f}s")
     # simultaneity

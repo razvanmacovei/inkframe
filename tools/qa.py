@@ -319,7 +319,7 @@ def main(argv: list[str]) -> int:
         n1 = SW * SH
         samples = [raw[i:i + n1] for i in range(0, len(raw) - n1 + 1, n1)]
         steps = [diff(samples[i], samples[i + 1]) for i in range(len(samples) - 1)]
-        static_max = float(M.get("staticMaxS", 5.0))
+        static_max = float(M.get("staticMaxS", 8.0))
         worst, worst_at = static_holds(steps, sfps, float(M.get("staticStep", 1.0)), excepted)
         motion_lines.append(f"longest static hold {worst:.1f}s at {int(worst_at // 60)}:{worst_at % 60:04.1f} (limit {static_max}s, steps under {M.get('staticStep', 1.0)})")
         rates = event_rates(steps, sfps, float(M.get("eventStep", 6.0)), tl["scenes"], excepted)
@@ -330,7 +330,7 @@ def main(argv: list[str]) -> int:
             print("  " + line)
         rep.check(worst <= static_max, f"static hold of {worst:.1f}s at {int(worst_at // 60)}:{worst_at % 60:04.1f}: nothing changed on screen for over "
                   f"{static_max}s (add a reaction, a move, a build step)")
-        lo, target = float(M.get("minEventsPerMinute", 12)), float(M.get("targetEventsPerMinute", 15))
+        lo, target = float(M.get("minEventsPerMinute", 8)), float(M.get("targetEventsPerMinute", 10))
         for sid, rate, ev, secs in rates:
             if secs < 8:
                 continue

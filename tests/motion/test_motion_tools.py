@@ -273,3 +273,66 @@ def test_fields_shot_grammar():
     bad = fields.check(script(beat(lead={"id": "a", "takeover": "wipe"}, shot={"size": "extreme", "move": "zoom", "mascot": "no"})), tl_for(3), S)
     msgs = " ".join(m for k, m in bad.lines if k == "FAIL")
     assert "shot.size" in msgs and "shot.move" in msgs and "shot.mascot" in msgs
+
+# ------------------------------------------------------------------ calm character: principal gap and acting lints
+class _L:
+    def __init__(self, id, role, scene):
+        self.id, self.role, self.scene = id, role, scene
+
+
+def test_gap_skips_standing_actor():
+    actor = _L("hero", "actor", "s")
+    prop = _L("card", "prop", "s")
+    other = _L("pip", "actor", "other")
+    applies, times = principal.gap_applies_and_times([actor], {"hero": []}, "s")
+    assert applies is False and times == []
+    applies, times = principal.gap_applies_and_times([actor], {"hero": [1.0, 2.0]}, "s")
+    assert applies is True and times == [1.0, 2.0]
+    applies, times = principal.gap_applies_and_times([actor, prop], {"hero": [], "card": [0.5]}, "s")
+    assert applies is True and times == [0.5]
+    applies, times = principal.gap_applies_and_times([actor, other], {"hero": [], "pip": [4.0]}, "s")
+    assert applies is False and times == []
+
+
+def test_lint_repeated_walk_in():
+    src = """
+const S0: Sh = () => <LiveMascot keys={[]} enter="walkL" at={0} motion={{id: "h0", role: "actor", reason: "r"}} />;
+const S1: Sh = () => <LiveMascot keys={[]} enter="walkL" at={0} motion={{id: "h1", role: "actor", reason: "r"}} />;
+const S2: Sh = () => <LiveMascot keys={[]} enter="walkL" at={0} motion={{id: "h2", role: "actor", reason: "r"}} />;
+const S3: Sh = () => <LiveMascot keys={[]} enter="walkR" at={0} motion={{id: "h3", role: "actor", reason: "r"}} />;
+export const SCENES = {s: {shots: [S0, S1, S2, S3]}};
+"""
+    msgs = " ".join(m for _, m in lint.check(src, S).lines)
+    assert "character-walk" in msgs
+    calm = """
+const S0: Sh = () => <LiveMascot keys={[]} enter="none" at={0} motion={{id: "h0", role: "actor", reason: "r"}} />;
+const S1: Sh = () => <LiveMascot keys={[]} enter="none" at={0} motion={{id: "h1", role: "actor", reason: "r"}} />;
+const S2: Sh = () => <LiveMascot keys={[]} enter="none" at={0} motion={{id: "h2", role: "actor", reason: "r"}} />;
+const S3: Sh = () => <LiveMascot keys={[]} enter="fade" at={0} motion={{id: "h3", role: "actor", reason: "r"}} />;
+export const SCENES = {s: {shots: [S0, S1, S2, S3]}};
+"""
+    assert "character-walk" not in " ".join(m for _, m in lint.check(calm, S).lines)
+
+
+def test_lint_body_key_not_on_word():
+    src = """
+const A: Sh = () => {
+  const keys: [number, MascotKey][] = [
+    [0, {expr: "curious", look: 0.5}],
+    [30, {arms: "point"}],
+  ];
+  return <LiveMascot keys={keys} enter="none" motion={{id: "hero", role: "actor", reason: "r"}} />;
+};
+export const SCENES = {s: {shots: [A]}};
+"""
+    spans = {("s", 0): (0.0, 4.0)}
+    msgs = " ".join(m for _, m in lint.check(src, S, 30, spans, words=[0.0]).lines)
+    assert "character-acting" in msgs and "arms" in msgs
+    msgs = " ".join(m for _, m in lint.check(src, S, 30, spans, words=[1.0]).lines)
+    assert "character-acting" not in msgs
+
+
+def test_word_starts_of():
+    tl = {"scenes": [{"beats": [{"words": [{"w": "A", "s": 0.6, "e": 0.8}, {"w": "B", "s": 1.2, "e": 1.4}]}]}]}
+    assert lint.word_starts_of(tl) == [0.6, 1.2]
+    assert lint.word_starts_of(None) == []

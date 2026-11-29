@@ -1,6 +1,7 @@
 import React, {useContext} from 'react';
 import {useCurrentFrame} from 'remotion';
 import {C, STROKE} from '../theme';
+import {T} from '../tokens';
 import {RCircle, RCurve, RPoly, RRect} from './rough';
 import {solveArm, solveLeg, V} from './contact';
 import {idleFrame} from '../motion/isolate';
@@ -41,7 +42,7 @@ export type CharProps = {
   labcoat?: boolean;
   headOnly?: boolean;
   /**
-   * The idle bob (the whole body rises and falls 4 units). Default on, but off when `hands` or `feet`
+   * The idle bob (the whole body rises and falls `timing.bobAmp` units, default 1). Default on, but off when `hands` or `feet`
    * contact points are given, so the hands and feet stay on their targets. `bob={true}` keeps it with
    * contact points too (the targets then ride along with the body).
    */
@@ -309,15 +310,15 @@ export const Head: React.FC<{
 // Arm endpoints relative to shoulder, by pose: [elbow, hand]
 export type Seg = [[number, number], [number, number]];
 /** Arm endpoints of a pose, relative to the shoulder: [elbow, hand] (exported for the rig assertions). */
-export const armPose = (arms: Arms, side: -1 | 1, t: number): Seg => {
-  const w = Math.sin(t * 0.35);
+export const armPose = (arms: Arms, side: -1 | 1, _t: number): Seg => {
+  // wave and up hold still while posed; a continuous wiggle read as fidgeting.
   switch (arms) {
     case 'wave':
-      return side === 1 ? [[40, -50], [70 + w * 14, -120]] : [[-14, 60], [-20, 120]];
+      return side === 1 ? [[40, -50], [70, -120]] : [[-14, 60], [-20, 120]];
     case 'point':
       return side === 1 ? [[60, 0], [130, -16]] : [[-14, 60], [-20, 120]];
     case 'up':
-      return [[side * 50, -60], [side * 80 + w * 6 * side, -130]];
+      return [[side * 50, -60], [side * 80, -130]];
     case 'shrug':
       return [[side * 60, 20], [side * 100, -30]];
     case 'hips':
@@ -348,10 +349,14 @@ export const rigPose = (p: CharProps, frame: number, track = false): RigPose => 
   const {arms = 'down', legs = 'stand', seed = 'ch', hands, feet, breathe, tilt = 0, armsFrom, armsK = 1, ik, walkK = 1} = p;
   const bob = p.bob ?? !(hands || feet);
   const idle = idleFrame(frame);
-  const by = bob ? Math.sin(idle / 9 + seed.length) * 4 : 0;
-  // idle breathing: 0..1 inhale phase, ~105 frames per breath
+  const timing = T.timing as {bobAmp?: number; bobPeriodFrames?: number; breathFrames?: number};
+  const bobAmp = typeof timing.bobAmp === 'number' ? timing.bobAmp : 1;
+  const bobPeriod = typeof timing.bobPeriodFrames === 'number' && timing.bobPeriodFrames > 0 ? timing.bobPeriodFrames : 56;
+  const breathFrames = typeof timing.breathFrames === 'number' && timing.breathFrames > 0 ? timing.breathFrames : 105;
+  const by = bob ? Math.sin((idle / bobPeriod) * Math.PI * 2 + seed.length) * bobAmp : 0;
+  // idle breathing: 0..1 inhale phase, breathFrames per breath (theme token timing.breathFrames)
   const bAmp = breathe === true ? 1 : typeof breathe === 'number' ? breathe : 0;
-  const inhale = bAmp ? (1 - Math.cos((idle / 105) * Math.PI * 2 + seed.length)) / 2 : 0;
+  const inhale = bAmp ? (1 - Math.cos((idle / breathFrames) * Math.PI * 2 + seed.length)) / 2 : 0;
   const lift = -3.2 * bAmp * inhale;
   const walking = legs === 'walk' || legs === 'run';
   const sp = legs === 'run' ? 0.5 : 0.28;

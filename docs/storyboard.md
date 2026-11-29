@@ -80,6 +80,12 @@ Without a storyboard, or without a planned character, it draws exactly as before
 scene layer (`SceneDef.stage`) lives outside the beats and gets no plan by itself: build its keys
 with `storyboardKeys(b, useSceneStoryboards())` and put the stage's own keys after them.
 
+**Calm character.** The mascot is mostly still: a small idle bob and breath, and blinks. Default
+`enter="none"` (or one fade at the start of a chapter). Walk, change pose or add keys only when the
+line needs it, timed to that spoken word. Expression and look changes do not squash or kick the
+hair. Let diagrams, props and the camera carry the motion of the shot; a hold may be a still person
+and a changing board.
+
 ### `transition`
 
 | Value | What it draws |

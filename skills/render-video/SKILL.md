@@ -38,7 +38,7 @@ inkframe render <video> --frames=a-b    # a partial render, in seconds instead o
 - no element appears without an entrance, nothing vanishes in one frame;
 - at most one element in focus (the old one has left or dimmed);
 - nothing outside the safe area or under the captions;
-- the mascot is alive in every still;
+- the mascot looks consistent and calm in every still (the expression fits; blink and a small idle are enough; do not add acting just to look busy);
 - the card enters and leaves smoothly.
 Fix problems now, while a render takes seconds. With `owner` on, `owner-feedback` pre-reviews the same samples (its Animation block).
 

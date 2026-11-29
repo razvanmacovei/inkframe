@@ -13,7 +13,7 @@ source, and render checks that draw each declared layer alone. The primitives th
 |---|---|---|---|
 | `motion.fields` | check | `tools/motion/fields.py` | a malformed `lead`, `action`, `holds` or `hook`; the same lead on two beats in a row; a lead over `leadMaxS` without `lead.hold`; physical phases that do not increase on distinct frames |
 | `motion.lint` | design | `tools/motion/lint.py` | camera moves without `purpose` and `landsOn`, pushes over the bound, cuts under `cutMinS` without a stated purpose, chained punch-ins, motion stretched over the beat, long entrances, shared starts, everything at once, squash over the cap, motion declared on text, Float, the same Title plus Tag build, no declared layer |
-| `motion.principal` | qa | `tools/motion/principal.py` | a stretch longer than `gapMaxS` with no credited motion inside a scene (declared holds excepted); only decisive moves (at most `decisiveMaxS`) earn credit |
+| `motion.principal` | qa | `tools/motion/principal.py` | a stretch longer than `gapMaxS` with no credited motion inside a scene (declared holds excepted; a standing mascot with no declared action is skipped); only decisive moves (at most `decisiveMaxS`) earn credit |
 | `motion.simultaneity` | qa | same render | more than `simultaneityMax` layers starting together with the same duration inside a beat |
 | `motion.relay` | qa | same render | a lead not on screen in time, an outgoing lead that neither exits nor dims, a lead on screen too long |
 | `motion.opening` | qa | `tools/motion/opening.py` | no change inside the focal region in the first `openingS` seconds or in a `hook` beat |
@@ -54,7 +54,7 @@ measured in the studied engine (a 1280-unit plane at 30 fps, rescaled where it i
 | `wideShare` | 0.9 | theirs | a layer whose painted box spans this share of the width earns nothing |
 | `windowS` | 2.25 | theirs | rolling window length |
 | `stepS` | 0.25 | theirs | rolling window step |
-| `gapMaxS` | 2.5 | theirs | longest stretch with no credited motion (the qa pixel check allows 5 s and counts camera drift) |
+| `gapMaxS` | 5 | ours | longest stretch with no credited motion on a prop, an information layer, or an acting mascot (a standing mascot does not fail the gap; the qa pixel check allows 8 s and counts camera drift) |
 | `decisiveMaxS` | 1.0 | ours | a move earns credit only when it lasts at most this long (theirs: entrances 0.11 to 0.28 s, exits up to 0.53 s, a whole gesture about 0.84 s) |
 | `moveFloor` | 0.25 | ours | a run of motion is split into moves where its step falls under this share of its peak (settles and holds are not travel) |
 | `simultaneityMax` | 2 | ours | layers allowed to share a start and a duration in one beat |

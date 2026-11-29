@@ -8,6 +8,7 @@ let frame = 0;
 vi.mock('remotion', async (orig) => ({...(await orig<typeof import('remotion')>()), useCurrentFrame: () => frame}));
 
 const {Character} = await import('../../src/draw/Character');
+const {T} = await import('../../src/tokens');
 type P = React.ComponentProps<typeof Character>;
 
 const at = (f: number, p: P) => {
@@ -15,9 +16,13 @@ const at = (f: number, p: P) => {
   return renderToStaticMarkup(<svg>{React.createElement(Character, p)}</svg>);
 };
 
-// the same motion Character computes (seed 'ch', breathe true)
-const bobAt = (f: number) => Math.sin(f / 9 + 2) * 4;
-const inhaleAt = (f: number) => (1 - Math.cos((f / 105) * Math.PI * 2 + 2)) / 2;
+// the same motion Character computes (seed 'ch', breathe true), from theme tokens
+const timing = T.timing as {bobAmp?: number; bobPeriodFrames?: number; breathFrames?: number};
+const bobAmp = typeof timing.bobAmp === 'number' ? timing.bobAmp : 1;
+const bobPeriod = typeof timing.bobPeriodFrames === 'number' && timing.bobPeriodFrames > 0 ? timing.bobPeriodFrames : 56;
+const breathFrames = typeof timing.breathFrames === 'number' && timing.breathFrames > 0 ? timing.breathFrames : 105;
+const bobAt = (f: number) => Math.sin((f / bobPeriod) * Math.PI * 2 + 2) * bobAmp;
+const inhaleAt = (f: number) => (1 - Math.cos((f / breathFrames) * Math.PI * 2 + 2)) / 2;
 const breathAt = (f: number) => `translate(0,-70) scale(${1 + 0.012 * inhaleAt(f)},${1 + 0.026 * inhaleAt(f)}) translate(0,70)`;
 
 const TIE = <rect data-tie="" x={-8} y={-188} width={16} height={60} />;

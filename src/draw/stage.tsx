@@ -14,11 +14,12 @@
 //   Z, zone() the layout grid with safe areas (theme tokens "layout"): title, mascot, diagram,
 //             mascotR, diagramL, center, safe. `Fit` scales a drawing into a zone box.
 //   LiveMascot
-//             the theme's mascot, never standing still: breathing, blinking, bob, hair follow-through,
-//             head tilt, squash and stretch on every expression or pose change (with a small
-//             anticipation dip before it), arm poses that blend, and moves with anticipation (or a
-//             walk for long ones). In a beat with a storyboard (useStoryboard) it starts from the
-//             planned expression, pose and position of its character unless the shot says otherwise.
+//             the theme's mascot, calm by default: a small idle bob and breath, blinks, and a little
+//             hair follow-through. Walks, squash, anticipation and hair kicks run only when a key
+//             changes pose or position (x, y, arms, legs, walk, jump), not on expression or look
+//             alone. Moves with anticipation, or a walk for long ones. In a beat with a storyboard
+//             (useStoryboard) it starts from the planned expression, pose and position of its
+//             character unless the shot says otherwise.
 //   Stage     the scene-level layer (SceneDef.stage) that persists across beats: the mascot lives
 //             there, so a new beat changes what it does instead of cutting it away and back.
 //
@@ -353,6 +354,10 @@ export type MascotKey = Partial<{
 }>;
 type MascotState = Required<Omit<MascotKey, 'walk' | 'jump'>>;
 
+/** A key that changes the body (pose or position). Expression, look, tilt, scale and flip are not. */
+export const isBodyKey = (k: MascotKey): boolean =>
+  k.walk === true || k.jump === true || k.x !== undefined || k.y !== undefined || k.arms !== undefined || k.legs !== undefined;
+
 /**
  * What LiveMascot's `over` gets each frame. The first six are the placement (feet at x, y, scale s);
  * the rest is the body motion of the Character as drawn this frame (the theme's seed and props
@@ -376,12 +381,13 @@ export type OverState = {
 const OverSlot: React.FC<{draw: () => React.ReactNode}> = ({draw}) => <>{draw()}</>;
 
 /**
- * The mascot with life: give a timeline of keys [frame, changes] (frames relative to the component).
- * Between keys it breathes, bobs, blinks, its hair lags behind the body (follow-through) and the eyes
- * drift a little. On each key: an anticipation dip 4 frames before, then squash and stretch; arms blend
- * to the new pose; a change of x moves with anticipation and overshoot, or walks when `walk: true` (or
- * when the move is over 260 px). `enter` brings it in (pop, rise, slideL, slideR, walkL, walkR) and
- * `exitAt` takes it out with `exit`. `mascot={false}` animates a plain Character with the `char` props.
+ * The mascot, calm by default: give a timeline of keys [frame, changes] (frames relative to the component).
+ * Between keys it keeps a small idle (bob, breath, blinks, a little hair follow-through). On a key that
+ * changes pose or position (x, y, arms, legs, walk, jump), not expression or look alone: an anticipation
+ * dip 4 frames before, then squash and stretch, and a hair kick; arms blend to the new pose; a change of
+ * x moves with anticipation and overshoot, or walks when `walk: true` (or when the move is over 260 px).
+ * `enter` brings it in (pop, rise, slideL, slideR, walkL, walkR) and `exitAt` takes it out with `exit`.
+ * `mascot={false}` animates a plain Character with the `char` props.
  */
 /** Frames over which a finished walk settles: the stride eases out, a change of facing turns.
  *  Theme token timing.walkSettle (default true); false keeps the older one-frame snap (parity renders). */
@@ -448,6 +454,7 @@ export const LiveMascot: React.FC<{
   let armsAt = -Infinity;
   let armsFrom: Arms = base.arms;
   let jumpAt = -Infinity;
+  let lastBody = false;
   const ordered = orderedKeys(keys);
   for (const [kf, k] of ordered) {
     if (kf > f) break;
@@ -462,11 +469,13 @@ export const LiveMascot: React.FC<{
       armsAt = kf;
     }
     if (k.jump) jumpAt = kf;
+    lastBody = isBodyKey(k);
     cur = {...cur, ...(Object.fromEntries(Object.entries(k).filter(([n]) => n !== 'walk' && n !== 'jump')) as Partial<MascotState>)};
     lastKey = kf;
   }
-  // the next key (for the anticipation dip before it)
+  // the next key (for the anticipation dip before a body key)
   const next = ordered.find(([kf]) => kf > f);
+  const nextBody = !!(next && isBodyKey(next[1]));
   // position: anticipation move or walk
   const dist = Math.hypot(cur.x - moveFrom.x, cur.y - moveFrom.y);
   const moveDur = moveWalk ? Math.max(24, Math.round(dist / 9)) : 20;
@@ -497,29 +506,29 @@ export const LiveMascot: React.FC<{
       flip = cur.x < moveFrom.x;
     }
   }
-  // squash and stretch: after each key, and a dip 4 frames before the next one (anticipation)
+  // squash and stretch: after a body key, and a dip 4 frames before the next body key (anticipation)
   const since = f - lastKey;
   let sq = 0;
-  if (since >= 0 && since < 16) {
+  if (lastBody && since >= 0 && since < 16) {
     const u = since / 16;
     sq = u < 0.3 ? -0.07 * Math.sin((u / 0.3) * Math.PI / 2) : u < 0.65 ? -0.07 + (0.07 * 1.6 * (u - 0.3)) / 0.35 : 0.042 * (1 - (u - 0.65) / 0.35);
   }
-  if (next && next[0] - f <= 4 && next[0] - f > 0) sq = -0.035 * (1 - (next[0] - f) / 4);
+  if (nextBody && next && next[0] - f <= 4 && next[0] - f > 0) sq = -0.035 * (1 - (next[0] - f) / 4);
   // a jump: up 70 px and back with gravity
   let jy = 0;
   const jt = f - jumpAt;
   if (jt >= 0 && jt < 18) jy = -70 * 4 * (jt / 18) * (1 - jt / 18);
   // arm blend over 7 frames
   const armsK = clamp01((f - armsAt) / 7);
-  // follow-through: the hair lags the bob and swings after each key, the head tilts on curiosity
-  const kick = since >= 0 && since < 40 ? 16 * Math.exp(-since / 9) * Math.sin(since * 0.55) : 0;
+  // follow-through: a small idle sway, plus a kick only after a body key; the head tilts on curiosity
+  const kick = lastBody && since >= 0 && since < 40 ? 16 * Math.exp(-since / 9) * Math.sin(since * 0.55) : 0;
   const fi = idleFrame(f);
-  const hairSway = 5 * Math.sin(fi / 9 + 3 - 1.3) + kick + (moveAt > -Infinity && mt < 1 ? (cur.x > moveFrom.x ? -10 : 10) : 0);
+  const hairSway = 1.5 * Math.sin(fi / 9 + 3 - 1.3) + kick + (moveAt > -Infinity && mt < 1 ? (cur.x > moveFrom.x ? -10 : 10) : 0);
   const wantTilt = cur.tilt || (cur.expr === 'curious' ? 6 : cur.expr === 'worried' ? -4 : cur.expr === 'smug' ? 5 : 0);
   const prevTilt = prev.tilt || (prev.expr === 'curious' ? 6 : prev.expr === 'worried' ? -4 : prev.expr === 'smug' ? 5 : 0);
   const tilt = prevTilt + (wantTilt - prevTilt) * Easing.inOut(Easing.cubic)(clamp01(since / 10));
-  // eye drift: small saccades every ~2 s
-  const look = cur.look + 0.25 * Math.sign(Math.sin(fi / 61 + 1.7)) * (Math.abs(Math.sin(fi / 61 + 1.7)) > 0.6 ? 1 : 0);
+  // look stays where the key set it; no idle saccade (it read as fidgeting)
+  const look = cur.look;
   // enter and exit
   let pose: Pose = REST;
   let ex = 0;
@@ -553,7 +562,7 @@ export const LiveMascot: React.FC<{
   // a walk-in from outside the frame crosses its edge on purpose: not judged by the framing check
   const role = framing === 'key' && ex !== 0 ? 'free' : framing;
   const props: CharProps = {
-    ...char, x: X, y: Y, s: cur.s, flip, expr: cur.expr, arms: cur.arms, legs, look, tilt, hairSway, armsFrom, armsK, breathe: char.breathe ?? 0.8,
+    ...char, x: X, y: Y, s: cur.s, flip, expr: cur.expr, arms: cur.arms, legs, look, tilt, hairSway, armsFrom, armsK, breathe: char.breathe ?? 0.25,
     ...(walkK < 1 ? {walkK} : {}),
   };
   const body = mascot ? <Mascot {...props} /> : <Character {...props} />;
