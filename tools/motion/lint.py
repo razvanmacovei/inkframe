@@ -26,10 +26,10 @@ import sys
 from pathlib import Path
 
 try:
-    from motion.common import Report, beat_spans, components, ctx, load_json, scene_map, settings, shot_sources, strip_comments
+    from motion.common import Report, beat_spans, components, ctx, declared_layers, load_json, scene_map, settings, shot_sources, strip_comments
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from motion.common import Report, beat_spans, components, ctx, load_json, scene_map, settings, shot_sources, strip_comments
+    from motion.common import Report, beat_spans, components, ctx, declared_layers, load_json, scene_map, settings, shot_sources, strip_comments
 
 CAM = re.compile(r"<(Camera|ZoomIn|Pan)\b((?:[^<>]|=>|\{[^{}]*\})*)>", re.S)
 TAG = re.compile(r"<([A-Z][A-Za-z0-9]*)\b((?:[^<>]|=>|\{[^{}]*\}|\{\{[^{}]*\}\})*?)/?>", re.S)
@@ -253,8 +253,8 @@ def check(src: str, s: dict, fps: int = 30, spans: dict | None = None, words: li
             built = sum(1 for b in shots if "<Title" in b and "<Tag" in b)
             if built / len(shots) >= share:
                 rep.warn(f"[same-build] scene {sid}: {built} of {len(shots)} shots are the same Title plus Tag build")
-    if "motion={{" not in src and "<Lead" not in src:
-        rep.warn("[undeclared] no layer declares motion (motion={{id, role, reason}}): the principal-motion check credits nothing")
+    if not declared_layers(src) and "<Lead" not in src:
+        rep.warn("[undeclared] no layer declares motion (motion={{id, role, reason}} or motion={Ident}): the principal-motion check credits nothing")
     scene_of = {}
     for sid, sc in scene_map(src).items():
         for n in sc.get("shots") or []:

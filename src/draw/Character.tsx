@@ -2,7 +2,7 @@ import React, {useContext} from 'react';
 import {useCurrentFrame} from 'remotion';
 import {C, STROKE} from '../theme';
 import {T} from '../tokens';
-import {RCircle, RCurve, RPoly, RRect} from './rough';
+import {CharacterBoil, RCircle, RCurve, RPoly, RRect} from './rough';
 import {solveArm, solveLeg, V} from './contact';
 import {idleFrame} from '../motion/isolate';
 import {blinkAt, levelAt, mouthOpen, Mood, MOOD_EXPR} from '../motion/face';
@@ -425,11 +425,13 @@ export const Character: React.FC<CharProps> = (props) => {
 
   if (headOnly) {
     return (
-      <g transform={tr} {...rig('character')}>
-        <g transform={`translate(0,${by})`} {...rig('bob')}>
-          {tag ? <g data-rig="head">{head}</g> : head}
+      <CharacterBoil>
+        <g transform={tr} {...rig('character')}>
+          <g transform={`translate(0,${by})`} {...rig('bob')}>
+            {tag ? <g data-rig="head">{head}</g> : head}
+          </g>
         </g>
-      </g>
+      </CharacterBoil>
     );
   }
 
@@ -452,6 +454,7 @@ export const Character: React.FC<CharProps> = (props) => {
   const coat = labcoat ? C.white : shirt;
 
   return (
+    <CharacterBoil>
     <g transform={tr} {...rig('character')}>
       <g transform={`translate(0,${by})`} {...rig('bob')}>
         {/* legs */}
@@ -503,5 +506,6 @@ export const Character: React.FC<CharProps> = (props) => {
         {bodyOverlay != null && <g transform={breath} {...rig('body-overlay')}>{bodyOverlay}</g>}
       </g>
     </g>
+    </CharacterBoil>
   );
 };

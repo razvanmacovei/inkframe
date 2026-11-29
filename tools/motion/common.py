@@ -96,8 +96,15 @@ def scene_seq_start(tl: dict, idx: int) -> int:
 
 # ------------------------------------------------------------------ shot source
 DECL = re.compile(r"^(?:export\s+)?const\s+([A-Z][A-Za-z0-9_]*)\b[^=]*=", re.M)
-MOTION = re.compile(r"motion=\{\{\s*([^}]*)\}\}")
+MOTION_INLINE = re.compile(r"motion=\{\{\s*([^}]*)\}\}")
+MOTION_REF = re.compile(r"motion=\{([A-Za-z_][A-Za-z0-9_]*)\}")
+# `const PIP = { ... }` or `export const PIP = { ... }`, including a type annotation.
+CONST_OBJ = re.compile(
+    r"(?:export\s+)?const\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::[^=]+)?=\s*\{([^}]*)\}",
+    re.S,
+)
 LEADTAG = re.compile(r"<Lead\b([^>]*)>", re.S)
+MOTION = MOTION_INLINE  # backward compatible alias
 ID = re.compile(r"^[A-Za-z0-9_-]+$")
 KV = re.compile(r"(\w+)\s*:\s*(?:'([^']*)'|\"([^\"]*)\")")
 
@@ -148,6 +155,27 @@ def _kv(s: str) -> dict:
     return {k: a or b for k, a, b in KV.findall(s)}
 
 
+def motion_consts(src: str) -> dict[str, dict]:
+    """Top-level (or file-scope) `const Name = { id, role, reason }` objects in shot source."""
+    out: dict[str, dict] = {}
+    for m in CONST_OBJ.finditer(src):
+        kv = _kv(m.group(2))
+        if "id" in kv:
+            out[m.group(1)] = kv
+    return out
+
+
+def motion_decls(block: str, consts: dict[str, dict] | None = None) -> list[dict]:
+    """Motion declarations in a source block: inline `motion={{...}}` and `motion={Ident}` resolved via `consts`."""
+    found = [_kv(m.group(1)) for m in MOTION_INLINE.finditer(block)]
+    consts = consts or {}
+    for m in MOTION_REF.finditer(block):
+        ref = consts.get(m.group(1))
+        if ref:
+            found.append(ref)
+    return found
+
+
 @dataclass
 class Layer:
     id: str
@@ -159,7 +187,8 @@ class Layer:
 
 
 def declared_layers(src: str) -> list[Layer]:
-    """Every layer that declares motion (`motion={{id, role, reason}}`, or a <Lead id=...>), with the
+    """Every layer that declares motion (`motion={{id, role, reason}}`, `motion={Ident}` for a
+    const Ident = {id, role, reason} in the shot sources, or a <Lead id=...>), with the
     component, scene and beat it belongs to."""
     comps = components(src)
     scenes = scene_map(src)
@@ -170,8 +199,9 @@ def declared_layers(src: str) -> list[Layer]:
         if sc["stage"]:
             where.setdefault(sc["stage"], (sid, None))
     out, seen = [], set()
+    consts = motion_consts(src)
     for name, block in comps.items():
-        found = [_kv(m.group(1)) for m in MOTION.finditer(block)]
+        found = motion_decls(block, consts)
         for m in LEADTAG.finditer(block):
             attrs = dict(re.findall(r"(\w+)=['\"]([^'\"]*)['\"]", m.group(1)))
             if "id" in attrs:
