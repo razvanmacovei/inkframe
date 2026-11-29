@@ -19,6 +19,8 @@ import {MascotStyleProvider} from './mascot';
 import {FPS, T} from './tokens';
 import {ISOLATING, IsolateStyle} from './motion/isolate';
 import {FRAMING_PROBE, FramingProbe} from './framing';
+import {CONTACT_PROBE, ContactProbe} from './contactProbe';
+import {RigTag} from './draw/rig';
 import {driftAt} from './drift';
 import type {Scene, ScriptMeta, ShotDef, Timeline} from './types';
 
@@ -292,6 +294,8 @@ export const MainVideo: React.FC = () => {
   const {durationInFrames} = useVideoConfig();
   return (
     <MascotStyleProvider value={META.mascot}>
+    {/* the contact probe measures rig parts (a lying head, a seated torso): the rig tags are on only then */}
+    <RigTag.Provider value={CONTACT_PROBE}>
     <AbsoluteFill style={{background: C.paper}}>
       {TL.scenes.map((sc, i) => {
         const from = i === 0 ? 0 : fr(sc.start);
@@ -322,6 +326,7 @@ export const MainVideo: React.FC = () => {
       {!NO_CAPTIONS && <Captions />}
       {ISOLATING && <IsolateStyle />}
       {FRAMING_PROBE && <FramingProbe short={SHORT} />}
+      {CONTACT_PROBE && <ContactProbe />}
       {HAS_MIX && <Audio src={staticFile('mix.wav')} />}
       {!HAS_MIX && <Audio src={staticFile('narration.wav')} />}
       {!HAS_MIX && HAS_SFX && <Audio src={staticFile('sfx.wav')} />}
@@ -338,6 +343,7 @@ export const MainVideo: React.FC = () => {
         }}
       />}
     </AbsoluteFill>
+    </RigTag.Provider>
     </MascotStyleProvider>
   );
 };

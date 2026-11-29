@@ -1,6 +1,6 @@
 {
   "name": "qa",
-  "description": "Render checks: streams, runtime, loudness, frame checks, motion density, pops, label fit, contact, framing, rig, contact sheets",
+  "description": "Render checks: streams, runtime, loudness, frame checks, motion density, pops, label fit, contact, physics contact, framing, rig, full-resolution review, contact sheets",
   "requires": [],
   "defaults": {
     "longMinS": 420,
@@ -28,6 +28,7 @@
     "characterTags": ["Character"],
     "zoomRange": [1.0, 2.2],
     "framingEvery": 3,
+    "contactEvery": 10,
     "rhythm": {"strict": false, "targetWpm": [130, 165], "windowS": 30, "maxWindowWpm": 185, "breathS": 0.6, "maxNoBreathS": 30,
                "minGapSpread": 0.06, "numbersWindowS": 60, "maxNumbersPerMin": 10, "maxNumbersPerBeat": 2, "minShotS": 1.5,
                "maxLabelsPerShot": 2, "minSlowPerScene": 1, "maxVoiceSpeed": 1.0}
@@ -47,6 +48,10 @@
      "help": "rig check of the theme's Mascot: everything drawn beside the Character moves with the body (bodyOverlay, headOverlay) or is marked Static"},
     {"name": "framing", "run": ["tsx", "cli/framing.ts"], "args": "<video> [--every N] [--from S] [--to S]",
      "help": "framing check on sampled frames (camera moves included): labels inside title-safe, no text cut by the frame or the letterbox, no key element or prop cut (data-frame=\"bleed\" scenery may run off), captions inside action-safe"},
+    {"name": "contactcheck", "run": ["tsx", "cli/contact.ts"], "args": "<video> [--every N] [--from S] [--to S] [--dump]",
+     "help": "contact and physics check on sampled frames: lying heads on their pillows, bodies and objects on their supports (gravity), covers across mattresses, held props in hand, every wire attached at both ends, occlusion and head scale (data-contact, data-anchor, data-wire; docs/contact.md)"},
+    {"name": "framereview", "run": ["python", "tools/framereview.py"], "args": "export|gate <video> [--file f]",
+     "help": "full-resolution frame review: three full-size frames per beat and a review sheet (viewed, contact, scene logic) that the gate qa.review requires for the current render"},
     {"name": "rhythm", "run": ["python", "tools/rhythm.py"], "args": "<video> [--script]",
      "help": "rhythm check: words per minute (overall and per window), breaths, beat pause spread, numbers per minute, short shots, labels per shot; --script checks the plan before any voice"},
     {"name": "fontmetrics", "run": ["python", "tools/fontmetrics.py"], "args": "[fonts-dir]",
@@ -54,6 +59,8 @@
   ],
   "gates": [
     {"stage": "qa", "id": "qa.framing", "run": ["tsx", "cli/framing.ts", "--gate"]},
+    {"stage": "qa", "id": "qa.contact", "run": ["tsx", "cli/contact.ts", "--gate"]},
+    {"stage": "qa", "id": "qa.review", "run": ["python", "tools/framereview.py", "gate"]},
     {"stage": "check", "id": "qa.rhythm-plan", "run": ["python", "tools/rhythm.py", "--gate", "--script"], "severity": "warn"},
     {"stage": "qa", "id": "qa.rhythm", "run": ["python", "tools/rhythm.py", "--gate"], "severity": "warn"},
     {"stage": "check", "id": "qa.rig", "run": ["tsx", "tools/rigcheck.mjs"], "severity": "warn"}

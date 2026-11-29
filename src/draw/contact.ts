@@ -123,3 +123,70 @@ export const checkBike = (steps = 72): ContactIssue[] => {
   if (rx < BIKE.seatX[0] || rx > BIKE.seatX[1]) issues.push({what: 'rider beside the seat', angle: 0, gap: 0});
   return issues;
 };
+
+// ---------------------------------------------------------------- support, lying poses, attached props
+// Contact by construction (lesson L21 of the first channel, 2026-11-29: a head floated above a lab bed and
+// sensor wires ended in the air, and no check measured either). Everything a body or a prop rests on is
+// an anchor with a top edge; things are placed FROM their anchors with these solvers, never nudged by eye.
+// The same anchors are declared in the drawing (data-anchor, data-contact, data-wire: src/contactProbe.tsx)
+// so the gate qa.contact (cli/contact.ts) measures the drawn result on sampled frames.
+
+export type Ellipse = {cx: number; cy: number; rx: number; ry: number};
+
+/** Center y of something of half-height `h` resting on a surface whose top is at `top`, sunk `give` px into it. */
+export const restY = (top: number, h: number, give = 0) => top - h + give;
+
+/** A pillow (an ellipse of radii rx, ry) lying on a mattress whose top is at `matTop`, `give` px pressed in. */
+export const pillowOn = (matTop: number, cx: number, rx: number, ry: number, give = 10): Ellipse => ({cx, cy: restY(matTop, ry, give), rx, ry});
+
+/** The center of a head of radius r resting on the pillow's top, sunk `sink` px (default a fifth of r), dx along it. */
+export const headOnPillow = (p: Ellipse, r: number, sink = 0.2 * r, dx = 0): V => [p.cx + dx, p.cy - p.ry + sink - r];
+
+/** Rig distance from the feet origin to the head center and to the hips (character units, scale 1). */
+export const RIG_HEAD = 300;
+export const RIG_HIP = 70;
+
+/**
+ * The rotation (degrees, negative: the feet point right) that lays a Character of scale s with its head
+ * center at `head` down to hips resting at height `hipY` (the mattress top plus half the torso), clamped
+ * to [-90, -20]. With the result, lieFrom() gives the origin.
+ */
+export const lieAngle = (head: V, s: number, hipY: number): number => {
+  const d = (RIG_HEAD - RIG_HIP) * s;
+  const k = Math.max(-1, Math.min(1, (hipY - head[1]) / d));
+  return Math.max(-90, Math.min(-20, -(Math.acos(k) * 180) / Math.PI));
+};
+
+/**
+ * The Character origin (its feet, as passed to translate) for a lying pose rotated `rot` degrees whose
+ * head center lands exactly on `head`. SVG rotate(rot) maps the head (0, -300 s) to (300 s sin, -300 s cos).
+ */
+export const lieFrom = (head: V, s: number, rot: number): V => {
+  const a = (rot * Math.PI) / 180;
+  const d = RIG_HEAD * s;
+  return [head[0] - d * Math.sin(a), head[1] + d * Math.cos(a)];
+};
+
+/** A point on a circle of center c and radius r at screen angle `deg` (0 = right, -90 = up). */
+export const onCircle = (c: V, r: number, deg: number): V => {
+  const t = (deg * Math.PI) / 180;
+  return [c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r];
+};
+
+/**
+ * The polyline of a cable hanging between two attached ends: it leaves `a` going up by `rise` px (a lead
+ * lifted off a head), sags `sag` px below the straight line in the middle (gravity), and arrives at `b`.
+ * Both ends are exactly a and b: a wire built from it can never end in the air.
+ */
+export const hangWire = (a: V, b: V, sag = 60, rise = 0, n = 16): V[] => {
+  const pts: V[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const x = a[0] + (b[0] - a[0]) * t;
+    const y = a[1] + (b[1] - a[1]) * t + sag * 4 * t * (1 - t) - rise * Math.sin(Math.PI * Math.min(1, t * 2.5)) * (1 - t);
+    pts.push([x, y]);
+  }
+  pts[0] = a;
+  pts[n] = b;
+  return pts;
+};

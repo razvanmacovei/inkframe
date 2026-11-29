@@ -62,9 +62,15 @@ Then the part that cannot be automated. **Look at every contact sheet** (the ind
 1. The tile shows what the beat says. No leftover from a previous beat, no empty background.
 2. No text cut off at an edge. No label or prop under the captions.
 3. Captions are readable against the background, and the highlighted word is the spoken one.
-4. The mascot looks right: the expression fits and changes from tile to tile, nothing floats, nothing overlaps. Contact: every character touches what it uses.
+4. The mascot looks right: the expression fits and changes from tile to tile, nothing floats, nothing overlaps. Contact: every character touches what it uses. The sheets are an overview only: contact is judged on the full-size frames of the review above.
 5. Variety: no two neighbouring tiles with the same composition.
 6. The palette and fonts look like every other video of the project; no prop teleported between neighbouring tiles of a scene; at most one reacting object per scene; a static hold the motion report names is a real hold, not a chapter card.
+
+**Full-resolution review and scene logic (gate `qa.review`).** Contact sheets are 480 px tiles: a head 20 px off its pillow or a wire that stops short of its plug does not show on them. After every render run `inkframe framereview export <video>`: three full-size frames per beat in `build/qa/fullres/` and the sheet `build/qa/review.md`. Open every frame at full size, and per beat tick `viewed`, `contact` (heads on pillows, bodies on their supports, hands on held items, feet on the floor, wires attached at both ends, nothing floating or interpenetrating, plausible scale and occlusion) and `logic` (the drawing shows what the narration line says), with `ok` or `FIX: <what>`. The gate fails on a missing sheet, a sheet of another render, an unticked row or an open FIX.
+
+**Contact gate (`qa.contact`).** `inkframe contactcheck <video>` measures every declared contact on sampled frames (`build/qa/contact.txt`). A FAIL line names the beat, the time, the element and the rule.
+
+**The self-fixing loop** (every contact, physics or scene-logic error, from a gate, the review or the owner; `docs/contact.md`): 1. detect (beat, time, element, rule); 2. fix the shot from its anchors, never by nudging numbers; 3. patch the root cause in the engine (the prop, pose or layout rule that allowed it) so the class of error cannot recur; 4. add a regression test in the engine; 5. re-run the check, re-export and re-review, then the gates. Record the lesson.
 
 Run QA a second time early in the beats to catch entrance problems (`inkframe qa <video> --at 0.15`). For anything suspicious pull the full-size frame (`inkframe frame <video> <seconds>`). Also check by hand:
 - The first seconds: something is already moving in the first half second and the hook is on screen.
@@ -79,7 +85,7 @@ The agent cannot hear. Say so in the report, and list in `status.md` what a huma
 ## 6. Fix and repeat
 | Changed | Re-run |
 |---|---|
-| A shot | `typecheck`, `design`, `render`, `qa` |
+| A shot | `typecheck`, `design`, `render`, `qa` (with `qa.contact`), `framereview export` and the review |
 | Narration text | the advisors (with `script` on), `voice`, `sound`, `render`, `docs`, `qa` |
 | Only the sound | `sound`, `mux`, `qa` |
 | A thumbnail | `stills` (and `thumbcheck` with `thumbnail` on) |

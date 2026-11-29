@@ -5,7 +5,7 @@ import {idleFrame} from '../motion/isolate';
 import {Character, CharProps, Head} from './Character';
 import {Mascot} from '../slots';
 import {RCircle, RCurve, RPoly, RRect} from './rough';
-import {BIKE, bikePedals, bikeRider, bikeTargets, V} from './contact';
+import {BIKE, bikePedals, bikeRider, bikeTargets, V, type Ellipse, hangWire, headOnPillow, lieAngle, lieFrom, pillowOn, restY} from './contact';
 
 /** `bleed`: the prop deliberately runs off the frame in this shot (a giant close-up), so the framing check skips it. */
 type P = {x?: number; y?: number; s?: number; rot?: number; bleed?: boolean};
@@ -106,20 +106,32 @@ export const Bubble: React.FC<P & {w?: number; h?: number; think?: boolean; tail
 );
 
 // ---------------------------------------------------------------- bedroom
+/** Bed geometry in bed units (floor at y 130, the mattress top at -10): the anchors everything is solved from. */
+export const BED = {matTop: -10, pillow: pillowOn(-10, -240, 90, 40, 10), headS: 0.62};
+/** Where the sleeper's head center lands in Bed (bed units): on the pillow, by construction. */
+export const bedHead = (): V => headOnPillow(BED.pillow, 96 * BED.headS, 0.2 * 96 * BED.headS, 8);
+
 export const Bed: React.FC<P & {sleeper?: CharProps | null; blanket?: string; flail?: boolean}> = ({sleeper = {}, blanket = C.blanket, flail, ...p}) => {
   const f = useCurrentFrame();
   const kick = flail ? Math.sin(f * 0.8) * 18 : 0;
+  const pil = BED.pillow;
+  const [hx, hy] = bedHead();
   return (
     <g transform={T(p)} {...framed(p, 'Bed')}>
       {/* frame */}
       <RRect x={-380} y={-120} w={60} h={250} fill={C.wood} seed="bedhead" r={12} />
       <RRect x={-340} y={30} w={720} h={70} fill={C.woodDark} seed="bedbase" />
       <RRect x={320} y={-20} w={50} h={150} fill={C.wood} seed="bedfoot" r={10} />
-      <RRect x={-330} y={-10} w={680} h={60} fill={C.white} seed="mattress" r={14} />
-      {/* pillow */}
-      <RCircle cx={-240} cy={-36} r={90} ry={40} fill={C.paper} seed="pillow" />
+      <g data-anchor="mattress">
+        <RRect x={-330} y={BED.matTop} w={680} h={60} fill={C.white} seed="mattress" r={14} />
+      </g>
+      {/* pillow: rests on the mattress (pillowOn) */}
+      <g data-anchor="pillow" data-contact="rest" data-contact-to="mattress" data-contact-id="bed-pillow">
+        <RCircle cx={pil.cx} cy={pil.cy} r={pil.rx} ry={pil.ry} fill={C.paper} seed="pillow" />
+      </g>
       {sleeper && (
-        <g transform={`translate(-232,-104) rotate(-14) scale(0.62)`}>
+        // the head rests on the pillow (headOnPillow), never placed by eye
+        <g transform={`translate(${hx},${hy}) rotate(-14) scale(${BED.headS})`} data-contact="head" data-contact-to="pillow" data-contact-id="bed-sleeper">
           {sleeper.hair === undefined ? (
             // no look given: the theme's mascot is in bed
             <Mascot headOnly bob={false} expr={sleeper.expr ?? 'asleep'} look={sleeper.look ?? 0} {...(sleeper.seed ? {seed: sleeper.seed} : {})} />
@@ -128,11 +140,81 @@ export const Bed: React.FC<P & {sleeper?: CharProps | null; blanket?: string; fl
           )}
         </g>
       )}
-      {/* blanket */}
-      <g transform={`translate(0,${-kick * 0.3}) rotate(${kick * 0.08})`}>
+      {/* blanket: lies on the mattress up to the chin */}
+      <g transform={`translate(0,${-kick * 0.3}) rotate(${kick * 0.08})`} data-contact="cover" data-contact-to="mattress" data-contact-id="bed-blanket">
         <RPoly pts={[[-150, -70], [330, -60], [350, 40], [-150, 40]]} fill={blanket} seed="blanket" amp={3} />
         <RCurve pts={[[-150, -50], [330, -42]]} sw={5} stroke={C.blanketDark} seed="blanketline" />
         {flail && <RCircle cx={360 + kick} cy={-60} r={26} ry={18} fill={C.ink} seed="kickfoot" />}
+      </g>
+    </g>
+  );
+};
+
+/**
+ * A pillow lying on a surface whose top is at y (a mattress, a sofa, a floor): its bottom presses `give` px
+ * in. Declares itself an anchor ("pillow") and a contact resting on `on` (default "mattress").
+ */
+export const Pillow: React.FC<{x: number; y: number; rx?: number; ry?: number; give?: number; on?: string; fill?: string; seed?: string}> = ({
+  x, y, rx = 90, ry = 38, give = 10, on = 'mattress', fill = C.paper, seed = 'pillow',
+}) => {
+  const p = pillowOn(y, x, rx, ry, give);
+  return (
+    <g data-anchor="pillow" data-contact="rest" data-contact-to={on} data-contact-id={seed}>
+      <RCircle cx={p.cx} cy={p.cy} r={p.rx} ry={p.ry} fill={fill} seed={seed} sw={6} />
+    </g>
+  );
+};
+
+/**
+ * A wire, cable, cord or lead attached at both ends: it leaves `from` (lifted by `rise`), sags `sag` px under
+ * its own weight and arrives at `to` (contact.ts hangWire), so it can never end in the air. Each end declares
+ * its anchor (`fromAnchor`, `toAnchor`: the data-anchor ids of what it plugs into) for the gate qa.contact.
+ */
+export const Wire: React.FC<{from: V; to: V; fromAnchor: string; toAnchor: string; sag?: number; rise?: number; color?: string; sw?: number; id?: string; plug?: boolean}> = ({
+  from, to, fromAnchor, toAnchor, sag = 60, rise = 0, color = C.ink, sw = 4, id = 'wire', plug = false,
+}) => (
+  <g data-wire={id}>
+    <RCurve pts={hangWire(from, to, sag, rise)} sw={sw} stroke={color} seed={id} amp={0.5} />
+    <circle cx={from[0]} cy={from[1]} r={sw} fill={plug ? color : 'none'} data-contact="end" data-contact-to={fromAnchor} data-contact-id={`${id}:from`} />
+    <circle cx={to[0]} cy={to[1]} r={sw} fill={plug ? color : 'none'} data-contact="end" data-contact-to={toAnchor} data-contact-id={`${id}:to`} />
+  </g>
+);
+
+/**
+ * A character lying in bed: the head rests on `pillow` (headOnPillow), the body runs down to the mattress top
+ * `matTop` (lieAngle, lieFrom), and only the head shows (the body is under the blanket the caller draws after
+ * it; a half-plane at the neck hides the rest). `mascot` draws the theme's Mascot, else a Character with `char`.
+ * Declares the head contact for the gate qa.contact. Units are the caller's (a bed's own units).
+ */
+export const Lying: React.FC<{pillow: Ellipse; matTop: number; s?: number; sink?: number; mascot?: boolean; char?: Omit<CharProps, 'x' | 'y' | 's'>; id?: string}> = ({
+  pillow, matTop, s = 0.8, sink, mascot = true, char = {}, id = 'sleeper',
+}) => {
+  const clip = 'lying' + React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  const r = 96 * s;
+  const head = headOnPillow(pillow, r, sink ?? 0.22 * r);
+  const rot = lieAngle(head, s, restY(matTop, 48 * s));
+  const o = lieFrom(head, s, rot);
+  const a = (rot * Math.PI) / 180;
+  const u: V = [-Math.sin(a), Math.cos(a)];
+  const n: V = [head[0] + u[0] * (r - 4), head[1] + u[1] * (r - 4)];
+  const pv: V = [-u[1], u[0]];
+  const pts = [
+    [n[0] + pv[0] * 4000, n[1] + pv[1] * 4000],
+    [n[0] - pv[0] * 4000, n[1] - pv[1] * 4000],
+    [n[0] - pv[0] * 4000 - u[0] * 4000, n[1] - pv[1] * 4000 - u[1] * 4000],
+    [n[0] + pv[0] * 4000 - u[0] * 4000, n[1] + pv[1] * 4000 - u[1] * 4000],
+  ].map((q) => q.join(',')).join(' ');
+  return (
+    <g>
+      <defs>
+        <clipPath id={clip}>
+          <polygon points={pts} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        <g transform={`translate(${o[0]},${o[1]}) rotate(${rot})`} data-contact="head" data-contact-to="pillow" data-contact-id={id}>
+          {mascot ? <Mascot x={0} y={0} s={s} legs="sit" arms="down" expr="asleep" {...char} /> : <Character x={0} y={0} s={s} legs="sit" arms="down" expr="asleep" {...char} />}
+        </g>
       </g>
     </g>
   );
@@ -933,10 +1015,13 @@ export const Calendar: React.FC<P & {label: string; color?: string}> = ({label, 
 
 export const Cot: React.FC<P & {sleeper?: CharProps}> = ({sleeper, ...p}) => (
   <g transform={T(p)} {...framed(p, 'Cot')}>
-    <RRect x={-300} y={-10} w={600} h={40} fill="#7d8a5a" seed="cot" />
+    <g data-anchor="cot">
+      <RRect x={-300} y={-10} w={600} h={40} fill="#7d8a5a" seed="cot" />
+    </g>
     <RCurve pts={[[-260, 30], [-290, 110]]} sw={12} seed="cl1" />
     <RCurve pts={[[260, 30], [290, 110]]} sw={12} seed="cl2" />
-    <g transform="translate(-190,-70) rotate(-80) scale(0.55)">
+    {/* the head rests on the cot top (y -10), a little give: restY, never placed by eye */}
+    <g transform={`translate(-190,${restY(-10, 96 * 0.55, 6)}) rotate(-80) scale(0.55)`} data-contact="head" data-contact-to="cot" data-contact-id="cot-sleeper">
       <Head expr={sleeper?.expr ?? 'asleep'} hair="kid" hairColor="#8a5a2b" skin={C.skin} seed="kidcot" look={0} />
     </g>
     <RPoly pts={[[-130, -60], [280, -50], [280, 0], [-130, 0]]} fill={C.red} seed="kidblanket" />
