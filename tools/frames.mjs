@@ -1,5 +1,6 @@
 // Fast shot check: bundle once, render one still per beat (at a fraction of the beat) for the
-// given scenes, and tile them into contact sheets.
+// given scenes, and tile them into contact sheets. index.txt lists each tile, with the beat's
+// storyboard summary when it has one.
 // Usage: inkframe frames <video> [scene ...] [--at 0.8] [--phone]
 //   --phone  tiles at phone size (360 px wide, 4 per row) into build/frames/phone_NN.jpg, for Shorts review
 // The bundle is built without the persistent webpack cache, in a temp folder that is deleted.
@@ -34,6 +35,20 @@ for (let i = 0; i < args.length; i++) {
   } else scenes.push(args[i]);
 }
 const tl = JSON.parse(fs.readFileSync(path.join(videoDir, 'timeline.json'), 'utf8'));
+// the beat's storyboard in a few words (shot, camera, expression, transition), the same summary as
+// src/storyboard.ts storyboardSummary; a beat without one is listed as before
+const script = JSON.parse(fs.readFileSync(path.join(videoDir, 'script.json'), 'utf8'));
+const storyLine = (sceneId, i) => {
+  const b = script.scenes?.find((s) => s.id === sceneId)?.beats?.[i];
+  const sb = b && typeof b === 'object' ? b.storyboard : null;
+  if (!sb || typeof sb !== 'object' || Array.isArray(sb)) return '';
+  const shot = sb.shot === 'close-up' ? 'closeup' : sb.shot ?? b.shot?.size;
+  const cam = typeof sb.camera === 'string' ? sb.camera : sb.camera?.move ? sb.camera.move + (sb.camera.on ? ` on ${sb.camera.on}` : '') : '';
+  const chars = Array.isArray(sb.characters) ? sb.characters.filter((c) => c && typeof c === 'object') : [];
+  const who = chars.find((c) => (c.id ?? 'mascot') === 'mascot') ?? chars[0];
+  const parts = [shot, cam, who?.expression, sb.transition && sb.transition !== 'cut' ? sb.transition : ''].filter((x) => typeof x === 'string' && x);
+  return parts.length ? `  [${parts.join(', ')}]` : '';
+};
 const fps = tl.fps ?? 30;
 const unknown = scenes.filter((s) => !tl.scenes.some((sc) => sc.id === s));
 if (unknown.length) {
@@ -75,7 +90,7 @@ for (const sc of tl.scenes) {
     const t = b.start + b.dur * at;
     const frame = Math.min(composition.durationInFrames - 1, Math.round(t * fps));
     await renderStill({composition, serveUrl, output: path.join(out, 'f', pad(n) + '.jpeg'), frame, imageFormat: 'jpeg', scale: 0.5, inputProps: {}});
-    lines.push(`${pad(n)}  ${sheetName} ${pad(Math.floor(n / perSheet) + 1, 2)} tile ${(n % perSheet) + 1}  ${t.toFixed(2)}s  ${sc.id}[${i}]  ${b.text}`);
+    lines.push(`${pad(n)}  ${sheetName} ${pad(Math.floor(n / perSheet) + 1, 2)} tile ${(n % perSheet) + 1}  ${t.toFixed(2)}s  ${sc.id}[${i}]  ${b.text}${storyLine(sc.id, i)}`);
     n++;
   }
 }

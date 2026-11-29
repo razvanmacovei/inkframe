@@ -13,3 +13,4 @@ export * from './squash';
 export * from './action';
 export * from './face';
 export * from './shot';
+export * from './storyboard';

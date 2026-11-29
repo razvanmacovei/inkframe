@@ -17,7 +17,8 @@
 //             the theme's mascot, never standing still: breathing, blinking, bob, hair follow-through,
 //             head tilt, squash and stretch on every expression or pose change (with a small
 //             anticipation dip before it), arm poses that blend, and moves with anticipation (or a
-//             walk for long ones).
+//             walk for long ones). In a beat with a storyboard (useStoryboard) it starts from the
+//             planned expression, pose and position of its character unless the shot says otherwise.
 //   Stage     the scene-level layer (SceneDef.stage) that persists across beats: the mascot lives
 //             there, so a new beat changes what it does instead of cutting it away and back.
 //
@@ -34,6 +35,7 @@ import {RRect} from './rough';
 import {fitPill} from './text';
 import {backOut, cubicIn, cubicOut} from '../motion/curves';
 import {Act, MotionDecl, idleFrame} from '../motion/isolate';
+import {castOf, positionX, type Storyboard} from '../storyboard';
 
 const EX = T.enterExit;
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
@@ -46,6 +48,21 @@ const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
  */
 export const BeatCtx = createContext<{d: number; tail: number}>({d: Infinity, tail: 0});
 export const useBeatLen = () => useContext(BeatCtx).d;
+
+// ------------------------------------------------------------------ storyboard context
+/**
+ * Provided by Video.tsx next to BeatCtx: the beat's storyboard from script.json (normalized, null when
+ * the beat has none), whether the video is a Short, and `filmed`, true when the composition already
+ * films the storyboard camera at the scene camera (a scene that drifts), so StoryboardCam stays out of
+ * it. `scene` holds every beat's storyboard of the scene (for a SceneDef.stage, outside any beat).
+ * Outside a video: no storyboard.
+ */
+export type StoryboardState = {board: Storyboard | null; scene: (Storyboard | null)[]; short: boolean; filmed: boolean};
+export const StoryboardCtx = createContext<StoryboardState>({board: null, scene: [], short: false, filmed: false});
+/** The storyboard of the beat being drawn (docs/storyboard.md), or null. */
+export const useStoryboard = (): Storyboard | null => useContext(StoryboardCtx).board;
+/** Every beat's storyboard of the scene being drawn (null where a beat has none), for a scene layer. */
+export const useSceneStoryboards = (): (Storyboard | null)[] => useContext(StoryboardCtx).scene;
 
 // ------------------------------------------------------------------ layout grid
 export type Box = {x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; w: number; h: number};
@@ -406,10 +423,21 @@ export const LiveMascot: React.FC<{
   /** Its role for the framing check (src/framing.tsx): 'key' (default, never cut by the left, right or top
    *  edge of the picture) or 'free' (a deliberate entrance across the frame edge, not judged). */
   framing?: 'key' | 'free';
-}> = ({keys, x = Z.mascot.cx, y = Z.mascot.y1, s = 1.15, enter = 'none', at = 0, exitAt, exit = 'fade', char = {}, mascot = true, over, motion, framing = 'key'}) => {
+  /** The storyboard character this one plays (default "mascot" for the mascot, none for a plain
+   *  Character): its planned expression, pose and position are the starting state when the shot gives
+   *  no `x` and no key sets them (docs/storyboard.md). Keys and `x` always win. */
+  cast?: string;
+}> = ({keys, x: xProp, y = Z.mascot.y1, s = 1.15, enter = 'none', at = 0, exitAt, exit = 'fade', char = {}, mascot = true, over, motion, framing = 'key', cast}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const base: MascotState = {expr: 'neutral', arms: 'down', legs: 'stand', look: 0, x, y, s, flip: false, tilt: 0};
+  const sb = useContext(StoryboardCtx);
+  // the storyboard's plan for this character, under everything the shot says itself
+  const who = cast ?? (mascot ? 'mascot' : undefined);
+  const plan = who ? castOf(sb.board, who) : undefined;
+  const planX = xProp === undefined && plan?.position ? positionX(plan.position, sb.short) : undefined;
+  if (planX === null) return null; // planned offscreen and the shot gives no x: not in the picture
+  const x = xProp ?? planX ?? Z.mascot.cx;
+  const base: MascotState = {expr: plan?.expression ?? 'neutral', arms: plan?.arms ?? 'down', legs: plan?.legs ?? 'stand', look: 0, x, y, s, flip: false, tilt: 0};
   // fold the keys up to frame f; remember the previous state at the last change of each channel
   let cur: MascotState = {...base};
   let prev: MascotState = {...base};
@@ -556,6 +584,27 @@ export type StageFC = React.FC<StageProps>;
 
 /** A beat-keyed timeline helper: maps [beatIndex, offsetFrames, value] rows to [frame, value]. */
 export const beatKeys = <V,>(b: StageProps['b'], rows: [number, number, V][]): [number, V][] => rows.map(([i, off, v]) => [b(i, off), v]);
+
+/**
+ * LiveMascot keys from the storyboards of a scene, for a mascot that lives in the scene layer (outside
+ * every beat, so it gets no storyboard by itself): on the first frame of each beat whose storyboard plans
+ * `cast`, a key with its expression, arms, legs and position (offscreen is skipped). Put the stage's own
+ * keys after these: on the same frame the later key wins.
+ *   <LiveMascot keys={[...storyboardKeys(b, useSceneStoryboards()), ...myKeys]} />
+ */
+export const storyboardKeys = (b: StageProps['b'], boards: (Storyboard | null)[], o: {cast?: string; short?: boolean} = {}): [number, MascotKey][] => {
+  const out: [number, MascotKey][] = [];
+  boards.forEach((sb, i) => {
+    const c = castOf(sb, o.cast);
+    if (!c) return;
+    const x = c.position ? positionX(c.position, o.short) : null;
+    const k: MascotKey = {
+      ...(c.expression ? {expr: c.expression} : {}), ...(c.arms ? {arms: c.arms} : {}), ...(c.legs ? {legs: c.legs} : {}), ...(x !== null ? {x} : {}),
+    };
+    if (Object.keys(k).length) out.push([b(i), k]);
+  });
+  return out;
+};
 
 /** The index of the beat playing at the current frame (inside a stage). */
 export const useBeatIndex = (starts: number[]): number => {

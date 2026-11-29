@@ -19,8 +19,11 @@ export type SceneDef = {
   bg?: string; shots: ShotDef[]; stage?: React.FC<StageLayerProps>;
   /** Extra props for the theme's Overlay at a frame of the scene (an exterior shot can turn off a theme's indoor practicals). */
   overlay?: (f: number) => Record<string, unknown>;
-  /** false: no camera drift in this scene, the picture holds still between the shots' own moves (default true). */
+  /** false: no camera drift in this scene, the picture holds still between the shots' own moves (default true).
+   *  It also leaves the storyboard camera to the shots (StoryboardCam): only a drifting scene films it itself. */
   drift?: boolean;
+  /** Named world boxes [x0, y0, x1, y1] a storyboard `zoom-detail` camera can land on (`camera.on`). */
+  subjects?: Record<string, [number, number, number, number]>;
 };
 
 export type Word = {w: string; s: number; e: number};
@@ -48,6 +51,8 @@ export type ScriptMeta = {
   theme?: string;
   /** Mascot props of this video (opaque, for the theme's Mascot): default props of every Mascot drawn. */
   mascot?: Record<string, unknown>;
+  /** The scenes: the composition reads each beat's `storyboard` (src/storyboard.ts, docs/storyboard.md). */
+  scenes?: {id: string; beats?: unknown[]}[];
 };
 
 // ------------------------------------------------------------------ theme API (themes/default, <project>/theme)

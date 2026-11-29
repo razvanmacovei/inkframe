@@ -13,7 +13,9 @@ import fontMetrics from '@theme/fonts/metrics.json';
 import {CAPTION_STYLE, buildChunks as buildCaptionChunks, captionConfig, captionLook, chunkAt, shortCaptionBand, type CaptionBox, type Chunk} from './captions';
 import {chapterCardRules, chapterCardSeconds} from './cards';
 import {Background} from './draw/backgrounds';
-import {BeatCtx} from './draw/stage';
+import {BeatCtx, StoryboardCtx} from './draw/stage';
+import {sceneStoryboards, storyboardMoves} from './storyboard';
+import {shotCam} from './motion/shot';
 import {ChapterCard, EndCard, Overlay} from './slots';
 import {MascotStyleProvider} from './mascot';
 import {FPS, T} from './tokens';
@@ -214,6 +216,15 @@ const StageLayer: React.FC<{def: (typeof SCENES)[string]; scene: Scene; s0: numb
   return <Stage b={b} starts={starts} d={total} />;
 };
 
+/**
+ * A storyboard `transition: "dissolve"`: the beat's shot fades in over `frames` (the beat overlap), on top
+ * of the previous shot, which keeps playing under it for those frames. `cut` (the default) draws as always.
+ */
+const DissolveIn: React.FC<{frames: number; children: React.ReactNode}> = ({frames, children}) => {
+  const k = Math.max(0, Math.min(1, useCurrentFrame() / Math.max(1, frames)));
+  return <g opacity={k < 1 ? k : undefined}>{children}</g>;
+};
+
 // ------------------------------------------------------------ camera drift
 export {DRIFT} from './drift';
 
@@ -233,28 +244,56 @@ const SceneView: React.FC<{scene: Scene; sceneIdx: number; seqFrom: number}> = (
   // a scene with `drift: false` keeps a still camera (its shots carry their own, motivated camera moves)
   const mode = ISOLATING || STILL_CAM || def.drift === false ? 'still' : SHORT ? 'short' : 'long';
   const {z, px, py} = driftAt(mode, f, sceneIdx, seqFrom, durationInFrames);
+  // the storyboard of every beat (script.json beat field `storyboard`; null where a beat has none)
+  const boards = sceneStoryboards(META, scene.id);
+  const span = (i: number) => {
+    const from = i === 0 ? 0 : fr(scene.beats[i].start) - s0;
+    const to = i + 1 < scene.beats.length ? fr(scene.beats[i + 1].start) - s0 : total;
+    return {from, to};
+  };
+  // the storyboard camera: a scene that drifts films it here, over every layer (background, stage, shots);
+  // a scene with `drift: false` leaves it to its shots (StoryboardCam). Still in isolate and still-camera renders.
+  const filmed = def.drift !== false && boards.some((sb) => sb?.camera);
+  const moves = filmed && mode !== 'still'
+    ? storyboardMoves(scene.beats.map((_, i) => ({board: boards[i] ?? null, at: span(i).from, len: span(i).to - span(i).from})), {view: [W, H], subjects: def.subjects, short: SHORT, fps: FPS})
+    : null;
+  const cam = moves ? shotCam(f, {x: W / 2, y: H / 2, z: 1}, moves, [W, H], [0, 0, W, H]) : null;
+  const world = (
+    <>
+      {def.bg && <Bg name={def.bg} />}
+      {def.stage && !BG_ONLY && (
+        <StoryboardCtx.Provider value={{board: null, scene: boards, short: SHORT, filmed}}>
+          <StageLayer def={def} scene={scene} s0={s0} total={total} />
+        </StoryboardCtx.Provider>
+      )}
+      {scene.beats.map((_b, i) => {
+        const {from, to} = span(i);
+        const last = i + 1 >= scene.beats.length;
+        const shot = def.shots[i];
+        if (!shot) return null;
+        // a beat keeps playing BEAT_TAIL frames under the next one, so its exits are seen
+        const tail = last ? 0 : BEAT_TAIL;
+        const board = boards[i] ?? null;
+        // a Short's first frame is its loop seam: its first beat never dissolves in
+        const dissolve = board?.transition === 'dissolve' && BEAT_TAIL > 0 && !(SHORT && sceneIdx === 0 && i === 0);
+        const view = <BeatView shot={shot} dur={to - from} />;
+        return (
+          <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from + tail)} layout="none">
+            <BeatCtx.Provider value={{d: to - from, tail}}>
+              <StoryboardCtx.Provider value={{board, scene: boards, short: SHORT, filmed}}>
+                {dissolve ? <DissolveIn frames={BEAT_TAIL}>{view}</DissolveIn> : view}
+              </StoryboardCtx.Provider>
+            </BeatCtx.Provider>
+          </Sequence>
+        );
+      })}
+    </>
+  );
   return (
     <AbsoluteFill>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{position: 'absolute'}}>
         <g transform={`translate(${W / 2},${H / 2}) scale(${z}) translate(${-W / 2 + px},${-H / 2 + py})`}>
-          {def.bg && <Bg name={def.bg} />}
-          {def.stage && !BG_ONLY && <StageLayer def={def} scene={scene} s0={s0} total={total} />}
-          {scene.beats.map((b, i) => {
-            const from = i === 0 ? 0 : fr(b.start) - s0;
-            const last = i + 1 >= scene.beats.length;
-            const to = !last ? fr(scene.beats[i + 1].start) - s0 : total;
-            const shot = def.shots[i];
-            if (!shot) return null;
-            // a beat keeps playing BEAT_TAIL frames under the next one, so its exits are seen
-            const tail = last ? 0 : BEAT_TAIL;
-            return (
-              <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from + tail)} layout="none">
-                <BeatCtx.Provider value={{d: to - from, tail}}>
-                  <BeatView shot={shot} dur={to - from} />
-                </BeatCtx.Provider>
-              </Sequence>
-            );
-          })}
+          {cam ? <g transform={`translate(${W / 2},${H / 2}) scale(${cam.z}) translate(${-cam.x},${-cam.y})`}>{world}</g> : world}
         </g>
         {!BG_ONLY && PROBE !== 'fg' && <Overlay {...(def.overlay?.(f) ?? {})} w={W} h={H} short={SHORT} />}
       </svg>

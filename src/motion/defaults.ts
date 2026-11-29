@@ -33,4 +33,10 @@ export const DIRECTING = {
   dipReactionDeg: 5,
   /** Face: the eyes lead a head move by this many frames (ours). */
   eyeLeadFrames: 3,
+  /** Camera: the usual push-in (zoom ratio minus 1); the same as the motion setting pushMax, the lint bound. */
+  pushMax: 0.065,
+  /** Camera: the rare, bigger push (a zoom on a detail); the same as the motion setting pushRareMax. */
+  pushRareMax: 0.1,
+  /** Camera: a zoom on a detail lands within this long, then holds (the motion setting decisiveMaxS). */
+  cameraLandS: 1.0,
 } as const;

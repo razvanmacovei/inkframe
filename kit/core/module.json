@@ -88,8 +88,12 @@
     {"name": "brand", "run": ["tsx", "cli/brand.ts"], "args": "[--theme <id>] [--out DIR]",
      "help": "the channel identity stills from the theme: avatar, banner, watermark, and check images"},
     {"name": "setup", "run": ["tsx", "cli/core.ts", "setup"], "args": "[--with kokoro]",
-     "help": "install node_modules and the Python venv (once per machine); --with kokoro adds the optional Kokoro voice"}
+     "help": "install node_modules and the Python venv (once per machine); --with kokoro adds the optional Kokoro voice"},
+    {"name": "storyboard", "run": ["python", "tools/storyboard.py"], "args": "[video] [--all-in <dir>]",
+     "help": "check the shot list of script.json (beat field storyboard, docs/storyboard.md); --all-in checks every script.json under a folder"}
   ],
-  "gates": [],
+  "gates": [
+    {"stage": "check", "id": "core.storyboard", "run": ["python", "tools/storyboard.py", "--gate"], "severity": "fail"}
+  ],
   "skills": []
 }
