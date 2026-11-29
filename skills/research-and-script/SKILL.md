@@ -126,6 +126,30 @@ Start from the project's `videos/_template/script.json` (created by `inkframe ne
 - **One beat is one idea: one or two short sentences and one new visual.** At most `long.maxBeatWords` words (default: 25). A long beat, or a beat with two facts, is split in two, so each half gets its own visual.
 - The rhythm fields: `"pace"` (`fast`, `breath`, `slow`, `hold`), `"pause"` (seconds after the beat), `"reveal": true`, and the inline marks (Part 3, Rhythm). With the core setting `rhythm.auto` on, the engine also holds after `reveal`, `rehook` and `loop_close` beats and after questions, so mark those honestly.
 - `visual`: what is drawn for this beat, in one line. Think in the lead character, props and a few big words. Read the engine's prop list and the project theme so the plan uses what exists.
+- `storyboard`: the shot list of the beat, written now, for **every beat**, while the picture is still cheap to change (every field and what the engine does with it: the engine's `docs/storyboard.md`). The `visual` line says what is drawn; the storyboard says how it is filmed:
+  - `shot`: `establishing`, `wide`, `medium`, `closeup` (or `close-up`), `insert`. Open a scene wide or establishing, go closer as the idea sharpens, use an insert for the one object that matters. Vary the sizes: three beats in a row at one size read as one long shot.
+  - `camera`: `static`, `push-in`, `pull-out`, `pan-left`, `pan-right`, `zoom-detail` (with `on`: a layout zone such as `diagram`, or a subject the shots name). Most beats are `static`. A move needs a reason: write it as `{"move": "push-in", "purpose": "lean in on the reveal"}`. No two pushes in a row without a pull-out between them.
+  - `characters`: who is in the shot and how: `expression` (the rig's twelve: `happy`, `curious`, `surprised`, `sleepy`, `asleep`, `worried`, `scared`, `grin`, `neutral`, `dazed`, `smug`, `yawn`), `pose` (an arm pose `down`, `wave`, `point`, `up`, `shrug`, `hips`, `think`, `reach`, `hold`, a leg pose `stand`, `walk`, `run`, `sit`, or one of each as a list), `position` (`left`, `center`, `right`, `offscreen`). A character without `id` is the lead character.
+  - `action`: what happens on screen, in one line (the top-level `action` card of the motion module is a different field). `props` and `background`: names from the engine library or the project theme where they exist.
+  - `intent`: what the viewer should feel or understand, and `emotion`: `calm`, `pleased`, `delighted`, `curious`, `surprised`, `worried`, `tired`, `smug`. The character's expression should serve it.
+  - `transition`: `cut` (the default) or `dissolve` (a slow change of place or time).
+
+Illustrative, on the same neutral subject:
+```json
+{"text": "Each tooth has a bump on top and a hollow underneath.",
+ "visual": "one tooth drawn large, then a second and a third stacking onto it",
+ "storyboard": {
+   "shot": "insert",
+   "camera": {"move": "zoom-detail", "on": "diagram", "purpose": "the bump meets the hollow"},
+   "characters": [{"expression": "curious", "pose": "point", "position": "left"}],
+   "action": "three teeth stack, each bump sliding into the hollow above it",
+   "props": ["Magnifier"],
+   "background": "paper",
+   "intent": "the viewer sees that the teeth hook, they do not stick",
+   "emotion": "curious",
+   "transition": "cut"
+ }}
+```
 
 Writing rules:
 - Second person, conversational, short words, short sentences. Read it aloud in your head.
@@ -141,7 +165,7 @@ With `script` on, run it and fix what it shows (no voice needed, nothing spent):
 ```
 inkframe check <video>
 ```
-Then `inkframe rhythm <video> --script`: the rhythm fields, a planned slow moment in every scene, the numbers per beat and the voice speed. It prints words, the runtime estimate, the gag spacing, the mechanics scenes, the loops, long beats and every claim-strength word (check each against the fact table). Its failures are the rules of Part 3. With `topic`, `hooks` or `shorts` on, `inkframe all <video> --to check` also runs their gates on the script.
+Then `inkframe storyboard <video>`: every beat's shot list is well formed (unknown keys and values fail, with the allowed values and a suggestion; unknown props and backgrounds warn) and it prints how many beats carry one: the target is all of them. Then `inkframe rhythm <video> --script`: the rhythm fields, a planned slow moment in every scene, the numbers per beat and the voice speed. It prints words, the runtime estimate, the gag spacing, the mechanics scenes, the loops, long beats and every claim-strength word (check each against the fact table). Its failures are the rules of Part 3. With `topic`, `hooks` or `shorts` on, `inkframe all <video> --to check` also runs their gates on the script.
 
 Retention checklist (by reading, with or without the tool):
 - [ ] The first sentence works with no context, lands in the first seconds and names one concrete image. No greeting, no frame.
@@ -153,6 +177,7 @@ Retention checklist (by reading, with or without the tool):
 - [ ] A gag at a regular interval, and humor in every section.
 - [ ] Mechanics scenes are short and never delay the strongest reveal.
 - [ ] The title question is answered, and not before the last third.
+- [ ] Every beat has a storyboard: sizes vary, one idea per shot, each camera move has a purpose, the expression serves the intent.
 - [ ] One idea per beat. No beat lists facts. Every scene has a planned slow moment: a held reveal, a slow line or a breath before a payoff.
 - [ ] The pulse varies: quick runs and held moments, not every beat at one speed.
 - [ ] Every claim maps to the fact table, hedges in place, no beat and no planned label stronger than its source.

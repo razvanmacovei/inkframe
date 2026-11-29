@@ -25,8 +25,8 @@ Each skill is `skills/<name>/SKILL.md` with YAML frontmatter (`name`, `descripti
 | `new-video-idea` | topic | Runs the search-first topic system from intake to scorecard, score, gate and ranking, and picks the next topic |
 | `idea-advisor` | topic | Judges the angle of a topic harshly and records a pass or a reject with one line of reason |
 | `idea-ritual` | topic | Weekly ritual of inbox triage, outlier scan and a two-voice debate, ending in exactly N pitches for the owner |
-| `research-and-script` | script | Researches a topic, builds the sourced fact table and writes the retention script |
-| `script-advisor` | script | Reviews a long script against the retention structure and stamps a pass or a fix |
+| `research-and-script` | script | Researches a topic, builds the sourced fact table and writes the retention script, with a storyboard (shot list) on every beat |
+| `script-advisor` | script | Reviews a long script against the retention structure and its shot list (`inkframe storyboard`), and stamps a pass or a fix |
 | `hook-advisor` | hooks | Scores the hook of a video or a Short against the hook bank and stamps a pass or a fix |
 | `motion-graphics` | assets | Plans the sets and the asset manifest, library first, and turns a reference into a motion brief |
 | `thumbnails-and-titles` | thumbnail | Makes three different thumbnail concepts and the title options, checked at phone size |

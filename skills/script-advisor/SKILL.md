@@ -1,6 +1,6 @@
 ---
 name: script-advisor
-description: Review a long-video script against the retention structure (hook with no intro, stakes, the lead character's mission, re-hooks, payoff, tease, length) and record PASS or FIX with beat-level fixes. Use after the script is written and before any voice credits are spent, or when asked to review, tighten or restructure a script.
+description: Review a long-video script against the retention structure (hook with no intro, stakes, the lead character's mission, re-hooks, payoff, tease, length) and its shot list (the beat storyboards), and record PASS or FIX with beat-level fixes. Use after the script is written and before any voice credits are spent, or when asked to review, tighten or restructure a script.
 ---
 
 # Script advisor
@@ -21,9 +21,10 @@ Inputs: `script.json`, `research.md` (the fact table and the angle), `status.md`
 ## 1. Run the machine checks first
 ```
 inkframe check <video>            # must pass: it checks the structure below
+inkframe storyboard <video>       # must have no FAIL: every beat's shot list well formed, and its coverage
 inkframe review <video> status    # the advisors before this one must already be pass on the current script
 ```
-A failure in the check is a FIX here, no discussion.
+A failure in the check, or a FAIL line of the storyboard check, is a FIX here, no discussion. Read each storyboard WARN line too: an unknown prop or background is fine only when the video draws it.
 
 ## 2. The structure (every long video)
 Every number is a setting of the `script` module; the engine defaults are in `kit/script/module.json`.
@@ -53,6 +54,13 @@ Every number is a setting of the `script` module; the engine defaults are in `ki
 - **Claims:** every beat maps to a fact-table row and the hedge travels with the claim. No beat and no planned label is stronger than its source. A correlation is not proof. Debated stays debated.
 - **Voice:** short sentences, second person, plain words, numbers the viewer can picture, no hype, no narrator phrases.
 - **Retention risk map:** mark the two beats where viewers are most likely to leave (a long explanation, a stretch with nothing new opened) and say what fixes them.
+- **The shot list** (the beat storyboards, the engine's `docs/storyboard.md`). The voice comes after this stamp and the drawings after the voice, so the picture is judged here, while it is still words:
+  - **Coverage:** every beat carries a storyboard. A beat without one is a FIX unless the status note says why.
+  - **Variety of sizes:** the sizes move with the story (wide or establishing to open a place, closer as the idea sharpens, an insert for the one object that matters). Three beats in a row at one size, or a whole scene at one size, is a FIX.
+  - **One idea per shot:** the `action` says one thing, and the `props` serve it. A shot that lists props or actions for two ideas is split with its beat.
+  - **The camera has a purpose:** most beats are `static`; every move names its `purpose`, a `zoom-detail` names what it lands `on`, and no push follows a push without a pull-out between. A move with no reason is a FIX.
+  - **Transitions:** `cut` by default; a `dissolve` marks a real change of place or time, not decoration.
+  - **The expression serves the intent:** the lead character's `expression` matches the beat's `intent` and `emotion` (a worried face on a reassuring line is a FIX), and it changes when the story turns.
 - **Lessons and feedback:** every standing lesson and every item of the owner's checklist that applies to a script is met.
 
 ## 4. Verdict
@@ -61,6 +69,7 @@ In `status.md`, under the notes:
 Script advisor (YYYY-MM-DD): PASS | FIX
 Structure: hook <type> / stakes at <time> / mission "<one line>" / longest gap between re-hooks <n> s / payoff at <time> / tease "<line>"
 Length: <n> words, estimated <time>. Rhythm: <slow moments per scene>, <beats with more than one idea>. Retention risks: <beat ids and why>.
+Shot list: <n> of <n> beats storyboarded / sizes <establishing n, wide n, medium n, closeup n, insert n> / camera moves <n>, each with a purpose / transitions <cut n, dissolve n>.
 Fixes (on FIX): <beat id>: <what to change>, ...
 ```
 Then record it on the current script:
@@ -72,6 +81,7 @@ On FIX: the author fixes the script and runs `inkframe check <video>` again; the
 
 ## Do not
 - Do not pass a script that the check fails, or that only passes because markers were sprinkled on beats that do not do the job. A `"rehook": true` on a sentence that opens nothing is a FIX.
+- Do not pass a shot list that only exists to fill the field: a storyboard copied from beat to beat, or a camera move on every beat, is a FIX.
 - Do not lengthen a script to reach the minimum with padding. Add a real section on the same thread.
 - Do not pass a script because its author is sure of it, and never stamp a verdict for a read that did not happen.
 - Do not copy another channel's script structure or lines. Their outliers are evidence of demand only.
