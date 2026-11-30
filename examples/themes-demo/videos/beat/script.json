@@ -1,5 +1,7 @@
 {
  "title": "One Beat, Ten Themes",
+ "logline": "One beat, drawn the same way in each of the engine's themes.",
+ "emotion": "curiosity",
  "format": "long",
  "music": false,
  "leadIn": 0.3,
@@ -10,7 +12,10 @@
    "beats": [
     {
      "text": "Every big idea starts with one small spark.",
-     "visual": "The mascot enters, a light bulb arrives beside it and lights up; the mascot reacts."
+     "visual": "The mascot enters, a light bulb arrives beside it and lights up; the mascot reacts.",
+     "loop_open": "spark",
+     "loop_payoff": "spark",
+     "orient": true
     }
    ]
   }

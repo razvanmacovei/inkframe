@@ -1,5 +1,7 @@
 {
  "title": "Motion Demo",
+ "logline": "The same habit loop told twice, the old chaotic way and the new directed way.",
+ "emotion": "curiosity",
  "format": "long",
  "music": false,
  "beatGap": 0.15,
@@ -13,6 +15,8 @@
     {
      "text": "A habit starts with a tiny cue.",
      "visual": "Old way: title, tag, clock and note pop together, the camera drifts over the whole beat.",
+     "loop_open": "loop",
+     "orient": true,
      "storyboard": {
       "shot": "medium",
       "characters": [
@@ -241,6 +245,7 @@
     {
      "text": "Then a reward locks the loop in place.",
      "visual": "The README worked example: the guide points on 'reward', the prize drops and squashes, two arrows close the loop.",
+     "loop_payoff": "loop",
      "lead": {
       "id": "prize",
       "takeover": "replace"

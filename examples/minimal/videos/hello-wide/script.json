@@ -1,5 +1,7 @@
 {
   "title": "The Same Scene, Wide",
+  "logline": "The vertical Short, drawn again for a wide frame, shot for shot.",
+  "emotion": "curiosity",
   "format": "long",
   "music": false,
   "leadIn": 0,
@@ -10,7 +12,9 @@
       "beats": [
         {
           "text": "This one is vertical.",
-          "visual": "Title IT LOOPS over a big mascot on the night hills, settled on frame 0."
+          "visual": "Title IT LOOPS over a big mascot on the night hills, settled on frame 0.",
+          "loop_open": "loop",
+          "orient": true
         },
         {
           "text": "A clock drops into the meadow.",
@@ -26,7 +30,8 @@
         },
         {
           "text": "Then it ends where it began.",
-          "visual": "Back on the night hills; the opening title fades back for the loop."
+          "visual": "Back on the night hills; the opening title fades back for the loop.",
+          "loop_payoff": "loop"
         }
       ]
     }
