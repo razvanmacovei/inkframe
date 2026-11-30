@@ -29,7 +29,7 @@ emotion) is planning data: the agent draws from it, the advisor judges it, the c
 | `intent` | string | free text: what the viewer should feel or understand | Planning data (the advisor checks the expression against it). |
 | `emotion` | string | `calm`, `pleased`, `delighted`, `curious`, `surprised`, `worried`, `tired`, `smug` (the moods of `src/motion/face.ts` `MOOD_EXPR`) | Planning data: the viewer's feeling, not the mascot's face. |
 | `transition` | string | `cut` (default), `dissolve` | How the beat arrives from the previous one (below). |
-| `fx` | an effect name, `{effect, at?, place?, scale?}`, or a list of them | `effect`: `campfire`, `fireflies`, `rain`, `snow`, `cartoon-pow`, `hit-spark`, `poof`, `confetti`, `diamond-wipe`, `iris`; `at`: seconds from the beat start (default 0) or `"end"`; `place`: `left`, `center` (default), `right`, `floor`, `sky`; `scale`: screen pixels per effect pixel | One `PixelFX` (`src/motion/pixelfx.tsx`) per entry over the beat's shot (below). |
+| `fx` | an effect name, `{effect, at?, place?, x?, y?, scale?}`, or a list of them | `effect`: `campfire`, `fireflies`, `rain`, `snow`, `cartoon-pow`, `hit-spark`, `poof`, `confetti`, `diamond-wipe`, `iris`; `at`: seconds from the beat start (default 0) or `"end"`; `place`: `left`, `center` (default), `right`, `floor`, `sky`; `x`, `y`: the effect origin in frame pixels (both, instead of `place`, to land it on a contact point); `scale`: screen pixels per effect pixel | One `PixelFX` (`src/motion/pixelfx.tsx`) per entry over the beat's shot (below). |
 
 A key that starts with `_` is a note (`"_why": "..."`) and is ignored. Any other key is an error.
 

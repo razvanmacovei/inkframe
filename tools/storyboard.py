@@ -47,7 +47,7 @@ TRANSITIONS = ("cut", "dissolve")
 # the PixelFX effects (src/motion/pixelfx.tsx) and where one plays (fxPlacement in src/storyboard.ts)
 FX_EFFECTS = ("campfire", "fireflies", "rain", "snow", "cartoon-pow", "hit-spark", "poof", "confetti", "diamond-wipe", "iris")
 FX_PLACES = ("left", "center", "right", "floor", "sky")
-FX_KEYS = ("effect", "at", "place", "scale")
+FX_KEYS = ("effect", "at", "place", "x", "y", "scale")
 # the move of the beat's `shot` field (motion.fields) each camera value films with
 SHOT_MOVE = {"static": "hold", "push-in": "push", "pull-out": "pull", "pan-left": "pan", "pan-right": "pan", "zoom-detail": "push"}
 LONG_ZONES = ("safe", "title", "mascot", "diagram", "mascotR", "diagramL", "center")
@@ -279,7 +279,7 @@ def check_storyboard(sb, beat: dict, at: str, short: bool = False, first: bool =
                 enum(p, e, FX_EFFECTS)
                 continue
             if not isinstance(e, dict):
-                fail(f"{p} must be an effect name or {{effect, at?, place?, scale?}}, got {kind(e)} {show(e)}; allowed effects: {', '.join(FX_EFFECTS)}")
+                fail(f"{p} must be an effect name or {{effect, at?, place?, x?, y?, scale?}}, got {kind(e)} {show(e)}; allowed effects: {', '.join(FX_EFFECTS)}")
                 continue
             for k in e:
                 if k not in FX_KEYS:
@@ -292,6 +292,11 @@ def check_storyboard(sb, beat: dict, at: str, short: bool = False, first: bool =
                 fail(f'{p}.at must be seconds from the beat start (a number, 0 or more) or "end", got {kind(e["at"])} {show(e["at"])}')
             if "place" in e:
                 enum(f"{p}.place", e["place"], FX_PLACES)
+            for k in ("x", "y"):
+                if k in e and not is_num(e[k]):
+                    fail(f"{p}.{k} must be a number (frame pixels), got {kind(e[k])} {show(e[k])}")
+            if ("x" in e) != ("y" in e):
+                fail(f"{p} needs both x and y, or neither (then place decides)")
             if "scale" in e and not (is_num(e["scale"]) and e["scale"] > 0):
                 fail(f"{p}.scale must be a number above 0, got {kind(e['scale'])} {show(e['scale'])}")
     return out

@@ -233,7 +233,7 @@ const DissolveIn: React.FC<{frames: number; children: React.ReactNode}> = ({fram
 const BeatFx: React.FC<{fx: StoryFx[]; len: number}> = ({fx, len}) => (
   <>
     {fx.map((e, j) => {
-      const {x, y} = fxPlacement(e.place, e.effect, [W, H]);
+      const {x, y} = e.x !== undefined && e.y !== undefined ? {x: e.x, y: e.y} : fxPlacement(e.place, e.effect, [W, H]);
       const at = e.at === 'end' ? Math.max(0, len - fxFrames(e.effect, FPS)) : fr(e.at);
       return <PixelFX key={j} effect={e.effect} x={x} y={y} scale={e.scale} at={at} />;
     })}

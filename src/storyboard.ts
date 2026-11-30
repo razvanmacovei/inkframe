@@ -43,7 +43,7 @@ export type StoryCamera = {move: CameraMove; on?: string; purpose?: string};
 export type StoryCharacter = {id: string; expression?: Expr; arms?: Arms; legs?: Legs; position?: Position};
 export type FxPlace = (typeof FX_PLACES)[number];
 /** An effect of the beat: it starts `at` seconds after the beat start, or ends on the beat end ("end"). */
-export type StoryFx = {effect: PixelFxName; at: number | 'end'; place?: FxPlace; scale?: number};
+export type StoryFx = {effect: PixelFxName; at: number | 'end'; place?: FxPlace; x?: number; y?: number; scale?: number};
 /** A beat's storyboard, normalized: aliases resolved, the camera always an object, unknown values dropped. */
 export type Storyboard = {
   shot?: ShotSize;
@@ -116,6 +116,7 @@ export const fxOf = (v: unknown): StoryFx | null => {
     effect: o.effect,
     at,
     ...(inList(FX_PLACES, o.place) ? {place: o.place} : {}),
+    ...(num(o.x) && num(o.y) ? {x: o.x, y: o.y} : {}),
     ...(num(o.scale) && o.scale > 0 ? {scale: o.scale} : {}),
   };
 };

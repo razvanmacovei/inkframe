@@ -142,7 +142,7 @@ def test_an_enum_lists_its_allowed_values():
     ({"fx": [{"effect": "poof", "scale": 0}]}, "storyboard.fx[0].scale must be a number above 0"),
     ({"fx": [{"at": 1}]}, "storyboard.fx[0] needs an effect"),
     ({"fx": [{"effect": "poof", "where": "left"}]}, 'storyboard.fx[0] has the unknown key "where"'),
-    ({"fx": [3]}, "storyboard.fx[0] must be an effect name or {effect, at?, place?, scale?}"),
+    ({"fx": [3]}, "storyboard.fx[0] must be an effect name or {effect, at?, place?, x?, y?, scale?}"),
 ])
 def test_wrong_types_fail(sb, needle):
     rep, *_ = run([beat(sb)])
@@ -219,6 +219,15 @@ def test_fx_as_a_name_an_object_or_a_list():
     for fx in ("rain", {"effect": "iris", "at": "end"}, ["snow", {"effect": "campfire", "at": 0, "place": "left"}]):
         rep, *_ = run([beat({"fx": fx})])
         assert not lines(rep, "FAIL") and not lines(rep, "WARN"), (fx, rep.lines)
+
+
+def test_fx_at_a_point_needs_both_coordinates():
+    rep, *_ = run([beat({"fx": {"effect": "poof", "x": 1100, "y": 740}})])
+    assert not lines(rep, "FAIL"), rep.lines
+    rep, *_ = run([beat({"fx": {"effect": "poof", "x": 1100}})])
+    assert any("both x and y" in m for m in lines(rep, "FAIL"))
+    rep, *_ = run([beat({"fx": {"effect": "poof", "x": "left", "y": 2}})])
+    assert any(".x must be a number" in m for m in lines(rep, "FAIL"))
 
 
 def test_an_empty_storyboard_warns():

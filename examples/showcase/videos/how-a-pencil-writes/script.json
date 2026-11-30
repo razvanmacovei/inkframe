@@ -20,6 +20,7 @@
    "beats": [
     {
      "text": "A pencil does not hold any ink at all.",
+     "storyboard": {"fx": {"effect": "poof", "at": 0.3, "x": 1110, "y": 752, "scale": 3}},
      "visual": "A giant pencil drops onto the desk and squashes on contact; the mascot jumps back.",
      "loop_open": [
       "title",
@@ -66,6 +67,7 @@
     },
     {
      "text": "It is torn off the tip, one thin layer at a time.",
+     "storyboard": {"fx": {"effect": "hit-spark", "at": 0.25, "x": 1040, "y": 745, "scale": 3}},
      "visual": "Three thin layers peel off the tip one after another, each with an arrow to the paper.",
      "build": 3,
      "lead": {
@@ -118,6 +120,7 @@
     },
     {
      "text": "Press harder and more sheets tear off at once, so the line gets darker.",
+     "storyboard": {"fx": {"effect": "hit-spark", "at": 0.2, "x": 860, "y": 700, "scale": 3}},
      "visual": "The mascot leans on the pencil; a thicker trail of sheets spills onto the paper.",
      "build": 3,
      "lead": {

@@ -63,6 +63,11 @@ describe('normalizeStoryboard', () => {
     expect(sbm.storyboardAt(script, 'zz', 2)).toBeNull();
     expect(sbm.sceneStoryboards(script, 'a').map((b) => b?.shot ?? null)).toEqual([null, null, 'wide']);
   });
+  it('reads an fx point only with both coordinates', () => {
+    expect(board({fx: {effect: 'poof', x: 1100, y: 740}}).fx).toEqual([{effect: 'poof', at: 0, x: 1100, y: 740}]);
+    expect(board({fx: {effect: 'poof', x: 1100}}).fx).toEqual([{effect: 'poof', at: 0}]);
+  });
+
   it('reads fx as a name, an object or a list and drops what it does not know', () => {
     expect(board({}).fx).toEqual([]);
     expect(board({fx: 'rain'}).fx).toEqual([{effect: 'rain', at: 0}]);
