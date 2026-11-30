@@ -23,7 +23,7 @@ The topic gate and the hook-type check are not here: they belong to the `topic` 
 
 ## Fields this module reads in `script.json`
 
-Top level: `format`, `profile`, `voice` (for the speed), `beatGap`, `leadIn`, `endCard`, `sceneGap`, `next_in_series`, `facts` (Shorts). Scene: `id`, `chapter`, `mechanics`, `set`, `enter`. Beat: `text`, `visual`, `loop_open`, `loop_payoff` (an id or a list), `stakes`, `promise`, `rehook`, `tease`, `handoff`, `gag`, `insert` (`"diagram"`), `build` (number of steps).
+Top level: `format`, `profile`, `logline`, `emotion`, `voice` (for the speed), `beatGap`, `leadIn`, `endCard`, `sceneGap`, `next_in_series`, `facts` (Shorts). Scene: `id`, `chapter`, `mechanics`, `set`, `enter`. Beat: `text`, `visual`, `loop_open`, `loop_payoff` (an id or a list), `stakes`, `promise`, `orient`, `rehook`, `tease`, `handoff`, `gag`, `insert` (`"diagram"`), `build` (number of steps).
 
 ## Settings
 
@@ -37,6 +37,7 @@ Under `modules.script` in `inkframe.config.json`, or per profile (`profiles.<nam
 | `long` | `{minSeconds: 420, targetMaxSeconds: 540, warnSeconds: 570, words: [1150, 1600], sections: [5, 7], maxBeatWords: 25, chapterMaxChars: 34, endCardSeconds: 4.5}` | Long-video bounds. FAIL under `minSeconds`, WARN over `warnSeconds`; the rest are warnings. |
 | `hook` | `{maxWords: 15, requireVisual: true, windowSeconds: 40, minLoops: 2, targetLoops: 3, stakesWindowSeconds: 30, promiseWindowSeconds: 20}` | The cold open: a short first line with a visual, loops opened inside the window, a `stakes` beat early (FAIL), a `promise` beat early (WARN). |
 | `loops` | `{required: ["title", "mission"], maxSpanSeconds: 90, rehookWarnSeconds: 60, rehookFailSeconds: 90}` | Loop ids that must open in the first scene and pay off in the last; the longest stretch without a new loop or a `rehook` beat. |
+| `story` | `{questionWindowSeconds: 2, orientWindowSeconds: 10, failLinks: ["and then"], warnLinks: ["then", "after that", "next,", "also,"], repeatShare: 0.8, repeatMinWords: 4, requireLogline: true, loglineMaxWords: 25, requireEmotion: true, emotions: [...]}` | The story rules (the `script-advisor` skill): a long video opens a question (`loop_open`) inside `questionWindowSeconds` (FAIL); an `"orient": true` beat inside `orientWindowSeconds` (WARN); a beat that starts with a `failLinks` phrase FAILS, with a `warnLinks` phrase WARNS; a beat whose content words were `repeatShare` or more said in the two beats before WARNS (no new information; payoffs and teases are exempt); the top-level `logline` is one sentence of `loglineMaxWords` words at most (FAIL), missing is a WARN; `emotion` must be one of `emotions` (FAIL), missing is a WARN. |
 | `ending` | `{requireTease: true}` | A `tease` or `handoff` beat in the last scene. |
 | `gags` | `{maxGapSeconds: 30, warnGapSeconds: 25}` | The longest stretch without a drawn gag (`gag: true` on a beat with a visual). |
 | `mechanics` | `{maxGapSeconds: 30, maxSceneSeconds: 75}` | Scenes marked `mechanics: true` stay short (warnings). |

@@ -1,5 +1,7 @@
 {
   "title": "WORKING TITLE",
+  "logline": "The whole story in one sentence a viewer could repeat to a friend.",
+  "emotion": "surprise",
   "format": "long",
   "music": true,
   "beatGap": 0.15,
@@ -8,7 +10,7 @@
       "id": "cold",
       "chapter": "The question",
       "beats": [
-        {"text": "One concrete line that lands in under five seconds.", "visual": "The one drawing that carries the hook, on screen from frame 1"},
+        {"text": "One concrete line that lands in under five seconds.", "visual": "The one drawing that carries the hook, on screen from frame 1", "loop_open": "title", "orient": true},
         {"text": "Why it matters to the viewer.", "visual": "The mascot in the everyday situation"}
       ]
     },

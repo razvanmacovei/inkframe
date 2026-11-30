@@ -22,6 +22,10 @@ mechanics scenes, claim-strength words) and FAILS on:
                  or "handoff": true beat in the last scene; a drawn gag ("gag": true with a visual)
                  often enough; the staging marks (every scene has a "set" and, after the first, an
                  "enter"; few "insert": "diagram" beats; enough "build": N beats)
+  story          the first question opened in the first seconds (story.questionWindowSeconds), no beat
+                 that starts with "and then" (story.failLinks), a one-sentence "logline" and a known
+                 "emotion" when given; WARN on list links, an early "orient" beat missing, a beat
+                 with no new information, and a missing logline or emotion
   series         "next_in_series" names a video folder that already has a script.json (teaser
                  rule), with a "handoff": true beat in the last scene
   Shorts         a first line that is a statement, not a question, and short enough; none of the
@@ -232,6 +236,78 @@ def hook_checks(script: dict, bt: list, m: dict, openers: list[str]) -> tuple[li
     return fails, warns
 
 
+# ----------------------------------------------------------------------------- story rules
+# The five jobs of a story (stop, stay, feel, finish, send), the parts a machine can see. The rest is the
+# script-advisor's reading. Wording and thresholds: the `story` setting of the script module.
+_SMALL = set("""a an the and or but so of to in on at by for with from as is are was were be been it its this that
+these those there here then than not no do does did can could will would should you your we our i my he she they them
+his her their what which who how why when where just very more most also into out up down over under one all""".split())
+
+
+def _content(text: str) -> set[str]:
+    """The content words of a line (lowercase, no small words, no plural s)."""
+    words = re.findall(r"[a-z0-9']+", text.lower())
+    return {w[:-1] if len(w) > 4 and w.endswith("s") else w for w in words if w not in _SMALL and len(w) > 2}
+
+
+def _starts_with(text: str, phrase: str) -> bool:
+    return re.match(r"(?i)\s*" + re.escape(phrase) + r"\b", text) is not None
+
+
+def story_checks(script: dict, bt: list, m: dict, short: bool) -> tuple[list[str], list[str]]:
+    """(fails, warns) for the story rules (kit/script/README.md, story): an open question at once,
+    orientation early, beats linked by "but" or "so" and never "and then", no beat without new
+    information, and a one-sentence logline with one strong emotion."""
+    fails, warns, st = [], [], m.get("story") or {}
+    if not st or not bt:
+        return fails, warns
+    qw = st.get("questionWindowSeconds") or 0
+    if qw and not short and not any(ids(b.get("loop_open")) and t0 <= qw for _, _, b, t0 in bt):
+        fails.append(f"no question opened in the first {qw:g} s (a loop_open on the first beat): the viewer needs a "
+                     "reason to stay before anything else, and its answer waits for the end")
+    ow = st.get("orientWindowSeconds") or 0
+    if ow and not short and not any(b.get("orient") and t0 <= ow for _, _, b, t0 in bt):
+        warns.append(f'no beat marked "orient": true in the first {ow:g} s: say or show where we are, who this is '
+                     "and why to trust it")
+    for sid, i, b, _ in bt[1:]:
+        text = b.get("text", "")
+        hit = next((p for p in st.get("failLinks") or [] if _starts_with(text, p)), None)
+        if hit:
+            fails.append(f"{sid}[{i}] starts with '{hit}': link beats by cause or turn ('but', 'so', 'which means'), "
+                         "never 'and then'")
+            continue
+        hit = next((p for p in st.get("warnLinks") or [] if _starts_with(text, p)), None)
+        if hit:
+            warns.append(f"{sid}[{i}] starts with '{hit}': a list link; can it be a 'but' or a 'so'?")
+    share = st.get("repeatShare") or 0
+    if share:
+        for k in range(1, len(bt)):
+            sid, i, b, _ = bt[k]
+            cw = _content(b.get("text", ""))
+            if len(cw) < (st.get("repeatMinWords") or 4) or b.get("loop_payoff") or b.get("tease"):
+                continue
+            before = set().union(*(_content(x[2].get("text", "")) for x in bt[max(0, k - 2):k]))
+            if len(cw & before) / len(cw) >= share:
+                warns.append(f"{sid}[{i}] brings no new information ({len(cw & before)} of its {len(cw)} content words "
+                             "were said in the two beats before): cut it or give it a new fact or a turn")
+    lg = script.get("logline")
+    if st.get("requireLogline") and not (isinstance(lg, str) and lg.strip()):
+        warns.append('no "logline": write the story in one sentence a viewer could repeat to a friend')
+    elif isinstance(lg, str) and lg.strip():
+        n = n_words(lg)
+        if st.get("loglineMaxWords") and n > st["loglineMaxWords"]:
+            fails.append(f"the logline has {n} words: one sentence of {st['loglineMaxWords']} words at most, or the "
+                         "story is not clear yet")
+        if len(re.findall(r"[.!?](\s|$)", lg.strip())) > 1:
+            fails.append("the logline is more than one sentence: if it cannot be said in one, the story is not clear yet")
+    emo, allowed = script.get("emotion"), st.get("emotions") or []
+    if st.get("requireEmotion") and not emo:
+        warns.append(f'no "emotion": name the one strong feeling the video leaves ({", ".join(allowed)})')
+    elif emo and allowed and emo not in allowed:
+        fails.append(f'emotion "{emo}" is not one of {", ".join(allowed)}')
+    return fails, warns
+
+
 def structure_checks(script: dict, bt: list, m: dict) -> tuple[list[str], list[str]]:
     """(fails, warns) for the fixed long-video structure: the required loops span the whole video,
     a re-hook often enough, and a tease at the end."""
@@ -405,7 +481,7 @@ def check(video: Path, c=None) -> tuple[list[str], list[str], list[str]]:
             warns.append(f"{len(script['scenes'])} sections: want {lo} to {hi}")
         bt = kitlib.beat_times(script, wps, card, pace)
         for part in (hook_checks(script, bt, m, rules.get("openers") or []), structure_checks(script, bt, m),
-                     staging_checks(script, bt, m)):
+                     staging_checks(script, bt, m), story_checks(script, bt, m, short=False)):
             fails += part[0]
             warns += part[1]
         gf, gw, gnote = gag_checks(bt, m, wps)
@@ -442,6 +518,9 @@ def check(video: Path, c=None) -> tuple[list[str], list[str], list[str]]:
             warns.append('Short has no "facts" list: name the fact-table rows it rests on')
         if sh.get("requireGag") and not any(b.get("gag") for _, _, b in beats):
             warns.append('Short has no beat marked "gag": true (each Short has its own gag)')
+        sf, sw = story_checks(script, kitlib.beat_times(script, wps, card, pace), m, short=True)
+        fails += sf
+        warns += sw
 
     strong = kitlib.phrase_re(m.get("claimWords") or [])
     max_beat = lg.get("maxBeatWords") or 0

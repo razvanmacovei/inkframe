@@ -43,6 +43,18 @@
     "ending": {
       "requireTease": true
     },
+    "story": {
+      "questionWindowSeconds": 2,
+      "orientWindowSeconds": 10,
+      "failLinks": ["and then"],
+      "warnLinks": ["then", "after that", "next,", "also,"],
+      "repeatShare": 0.8,
+      "repeatMinWords": 4,
+      "requireLogline": true,
+      "loglineMaxWords": 25,
+      "requireEmotion": true,
+      "emotions": ["surprise", "humor", "awe", "delight", "curiosity", "tension", "relief"]
+    },
     "gags": {
       "maxGapSeconds": 30,
       "warnGapSeconds": 25

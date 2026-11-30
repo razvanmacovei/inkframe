@@ -1,5 +1,7 @@
 {
  "title": "How Does a Pencil Write?",
+ "logline": "A pencil holds no ink: its line is graphite torn off in thin sheets by the rough paper.",
+ "emotion": "surprise",
  "format": "long",
  "topic": "how-a-pencil-writes",
  "hook_type": "contrarian",
@@ -28,6 +30,7 @@
      ],
      "stakes": true,
      "promise": true,
+     "orient": true,
      "gag": true,
      "hook": true,
      "lead": {

@@ -286,3 +286,58 @@ def test_claim_strength_list_on_the_render(project):
     assert fails == [] and any("2 strong-certainty phrase(s)" in w for w in warns)
     lines = (video / "build" / "qa" / "claims.txt").read_text().splitlines()
     assert lines == ["script.json mid[0]: 'Scientists agree'", "shots/a.tsx:2: 'PROVEN'"]
+
+
+# ----------------------------------------------------------------------------- story rules
+STORY = {"questionWindowSeconds": 2, "orientWindowSeconds": 10, "failLinks": ["and then"], "warnLinks": ["then", "after that"],
+         "repeatShare": 0.8, "repeatMinWords": 4, "requireLogline": True, "loglineMaxWords": 25, "requireEmotion": True,
+         "emotions": ["surprise", "humor"]}
+
+
+def _story(script, short=False):
+    bt = kitlib.beat_times(script, 3.0)
+    return scriptcheck.story_checks(script, bt, {"story": STORY}, short)
+
+
+def test_story_a_weak_script_fails():
+    s = long_script(logline="A zipper is a wedge. It locks teeth.", emotion="sadness")
+    s["scenes"][0]["beats"][0]["loop_open"] = []
+    s["scenes"][1]["beats"][0]["text"] = "And then the teeth meet at an angle inside the slider."
+    fails, _ = _story(s)
+    for needle in ("no question opened in the first 2 s", "starts with 'and then'", "more than one sentence", 'emotion "sadness"'):
+        assert any(needle in f for f in fails), (needle, fails)
+
+
+def test_story_a_strong_script_passes():
+    s = long_script(logline="A zipper closes because one tiny wedge forces every tooth under the next.", emotion="surprise")
+    s["scenes"][0]["beats"][0]["orient"] = True
+    fails, warns = _story(s)
+    assert fails == [] and warns == [], (fails, warns)
+
+
+def test_story_warns_on_list_links_missing_marks_and_repeats():
+    s = long_script()
+    s["scenes"][0]["beats"][1]["text"] = "Then the wedge does all the work."
+    s["scenes"][1]["beats"][0]["text"] = "Two rows of zipper teeth and one wedge."
+    s["scenes"][1]["beats"][0].pop("loop_payoff")  # a payoff may repeat words: it is exempt
+    _, warns = _story(s)
+    for needle in ("starts with 'then'", '"orient": true', 'no "logline"', 'no "emotion"', "brings no new information"):
+        assert any(needle in w for w in warns), (needle, warns)
+
+
+def test_story_long_logline_fails_and_shorts_skip_the_opening_question():
+    s = long_script(logline="word " * 30, emotion="humor")
+    assert any("logline has 30 words" in f for f in _story(s)[0])
+    s = long_script(format="short", logline="A zipper is a wedge.", emotion="humor")
+    s["scenes"][0]["beats"][0]["loop_open"] = []
+    fails, warns = _story(s, short=True)
+    assert not any("no question opened" in f for f in fails) and not any("orient" in w for w in warns)
+
+
+def test_story_is_on_in_the_engine_defaults(project):
+    s = long_script()
+    s["scenes"][1]["beats"][0]["text"] = "And then the teeth meet at an angle."
+    _, video = project(config={"modules": RELAXED}, script=s)
+    fails, warns, _ = scriptcheck.check(video)
+    assert any("starts with 'and then'" in f for f in fails)
+    assert any('no "logline"' in w for w in warns)
