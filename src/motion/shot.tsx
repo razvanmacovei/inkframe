@@ -5,7 +5,7 @@
 //   const moves: Move[] = [
 //     {kind: 'pan', at: 0, dur: 150, to: {x: 1400, y: 500, z: 1.1}},   // establishing pan
 //     {kind: 'cut', at: b(1), to: frameOn(STORE, 'wide', {third: 'right'})},
-//     {kind: 'push', at: b(2), dur: 60, to: frameOn(PIP, 'medium')},    // push-in on the subject
+//     {kind: 'push', at: b(2), dur: 60, to: frameOn(SUBJECT, 'medium')},    // push-in on the subject
 //   ];
 //   <ShotCam start={{x: 600, y: 420, z: 1.2}} moves={moves} bounds={[-400, -200, 2400, 1200]}>...</ShotCam>
 //

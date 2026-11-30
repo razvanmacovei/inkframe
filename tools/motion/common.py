@@ -98,7 +98,7 @@ def scene_seq_start(tl: dict, idx: int) -> int:
 DECL = re.compile(r"^(?:export\s+)?const\s+([A-Z][A-Za-z0-9_]*)\b[^=]*=", re.M)
 MOTION_INLINE = re.compile(r"motion=\{\{\s*([^}]*)\}\}")
 MOTION_REF = re.compile(r"motion=\{([A-Za-z_][A-Za-z0-9_]*)\}")
-# `const PIP = { ... }` or `export const PIP = { ... }`, including a type annotation.
+# `const LEAD = { ... }` or `export const LEAD = { ... }`, including a type annotation.
 CONST_OBJ = re.compile(
     r"(?:export\s+)?const\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::[^=]+)?=\s*\{([^}]*)\}",
     re.S,

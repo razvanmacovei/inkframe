@@ -283,14 +283,14 @@ class _L:
 def test_gap_skips_standing_actor():
     actor = _L("hero", "actor", "s")
     prop = _L("card", "prop", "s")
-    other = _L("pip", "actor", "other")
+    other = _L("guide", "actor", "other")
     applies, times = principal.gap_applies_and_times([actor], {"hero": []}, "s")
     assert applies is False and times == []
     applies, times = principal.gap_applies_and_times([actor], {"hero": [1.0, 2.0]}, "s")
     assert applies is True and times == [1.0, 2.0]
     applies, times = principal.gap_applies_and_times([actor, prop], {"hero": [], "card": [0.5]}, "s")
     assert applies is True and times == [0.5]
-    applies, times = principal.gap_applies_and_times([actor, other], {"hero": [], "pip": [4.0]}, "s")
+    applies, times = principal.gap_applies_and_times([actor, other], {"hero": [], "guide": [4.0]}, "s")
     assert applies is False and times == []
 
 
@@ -338,28 +338,28 @@ def test_word_starts_of():
     assert lint.word_starts_of(None) == []
 
 def test_lint_resolves_motion_const():
-    """motion={PIP} (a same-file const, or one in a joined file) is a declared layer, not undeclared."""
+    """motion={LEAD} (a same-file const, or one in a joined file) is a declared layer, not undeclared."""
     src = '''
-const PIP = {id: 'pip', role: 'actor' as const, reason: 'Pip at the desk'};
-const A: Sh = () => <LiveMascot keys={[]} enter="none" motion={PIP} />;
+const LEAD = {id: 'lead', role: 'actor' as const, reason: 'the mascot at the desk'};
+const A: Sh = () => <LiveMascot keys={[]} enter="none" motion={LEAD} />;
 export const SCENES = {s: {shots: [A]}};
 '''
     msgs = " ".join(m for _, m in lint.check(src, S).lines)
     assert "undeclared" not in msgs
     ls = {L.id: L for L in common.declared_layers(src)}
-    assert ls["pip"].role == "actor" and ls["pip"].component == "A"
+    assert ls["lead"].role == "actor" and ls["lead"].component == "A"
 
-    # a constant defined in another joined file (the way `import {PIP} from './kit'` lands in shot_sources)
-    kit = "export const PIP = {id: 'pip', role: 'actor', reason: 'from kit'};\n"
+    # a constant defined in another joined file (the way `import {LEAD} from './kit'` lands in shot_sources)
+    kit = "export const LEAD = {id: 'lead', role: 'actor', reason: 'from kit'};\n"
     shot = '''
-import {PIP} from './kit';
-const A: Sh = () => <LiveMascot keys={[]} enter="none" motion={PIP} />;
+import {LEAD} from './kit';
+const A: Sh = () => <LiveMascot keys={[]} enter="none" motion={LEAD} />;
 export const SCENES = {s: {shots: [A]}};
 '''
     joined = kit + common.FILE_MARK + shot
     assert "undeclared" not in " ".join(m for _, m in lint.check(joined, S).lines)
     ls = {L.id: L for L in common.declared_layers(joined)}
-    assert ls["pip"].reason == "from kit" and ls["pip"].component == "A"
+    assert ls["lead"].reason == "from kit" and ls["lead"].component == "A"
 
 
 def test_lint_undeclared_when_really_missing():
