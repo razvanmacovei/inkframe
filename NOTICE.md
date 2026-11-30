@@ -25,6 +25,22 @@ Both are unmodified (renamed only); `themes/default/fonts/LICENSE.md` has the de
 pixel-quest theme's fonts are generated from that theme's own glyphs and hold no third-party font
 data. Every other theme uses the default theme's fonts.
 
+### PixelFX
+
+`src/fx/pixelfx/` vendors part of PixelFX (https://github.com/patch-gg/pixelfx, commit
+`5294518ce7c72e48b6100a744596e0acf57f2826`, version 0.3.1): its `src/core/` and ten effects with
+their category helpers (`fx/<category>/_lib.js`). Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo
+Duprez, MIT License; the full text is `src/fx/pixelfx/LICENSE`. The files are unmodified apart from
+their location; `src/fx/pixelfx/registry.js` and `registry.d.ts` are Inkframe's.
+
+PixelFX credits, and so does Inkframe for these files: `core/sim.js` and the effects that say so at
+the top of their file adapt Sprite Fusion's open-source pixel art VFX
+(https://www.spritefusion.com/pixel-art-vfx), Copyright (c) 2026 Hugo Duprez, MIT License;
+`core/act.js` adapts Hollow Crown (https://github.com/rehan-remade/hollow-crown), Copyright (c) 2026
+rehan-remade, MIT License. The PixelFX gallery font is not covered by the PixelFX MIT license and is
+**not** included here; `core/font.js` is PixelFX's own 3x5 and 5x7 bitmap glyph table under its MIT
+license, not that font.
+
 ### Sound
 
 No audio file is in this repository. `inkframe sounds fetch` downloads the library into a local
