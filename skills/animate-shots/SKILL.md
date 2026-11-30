@@ -49,6 +49,14 @@ The full rules are in `src/motion/README.md`. In short:
 - **The action card.** A beat may carry `action: {kind, meaning, before, change, hold_exit, sound}`: what physically or visually changes in this beat, what it means, the state before, the change, and how it holds and leaves. Write it before drawing a beat that matters.
 - **Motion has a reason.** A stage or shot layer declares `motion={{role, reason}}` (role `actor`, `prop` or `information`). Only such layers earn principal-motion credit in the checks. Decoration does not count.
 - The motion checks are gates on the `design` and `qa` stages. A new check ships as a warning until it is calibrated: read the warnings anyway.
+- **A visible change every two to three seconds, from a real device.** Every beat uses at least one of four devices: a character action (a reach, a jump, a recoil), a change of the place (the light, the weather, the set), a concrete visual metaphor (the figure of speech drawn literally), or a diagram or icon that builds. A beat that only holds a talking character is not a beat yet.
+- **Act in four parts.** A gesture that matters reads as anticipation, a weight shift, the action and a recovery, with the eyes leading the body. Plan where the hand touches and where it lets go; the `action` card's phases carry those times.
+- **Hand over on something.** The end of one beat and the start of the next share an action, a prop or a screen direction (an exit to the right enters from the left). A cut with nothing in common reads as a jump.
+- **The character's left is not the screen's left.** When a beat says which hand, check that hand at the frames of first contact, change, result and reaction, not only at the first and last frame of the beat.
+- **Stage for the frame.** A 16:9 beat spreads its action over left, center and right and keeps negative space for the focus; a 9:16 beat stacks it, uses depth and reveals top to bottom.
+- **An effect serves the beat.** A storyboard `fx` (or a `<PixelFX>` in a shot) marks a contact, a change of weather or a change of place; it never decorates. Land a one-shot on the contact frame (`x`, `y` and `at` from the action card), keep it small next to the subject, and keep weather and screen wipes for scene changes.
+
+These directing rules are written in our words after the directing notes of Stickman Video Director (https://github.com/kaomei/stickman-video-director, MIT License).
 
 ## 5. Composition rules
 - **Every element enters and exits.** Nothing pops in and nothing vanishes in one frame. Use the enter and exit presets (`Show` and the stage text components). Exits play at the end of the beat while the next beat enters, so there is no hard cut. The design check fails a top-level element without an entrance and an exit, and the pop check fails a pop-in or a cut on the render.
@@ -80,7 +88,23 @@ The full rules are in `src/motion/README.md`. In short:
 - A prop a character sits on, rides or holds defines its contact points and drives the rider's hands and feet from them.
 - Build the one or two craft upgrades listed in `status.md` and note what was done.
 
-## 8. Check as you go
+## 8. Remotion craft (frame-driven code)
+Our own wording of the rules in Remotion's public agent skills (https://github.com/remotion-dev/skills, `remotion-best-practices`), kept to what applies to an SVG engine. That repository has no license file, so nothing of it is copied here: read it there for the details.
+- **Everything that moves is a function of the frame.** `useCurrentFrame()` with `interpolate`, `spring` or the engine's `track`. No CSS transitions or animations, no timers, no `Date.now()`, no `Math.random()`: randomness comes from a seed (Remotion's `random(seed)`, the `seed` of the rough primitives and of `PixelFX`). Frames render out of order across several browser tabs, so frame N must draw the same pixels whatever was drawn before it.
+- **Seconds to frames with the real rate.** Use `fps` from `useVideoConfig()` (or `FPS` from the tokens), never a literal 30.
+- **Clamp interpolations** (`extrapolateLeft` and `extrapolateRight: 'clamp'`) unless the overshoot is the point; an unclamped range keeps moving after its mark.
+- **Ease every move.** A push or a slide eases with no bounce (a damped spring, the `inOut` curves of `track`); only something that lands bounces. Linear motion is for a constant drift.
+- **Zoom in proportion.** A scale reads evenly when interpolated in log space: 1 to 2 should feel like 2 to 4. The shot cameras do it; a hand-made zoom must too.
+- **A stepped look is a posterized frame** (`Math.floor(f / 2) * 2` for drawing on twos), not a lower frame rate.
+- **Keep `useCurrentFrame()` in the smallest component that needs it**, so a frame tick does not re-render a whole scene: a moving label is its own component.
+- **A `Sequence` restarts the clock.** Inside a beat the frame counts from that beat's start; put timing on the `Sequence`, on `Show at` or on `Lead at`, instead of subtracting offsets in every child.
+- **Canvas layers draw from the frame alone.** `PixelFX` paints in a layout effect from the current frame and scales with `image-rendering: pixelated`; a new canvas layer follows the same pattern, never a timer or a loop that runs on its own.
+- **Measure text, never guess it.** The engine labels measure their glyphs from the font metrics, and fonts load before the first measured frame (the theme waits with `delayRender`). The same holds for anything new that sizes itself to text.
+- **One transition per cut.** Either the shots overlap (the beat tail plays under the next beat, or a storyboard `dissolve`) or an effect covers the cut (a wipe `fx` at `"end"`), not both.
+- **Prefer drawn effects to filters.** Blur, glow and other filter effects are slow and can differ between machines; flat fills, the rough primitives and `PixelFX` render the same everywhere.
+- **Respect edits you did not make.** When a shot file changed since you last read it, assume the owner or another agent meant it: read it again and work with it, never overwrite it.
+
+## 9. Check as you go
 ```
 inkframe design <video>              # static checks on the shots: palette, fonts, motion events, enter and exit, safe area
 inkframe typecheck <video>

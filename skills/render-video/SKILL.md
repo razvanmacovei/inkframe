@@ -52,6 +52,12 @@ A full render takes several minutes. Run it in the background and wait for it. N
 
 Or run the whole chain with its gates: `inkframe all <video> --from typecheck --to qa`.
 
+**Render hygiene** (our wording of the render advice in Remotion's agent skills, https://github.com/remotion-dev/skills, and of the review discipline of Stickman Video Director, https://github.com/kaomei/stickman-video-director, MIT):
+- **Frames before the film.** Anything new is first seen as single frames (`inkframe frame <video> <s>`) and a short range (`inkframe render <video> --frames=a-b`, kept as `build/sample.mp4`), at the moments that matter: first contact, the change, the result, the reaction. The full render comes once those look right.
+- **A frame repeats.** Render one frame twice and compare: different pixels mean something reads the clock, randomness or a timer instead of the frame. Fix it before the full render; the segment cache trusts that a frame never changes on its own.
+- **A slow frame has a cause.** A segment much slower than its neighbours usually holds a filter, a huge path or a canvas redrawn from scratch every frame. Keep a `PixelFX` near its beat (its `at` inside the shot), not thousands of frames into a long scene, since a simulated effect steps forward from its start.
+- **Three separate decisions.** The checks passing says the file is technically sound; your own look at the frames says it reads; only the owner's word on the exact preview approves it. One never stands in for another, and a passing check is never reported as "approved".
+
 ## 5. QA
 ```
 inkframe qa <video>
