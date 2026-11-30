@@ -41,6 +41,22 @@ rehan-remade, MIT License. The PixelFX gallery font is not covered by the PixelF
 **not** included here; `core/font.js` is PixelFX's own 3x5 and 5x7 bitmap glyph table under its MIT
 license, not that font.
 
+### Ideas adapted in our own words
+
+No text or code of these sources is copied; the rules they inspired are rewritten for this engine
+and name their source where they appear.
+
+- **Remotion agent skills** (https://github.com/remotion-dev/skills, `remotion-best-practices`; the
+  repository carries no license file): the frame-driven coding and render rules in
+  `skills/animate-shots` (section 8) and `skills/render-video` (render hygiene).
+- **Stickman Video Director** (https://github.com/kaomei/stickman-video-director, MIT License,
+  Copyright (c) 2026 Stickman Video Director contributors): the directing devices in
+  `skills/animate-shots` (section 4) and the three separate decisions in `skills/render-video`.
+- **"A Masterclass On The Psychology Behind Addictive Storytelling"** by Tuan Le
+  (https://x.com/tuanle/status/2127094045239566601): the five jobs of a story in
+  `skills/research-and-script` and `skills/script-advisor`, and the `story` checks of
+  `tools/scriptcheck.py`.
+
 ### Sound
 
 No audio file is in this repository. `inkframe sounds fetch` downloads the library into a local
