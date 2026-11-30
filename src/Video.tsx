@@ -14,8 +14,9 @@ import {CAPTION_STYLE, buildChunks as buildCaptionChunks, captionConfig, caption
 import {chapterCardRules, chapterCardSeconds} from './cards';
 import {Background} from './draw/backgrounds';
 import {BeatCtx, StoryboardCtx} from './draw/stage';
-import {sceneStoryboards, storyboardMoves} from './storyboard';
+import {fxPlacement, sceneStoryboards, storyboardMoves, type StoryFx} from './storyboard';
 import {shotCam} from './motion/shot';
+import {PixelFX, fxFrames} from './motion/pixelfx';
 import {ChapterCard, EndCard, Overlay} from './slots';
 import {MascotStyleProvider} from './mascot';
 import {FPS, T} from './tokens';
@@ -225,6 +226,20 @@ const DissolveIn: React.FC<{frames: number; children: React.ReactNode}> = ({fram
   return <g opacity={k < 1 ? k : undefined}>{children}</g>;
 };
 
+/**
+ * A storyboard `fx`: one PixelFX per entry at its place, starting `at` seconds into the beat ("end": it
+ * ends on the beat end). Ambient (no motion declaration): an isolate render freezes it.
+ */
+const BeatFx: React.FC<{fx: StoryFx[]; len: number}> = ({fx, len}) => (
+  <>
+    {fx.map((e, j) => {
+      const {x, y} = fxPlacement(e.place, e.effect, [W, H]);
+      const at = e.at === 'end' ? Math.max(0, len - fxFrames(e.effect, FPS)) : fr(e.at);
+      return <PixelFX key={j} effect={e.effect} x={x} y={y} scale={e.scale} at={at} />;
+    })}
+  </>
+);
+
 // ------------------------------------------------------------ camera drift
 export {DRIFT} from './drift';
 
@@ -282,6 +297,7 @@ const SceneView: React.FC<{scene: Scene; sceneIdx: number; seqFrom: number}> = (
             <BeatCtx.Provider value={{d: to - from, tail}}>
               <StoryboardCtx.Provider value={{board, scene: boards, short: SHORT, filmed}}>
                 {dissolve ? <DissolveIn frames={BEAT_TAIL}>{view}</DissolveIn> : view}
+                {!BG_ONLY && board && board.fx.length > 0 && <BeatFx fx={board.fx} len={to - from} />}
               </StoryboardCtx.Provider>
             </BeatCtx.Provider>
           </Sequence>

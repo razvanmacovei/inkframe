@@ -133,6 +133,7 @@ Start from the project's `videos/_template/script.json` (created by `inkframe ne
   - `action`: what happens on screen, in one line (the top-level `action` card of the motion module is a different field). `props` and `background`: names from the engine library or the project theme where they exist.
   - `intent`: what the viewer should feel or understand, and `emotion`: `calm`, `pleased`, `delighted`, `curious`, `surprised`, `worried`, `tired`, `smug`. The character's expression should serve it.
   - `transition`: `cut` (the default) or `dissolve` (a slow change of place or time).
+  - `fx`: a pixel effect (`campfire`, `fireflies`, `rain`, `snow`, `cartoon-pow`, `hit-spark`, `poof`, `confetti`, `diamond-wipe`, `iris`), as a name or `{"effect", "at", "place", "scale"}`. Use it sparingly: one effect per beat at most, and only when it serves the beat's intent; most beats have none.
 
 Illustrative, on the same neutral subject:
 ```json

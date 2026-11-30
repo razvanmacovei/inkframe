@@ -63,6 +63,32 @@ describe('normalizeStoryboard', () => {
     expect(sbm.storyboardAt(script, 'zz', 2)).toBeNull();
     expect(sbm.sceneStoryboards(script, 'a').map((b) => b?.shot ?? null)).toEqual([null, null, 'wide']);
   });
+  it('reads fx as a name, an object or a list and drops what it does not know', () => {
+    expect(board({}).fx).toEqual([]);
+    expect(board({fx: 'rain'}).fx).toEqual([{effect: 'rain', at: 0}]);
+    expect(board({fx: ['rain', {effect: 'poof', at: 'end', place: 'floor', scale: 3}, {effect: 'hit-spark', at: 1.5}]}).fx).toEqual([
+      {effect: 'rain', at: 0},
+      {effect: 'poof', at: 'end', place: 'floor', scale: 3},
+      {effect: 'hit-spark', at: 1.5},
+    ]);
+    const b = board({fx: ['nope', 3, {at: 1}, {effect: 'iris', at: 'soon', place: 'moon', scale: -2}, {effect: 'snow', at: -1}]});
+    expect(b.fx).toEqual([{effect: 'iris', at: 0}, {effect: 'snow', at: 0}]);
+  });
+  it('FX_EFFECTS is every vendored PixelFX effect', async () => {
+    const {PIXELFX_NAMES} = await import('../../src/motion/pixelfx');
+    expect([...sbm.FX_EFFECTS].sort()).toEqual([...PIXELFX_NAMES].sort());
+  });
+  it('places an effect in the frame; a screen effect ignores the place', () => {
+    const v: [number, number] = [1920, 1080];
+    expect(sbm.fxPlacement('left', 'campfire', v)).toEqual({x: 480, y: 1080 * 0.78});
+    expect(sbm.fxPlacement('center', 'poof', v)).toEqual({x: 960, y: 1080 * 0.78});
+    expect(sbm.fxPlacement(undefined, 'poof', v)).toEqual({x: 960, y: 1080 * 0.78});
+    expect(sbm.fxPlacement('right', 'confetti', v)).toEqual({x: 1440, y: 1080 * 0.78});
+    expect(sbm.fxPlacement('floor', 'hit-spark', v)).toEqual({x: 960, y: 1080 * 0.88});
+    expect(sbm.fxPlacement('sky', 'cartoon-pow', v)).toEqual({x: 960, y: 1080 * 0.22});
+    expect(sbm.fxPlacement('left', 'rain', v)).toEqual({x: 960, y: 540});
+    expect(sbm.fxPlacement('sky', 'iris', [1080, 1920])).toEqual({x: 540, y: 960});
+  });
   it('summarizes in a few words', () => {
     expect(sbm.storyboardSummary(board({shot: 'medium', camera: {move: 'zoom-detail', on: 'clock'}, characters: [{expression: 'curious'}], transition: 'dissolve'}))).toBe('medium, zoom-detail on clock, curious, dissolve');
     expect(sbm.storyboardSummary(null)).toBe('');

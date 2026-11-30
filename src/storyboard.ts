@@ -11,14 +11,16 @@
 //               place in the layout grid (left, center, right) or offscreen (not drawn)
 //   transition  cut (the beat overlap of enterExit.beatTail, as always) or dissolve (the new shot fades in
 //               over the old one during that overlap)
+//   fx          the vendored pixel effects of src/motion/pixelfx.tsx (PixelFX), placed by fxPlacement
 import {T} from './tokens';
 import {DIRECTING} from './motion/defaults';
 import {clampToBounds, SHOT_SIZES, type Box as CamBox, type CamPose, type Move, type ShotSize} from './motion/shot';
 import type {Arms, Expr, Legs} from './draw/Character';
 import type {Mood} from './motion/face';
+import {isScreenFx, type PixelFxName} from './fx';
 
 /** The keys a storyboard may carry. A key that starts with "_" is a note and is ignored. */
-export const STORYBOARD_KEYS = ['shot', 'camera', 'characters', 'action', 'props', 'background', 'intent', 'emotion', 'transition'] as const;
+export const STORYBOARD_KEYS = ['shot', 'camera', 'characters', 'action', 'props', 'background', 'intent', 'emotion', 'transition', 'fx'] as const;
 /** Spellings read as a shot size. */
 export const SHOT_ALIASES: Record<string, ShotSize> = {'close-up': 'closeup'};
 export const CAMERA_MOVES = ['static', 'push-in', 'pull-out', 'pan-left', 'pan-right', 'zoom-detail'] as const;
@@ -29,12 +31,19 @@ export const POSITIONS = ['left', 'center', 'right', 'offscreen'] as const;
 /** The moods of src/motion/face.ts (MOOD_EXPR): what the viewer should feel. */
 export const EMOTIONS = ['calm', 'pleased', 'delighted', 'curious', 'surprised', 'worried', 'tired', 'smug'] as const;
 export const TRANSITIONS = ['cut', 'dissolve'] as const;
+/** The PixelFX effects a beat may play (src/motion/pixelfx.tsx). */
+export const FX_EFFECTS = ['campfire', 'fireflies', 'rain', 'snow', 'cartoon-pow', 'hit-spark', 'poof', 'confetti', 'diamond-wipe', 'iris'] as const;
+/** Where an effect plays in the frame (fxPlacement); a screen effect covers the frame and ignores it. */
+export const FX_PLACES = ['left', 'center', 'right', 'floor', 'sky'] as const;
 
 export type CameraMove = (typeof CAMERA_MOVES)[number];
 export type Position = (typeof POSITIONS)[number];
 export type Transition = (typeof TRANSITIONS)[number];
 export type StoryCamera = {move: CameraMove; on?: string; purpose?: string};
 export type StoryCharacter = {id: string; expression?: Expr; arms?: Arms; legs?: Legs; position?: Position};
+export type FxPlace = (typeof FX_PLACES)[number];
+/** An effect of the beat: it starts `at` seconds after the beat start, or ends on the beat end ("end"). */
+export type StoryFx = {effect: PixelFxName; at: number | 'end'; place?: FxPlace; scale?: number};
 /** A beat's storyboard, normalized: aliases resolved, the camera always an object, unknown values dropped. */
 export type Storyboard = {
   shot?: ShotSize;
@@ -46,6 +55,7 @@ export type Storyboard = {
   intent?: string;
   emotion?: Mood;
   transition: Transition;
+  fx: StoryFx[];
 };
 
 // the lists are the rig's own types, no more and no fewer (a compile error otherwise)
@@ -55,7 +65,8 @@ const _arms: Same<Arms, (typeof ARM_POSES)[number]> = true;
 const _legs: Same<Legs, (typeof LEG_POSES)[number]> = true;
 const _mood: Same<Mood, (typeof EMOTIONS)[number]> = true;
 const _size: Same<ShotSize, (typeof SHOT_SIZES)[number]> = true;
-void [_expr, _arms, _legs, _mood, _size];
+const _fx: Same<PixelFxName, (typeof FX_EFFECTS)[number]> = true;
+void [_expr, _arms, _legs, _mood, _size, _fx];
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const inList = <L extends readonly string[]>(list: L, v: unknown): v is L[number] => typeof v === 'string' && (list as readonly string[]).includes(v);
@@ -94,6 +105,21 @@ const characterOf = (v: unknown): StoryCharacter | null => {
   };
 };
 
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** One effect: "rain" and {effect: "rain"} are the same; `at` defaults to 0 (a negative or bad one too). */
+export const fxOf = (v: unknown): StoryFx | null => {
+  const o = typeof v === 'string' ? {effect: v} : isObj(v) ? v : null;
+  if (!o || !inList(FX_EFFECTS, o.effect)) return null;
+  const at = o.at === 'end' ? 'end' : num(o.at) && o.at >= 0 ? o.at : 0;
+  return {
+    effect: o.effect,
+    at,
+    ...(inList(FX_PLACES, o.place) ? {place: o.place} : {}),
+    ...(num(o.scale) && o.scale > 0 ? {scale: o.scale} : {}),
+  };
+};
+
 /**
  * The normalized storyboard of a beat, or null when the beat has none. `beatShot` is the beat's `shot`
  * field ({size, move, mascot}): its size is the storyboard's shot when the storyboard names none. The
@@ -113,6 +139,7 @@ export const normalizeStoryboard = (raw: unknown, beatShot?: unknown): Storyboar
     ...(text(raw.intent) ? {intent: raw.intent as string} : {}),
     ...(inList(EMOTIONS, raw.emotion) ? {emotion: raw.emotion} : {}),
     transition: inList(TRANSITIONS, raw.transition) ? raw.transition : 'cut',
+    fx: (Array.isArray(raw.fx) ? raw.fx : raw.fx === undefined ? [] : [raw.fx]).map(fxOf).filter((e): e is StoryFx => e !== null),
   };
 };
 
@@ -150,6 +177,19 @@ export const positionX = (p: Position, short = false): number | null => {
     return p === 'left' ? x0 + (x1 - x0) / 4 : p === 'right' ? x0 + ((x1 - x0) * 3) / 4 : mid(SHORT_MASCOT);
   }
   return mid(p === 'left' ? LONG.mascot : p === 'right' ? LONG.mascotR : LONG.center);
+};
+
+// ------------------------------------------------------------------ effects
+/**
+ * Where an effect's origin lands in a frame of size `view`: left, center and right at 25, 50 and 75 % of
+ * the width and 78 % of the height (the default is center), floor at 50 % / 88 %, sky at 50 % / 22 %.
+ * A screen effect covers the frame and ignores the place (its point is the frame center).
+ */
+export const fxPlacement = (place: FxPlace | undefined, effect: PixelFxName, view: [number, number]): {x: number; y: number} => {
+  const [w, h] = view;
+  if (isScreenFx(effect)) return {x: w / 2, y: h / 2};
+  const [kx, ky] = place === 'left' ? [0.25, 0.78] : place === 'right' ? [0.75, 0.78] : place === 'floor' ? [0.5, 0.88] : place === 'sky' ? [0.5, 0.22] : [0.5, 0.78];
+  return {x: w * kx, y: h * ky};
 };
 
 // ------------------------------------------------------------------ the camera

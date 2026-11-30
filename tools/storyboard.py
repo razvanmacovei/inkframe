@@ -3,11 +3,11 @@
 Usage: inkframe storyboard [video] [--all-in <dir>] [--gate]
 
 A beat (object form) may carry `storyboard`: {shot, camera, characters, action, props, background,
-intent, emotion, transition}, every key optional. A beat without one is never flagged.
+intent, emotion, transition, fx}, every key optional. A beat without one is never flagged.
 
   FAIL  malformed data, only where a storyboard is present: an unknown key, a wrong type, a value
         outside its list (with the allowed values and a "did you mean"), two characters with one id,
-        a pose with two arm or two leg poses
+        a pose with two arm or two leg poses, an fx with an unknown effect or place or a non-number at
   WARN  a prop or a background the engine library does not draw and the video's shots or theme never
         name; storyboard.shot against shot.size, the camera against shot.move, a mascot planned in a
         shot marked `mascot: false`; `on` with a move that does not use it, a zoom-detail without `on`
@@ -32,7 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ctx import HOME, ctx  # noqa: E402
 
-KEYS = ("shot", "camera", "characters", "action", "props", "background", "intent", "emotion", "transition")
+KEYS = ("shot", "camera", "characters", "action", "props", "background", "intent", "emotion", "transition", "fx")
 SHOT_SIZES = ("establishing", "wide", "medium", "closeup", "insert")
 SHOT_ALIASES = {"close-up": "closeup"}
 CAMERA_MOVES = ("static", "push-in", "pull-out", "pan-left", "pan-right", "zoom-detail")
@@ -44,6 +44,10 @@ LEG_POSES = ("stand", "walk", "run", "sit")
 POSITIONS = ("left", "center", "right", "offscreen")
 EMOTIONS = ("calm", "pleased", "delighted", "curious", "surprised", "worried", "tired", "smug")
 TRANSITIONS = ("cut", "dissolve")
+# the PixelFX effects (src/motion/pixelfx.tsx) and where one plays (fxPlacement in src/storyboard.ts)
+FX_EFFECTS = ("campfire", "fireflies", "rain", "snow", "cartoon-pow", "hit-spark", "poof", "confetti", "diamond-wipe", "iris")
+FX_PLACES = ("left", "center", "right", "floor", "sky")
+FX_KEYS = ("effect", "at", "place", "scale")
 # the move of the beat's `shot` field (motion.fields) each camera value films with
 SHOT_MOVE = {"static": "hold", "push-in": "push", "pull-out": "pull", "pan-left": "pan", "pan-right": "pan", "zoom-detail": "push"}
 LONG_ZONES = ("safe", "title", "mascot", "diagram", "mascotR", "diagramL", "center")
@@ -91,6 +95,10 @@ def kind(v) -> str:
 def norm(name: str) -> str:
     """A name compared loosely: "alarm clock", "alarm-clock" and "AlarmClock" are one."""
     return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
 def text_ok(v) -> bool:
@@ -263,6 +271,29 @@ def check_storyboard(sb, beat: dict, at: str, short: bool = False, first: bool =
         enum("storyboard.transition", sb["transition"], TRANSITIONS)
         if sb["transition"] == "dissolve" and short and first:
             warn("storyboard.transition dissolve on a Short's first beat: the loop seam needs frame 0 whole, so it is drawn as a cut")
+    if "fx" in sb:
+        items = sb["fx"] if isinstance(sb["fx"], list) else [sb["fx"]]
+        for j, e in enumerate(items):
+            p = f"storyboard.fx[{j}]" if isinstance(sb["fx"], list) else "storyboard.fx"
+            if isinstance(e, str):
+                enum(p, e, FX_EFFECTS)
+                continue
+            if not isinstance(e, dict):
+                fail(f"{p} must be an effect name or {{effect, at?, place?, scale?}}, got {kind(e)} {show(e)}; allowed effects: {', '.join(FX_EFFECTS)}")
+                continue
+            for k in e:
+                if k not in FX_KEYS:
+                    fail(f'{p} has the unknown key "{k}"; allowed: {", ".join(FX_KEYS)}{suggest(k, FX_KEYS)}')
+            if "effect" not in e:
+                fail(f"{p} needs an effect; allowed: {', '.join(FX_EFFECTS)}")
+            else:
+                enum(f"{p}.effect", e["effect"], FX_EFFECTS)
+            if "at" in e and e["at"] != "end" and not (is_num(e["at"]) and e["at"] >= 0):
+                fail(f'{p}.at must be seconds from the beat start (a number, 0 or more) or "end", got {kind(e["at"])} {show(e["at"])}')
+            if "place" in e:
+                enum(f"{p}.place", e["place"], FX_PLACES)
+            if "scale" in e and not (is_num(e["scale"]) and e["scale"] > 0):
+                fail(f"{p}.scale must be a number above 0, got {kind(e['scale'])} {show(e['scale'])}")
     return out
 
 

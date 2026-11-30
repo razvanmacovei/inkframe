@@ -38,6 +38,7 @@ FULL = {
     "intent": "the viewer sees time passing",
     "emotion": "curious",
     "transition": "dissolve",
+    "fx": ["confetti", {"effect": "rain"}, {"effect": "poof", "at": "end", "place": "floor", "scale": 3}, {"effect": "hit-spark", "at": 1.5}],
     "_note": "a note is ignored",
 }
 
@@ -101,6 +102,9 @@ def test_storyboard_must_be_an_object():
     ({"characters": [{"pose": "wavee"}]}, "storyboard.characters[0].pose", '"wavee"', "wave"),
     ({"emotion": "worry"}, "storyboard.emotion", '"worry"', "worried"),
     ({"transition": "dissolv"}, "storyboard.transition", '"dissolv"', "dissolve"),
+    ({"fx": "rian"}, "storyboard.fx", '"rian"', "rain"),
+    ({"fx": [{"effect": "confeti"}]}, "storyboard.fx[0].effect", '"confeti"', "confetti"),
+    ({"fx": [{"effect": "rain", "place": "flor"}]}, "storyboard.fx[0].place", '"flor"', "floor"),
 ])
 def test_unknown_enum_values_name_the_field_the_value_the_list_and_a_suggestion(sb, field, bad, hint):
     m = one_fail(sb)
@@ -132,6 +136,13 @@ def test_an_enum_lists_its_allowed_values():
     ({"background": 7}, "storyboard.background must be a non-empty string"),
     ({"props": "Clock"}, "storyboard.props must be a list of prop names"),
     ({"props": ["Clock", ""]}, "storyboard.props[1] must be a non-empty string"),
+    ({"fx": [{"effect": "poof", "at": "soon"}]}, "storyboard.fx[0].at must be seconds from the beat start"),
+    ({"fx": [{"effect": "poof", "at": -1}]}, "storyboard.fx[0].at must be seconds from the beat start"),
+    ({"fx": [{"effect": "poof", "at": True}]}, "storyboard.fx[0].at must be seconds from the beat start"),
+    ({"fx": [{"effect": "poof", "scale": 0}]}, "storyboard.fx[0].scale must be a number above 0"),
+    ({"fx": [{"at": 1}]}, "storyboard.fx[0] needs an effect"),
+    ({"fx": [{"effect": "poof", "where": "left"}]}, 'storyboard.fx[0] has the unknown key "where"'),
+    ({"fx": [3]}, "storyboard.fx[0] must be an effect name or {effect, at?, place?, scale?}"),
 ])
 def test_wrong_types_fail(sb, needle):
     rep, *_ = run([beat(sb)])
@@ -204,6 +215,12 @@ def test_dissolve_on_a_shorts_first_beat_warns():
     assert len(warns) == 1 and "beat 0" in warns[0]
 
 
+def test_fx_as_a_name_an_object_or_a_list():
+    for fx in ("rain", {"effect": "iris", "at": "end"}, ["snow", {"effect": "campfire", "at": 0, "place": "left"}]):
+        rep, *_ = run([beat({"fx": fx})])
+        assert not lines(rep, "FAIL") and not lines(rep, "WARN"), (fx, rep.lines)
+
+
 def test_an_empty_storyboard_warns():
     rep, *_ = run([beat({})])
     assert any("storyboard is empty" in m for m in lines(rep, "WARN")) and not lines(rep, "FAIL")
@@ -225,7 +242,8 @@ def test_the_lists_match_src_storyboard_ts_and_the_rig():
     ts = (ROOT / "src" / "storyboard.ts").read_text()
     for py, name in [(sbm.KEYS, "STORYBOARD_KEYS"), (sbm.CAMERA_MOVES, "CAMERA_MOVES"), (sbm.EXPRESSIONS, "EXPRESSIONS"),
                      (sbm.ARM_POSES, "ARM_POSES"), (sbm.LEG_POSES, "LEG_POSES"), (sbm.POSITIONS, "POSITIONS"),
-                     (sbm.EMOTIONS, "EMOTIONS"), (sbm.TRANSITIONS, "TRANSITIONS")]:
+                     (sbm.EMOTIONS, "EMOTIONS"), (sbm.TRANSITIONS, "TRANSITIONS"), (sbm.FX_EFFECTS, "FX_EFFECTS"),
+                     (sbm.FX_PLACES, "FX_PLACES")]:
         assert py == ts_list(ts, name), name
     shot = (ROOT / "src" / "motion" / "shot.tsx").read_text()
     assert sbm.SHOT_SIZES == ts_list(shot, "SHOT_SIZES")
@@ -236,6 +254,9 @@ def test_the_lists_match_src_storyboard_ts_and_the_rig():
     face = (ROOT / "src" / "motion" / "face.ts").read_text()
     assert set(sbm.EMOTIONS) == set(re.findall(r"(\w+): '", re.search(r"MOOD_EXPR[^{]*\{([^}]*)\}", face).group(1)))
     tokens = json.loads((ROOT / "themes" / "default" / "tokens.json").read_text())
+    reg = (ROOT / "src" / "fx" / "pixelfx" / "registry.js").read_text()
+    body = re.search(r"export const PIXELFX = \{([^}]*)\}", reg).group(1)
+    assert set(sbm.FX_EFFECTS) == {m[0] or m[1] for m in re.findall(r'"([\w-]+)":|^\s*(\w+),', body, re.M)}
     assert set(sbm.LONG_ZONES) == {k for k in tokens["layout"]["long"] if not k.startswith("_")}
     assert set(sbm.SHORT_ZONES) == set(tokens["short"]["zones"])
 

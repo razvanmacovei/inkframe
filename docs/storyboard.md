@@ -29,6 +29,7 @@ emotion) is planning data: the agent draws from it, the advisor judges it, the c
 | `intent` | string | free text: what the viewer should feel or understand | Planning data (the advisor checks the expression against it). |
 | `emotion` | string | `calm`, `pleased`, `delighted`, `curious`, `surprised`, `worried`, `tired`, `smug` (the moods of `src/motion/face.ts` `MOOD_EXPR`) | Planning data: the viewer's feeling, not the mascot's face. |
 | `transition` | string | `cut` (default), `dissolve` | How the beat arrives from the previous one (below). |
+| `fx` | an effect name, `{effect, at?, place?, scale?}`, or a list of them | `effect`: `campfire`, `fireflies`, `rain`, `snow`, `cartoon-pow`, `hit-spark`, `poof`, `confetti`, `diamond-wipe`, `iris`; `at`: seconds from the beat start (default 0) or `"end"`; `place`: `left`, `center` (default), `right`, `floor`, `sky`; `scale`: screen pixels per effect pixel | One `PixelFX` (`src/motion/pixelfx.tsx`) per entry over the beat's shot (below). |
 
 A key that starts with `_` is a note (`"_why": "..."`) and is ignored. Any other key is an error.
 
@@ -96,6 +97,20 @@ and a changing board.
 Chapter cards between scenes and the lead takeovers of the motion module (`lead.takeover`) are not
 storyboard transitions: they keep working as they do.
 
+### `fx`
+
+The composition draws each effect on top of the beat's shot, inside the beat (it moves with the
+camera), and not in the background-only probe. `place` puts the effect's origin at 25, 50 or 75 % of
+the frame width and 78 % of its height (`left`, `center`, `right`), at 50 % / 88 % (`floor`) or at
+50 % / 22 % (`sky`) (`fxPlacement` in `src/storyboard.ts`). The weather (`rain`, `snow`, `fireflies`)
+and the transitions (`diamond-wipe`, `iris`) cover the whole frame and ignore `place`. `at: "end"`
+starts the effect so it ends on the beat end. The effects are ambient (no motion declaration): an
+isolate render freezes them. One effect per beat at most, and only where it serves the beat's intent.
+
+```json
+"storyboard": {"shot": "medium", "intent": "the idea lands", "fx": {"effect": "poof", "at": 1.2, "place": "floor"}}
+```
+
 ## Fallbacks
 
 - No `storyboard` on a beat: nothing changes, nothing is checked.
@@ -103,6 +118,7 @@ storyboard transitions: they keep working as they do.
 - `camera` absent: no move from the storyboard. No camera in a whole scene: the scene camera is the
   drift alone, as before.
 - `transition` absent: `cut`.
+- `fx` absent: no effect.
 - A character without `id` is `"mascot"`.
 - At render time a bad value is dropped, never an error: the check is where it fails.
 
@@ -163,7 +179,7 @@ and the beat index.
 **FAIL** (malformed data, only where a storyboard is present):
 
 ```
-FAIL videos/x/script.json: scene "intro" beat 2: storyboard has the unknown key "camra"; allowed: shot, camera, characters, action, props, background, intent, emotion, transition (a key starting with "_" is a note); did you mean "camera"?
+FAIL videos/x/script.json: scene "intro" beat 2: storyboard has the unknown key "camra"; allowed: shot, camera, characters, action, props, background, intent, emotion, transition, fx (a key starting with "_" is a note); did you mean "camera"?
 FAIL videos/x/script.json: scene "intro" beat 2: storyboard.camera "push" is not allowed; allowed: static, push-in, pull-out, pan-left, pan-right, zoom-detail; did you mean "push-in"?
 FAIL videos/x/script.json: scene "intro" beat 2: storyboard.characters[0].expression "hapy" is not allowed; allowed: happy, curious, ...; did you mean "happy"?
 FAIL videos/x/script.json: scene "intro" beat 2: storyboard.props must be a list of prop names, got a string "Clock"
