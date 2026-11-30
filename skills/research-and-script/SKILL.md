@@ -59,6 +59,18 @@ Every long script follows one retention structure. With `script` on, `inkframe c
 
 **Stakes and promise.** One beat says why this matters to the viewer's own life. One beat promises the journey in one line.
 
+**The five jobs of the story.** A viewer who stays to the end went through five steps. Write each one on purpose; `inkframe check` enforces the parts a machine can see (setting `story` of the `script` module), the `script-advisor` reads the rest.
+1. **Stop: a familiar shape with one break in it.** Use a format the audience already knows (a question asked of an expert, a myth checked, a count, a strange scene, a before and after) so the brain accepts it at once, then break the prediction it makes: the result nobody expects, the object doing the wrong job, the number that cannot be right. A shape with no break is boring; a break with no shape is confusing.
+2. **Stay: one open question in the first two seconds, answered at the end.** The first beat opens a loop (`loop_open`, the `title` loop is the usual one) and the answer is held for the last scene: answered early, the viewer leaves. In the same seconds orient them: where we are, who this is, what to watch, and why to trust it (a credential, a document, a measurement on screen). Mark that beat `"orient": true`. Lead with the viewer's question, never with the subject's name or a definition.
+3. **Feel: things the viewer can see, about their own life, with someone who wants something.** Every line names something drawable (read the script with your eyes closed: where nothing appears, rewrite). Keep asking why the viewer cares until the answer is about their own day (sleep, money, time, a mistake they make), not about the topic's features. Give the lead character a goal and something at stake (the `mission` loop), so the explanation is a struggle with a result.
+4. **Finish: everything shown pays off, every beat earns its place.** A detail placed early is a promise: it comes back and matters later, or it is cut. Beats connect by cause or turn: "but" (something gets in the way) or "so" (therefore), never "and then" (the check fails a beat that starts with it, and warns on "then" or "after that"). A beat that repeats what the last two said is cut (the check warns). The feeling moves in a shape you can name (calm to alarm to relief, puzzle to click), not one level from start to end.
+5. **Send: one sentence and one strong feeling.** The whole story fits one sentence a viewer could say to a friend: write it as the top-level `"logline"` (one sentence, at most `story.loglineMaxWords` words) before the beats. Name the one strong `"emotion"` it leaves (surprise or humor travel best; the allowed list is `story.emotions`). People share what makes them look sharp: the logline should be the fact they would want to be the one to tell.
+
+**Tension and tone.** Open loops are questions with a closed obvious door: shut the explanation the viewer already has ("it is not the ink") and leave the real one closed until it is earned. Keep at least one question open at all times, answer small ones on the way (mini payoffs), and let each answer raise the next question. A hook is a concrete fact, a number you can picture or one document, never an adjective about how amazing it is; disbelief holds attention until the mechanism is shown. Speak to one person, as "you", calmly and precisely: no hype, no "the real reason" unless the source says so, no claim stronger than its source.
+
+The five steps follow the public article "A Masterclass On The Psychology Behind Addictive Storytelling" by Tuan Le (https://x.com/tuanle/status/2127094045239566601), rewritten for this engine.
+
+
 **The mission.** Give the lead character a goal it chases or a problem it keeps failing to solve, set up in the cold open, advanced by every section and paid off at the end. It must be visual and leave room for gags.
 
 **One thread.** Choose one narrative thread that moves forward by itself: one day, one journey, a countdown, a mystery solved step by step. Every fact hangs on that thread. A fact that does not fit it is cut, however good. No encyclopedia of loosely related facts.
@@ -184,6 +196,7 @@ Retention checklist (by reading, with or without the tool):
 - [ ] Every claim maps to the fact table, hedges in place, no beat and no planned label stronger than its source.
 - [ ] Teaser rule applied and recorded.
 - [ ] The hook, the working title and the thumbnail idea make the same promise.
+- [ ] Stop: a familiar shape with one clear break. Stay: a question in the first two seconds, held to the end, and an `orient` beat. Feel: every line drawable, about the viewer's life, a lead with stakes. Finish: every detail pays off, beats linked by "but" or "so", none without new information. Send: a one-sentence `logline` and one `emotion`.
 
 ## Part 6: The advisors (before any voice credits)
 Read the `advisors` setting of `script` (default: `hook-advisor`, `script-advisor`, `owner-feedback`). For each one that is installed, in that order, run the skill on the current script. Each ends with a verdict and its stamp:

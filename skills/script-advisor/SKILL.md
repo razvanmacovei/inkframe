@@ -41,6 +41,19 @@ Every number is a setting of the `script` module; the engine defaults are in `ki
 | Tease | last lines | `"tease": true` or `"handoff": true` | a fresh question that makes the next video wanted; it names a next video only if that video's folder with a written script exists |
 | Length | the whole script | the check's estimate | inside `long.minSeconds` to `long.warnSeconds` and `long.words`; nothing padded, nothing repeated |
 
+## 2b. The story rules: what makes a weak script a FIX
+The five jobs of `research-and-script` (Part 3, after Tuan Le's public article on addictive storytelling, https://x.com/tuanle/status/2127094045239566601). Each line below is a FIX when it fails; **(auto)** marks what `inkframe check` already catches (setting `story`), the rest is read.
+
+| Job | FIX when | How to judge |
+|---|---|---|
+| Stop | the opening is a shape the audience does not know, or a known shape with nothing unexpected in it | name the format in one word and the break in one line; if either is missing, FIX |
+| Stay | no question opened on the first beat (**auto**, FAIL); the title question is answered before the last scene (**auto** through the `title` loop); no `orient` beat early (**auto**, WARN); the opening leads with the topic's name or a definition | could a viewer say, after two seconds, what they want to know, where they are and why to trust it? |
+| Feel | a line with nothing to picture; the stakes are about the topic, not the viewer's own life; the lead character wants nothing | close your eyes on each line; ask "why would the viewer care?" until the answer is about their day |
+| Finish | a beat starts with "and then" (**auto**, FAIL) or links by list where a "but" or "so" fits (**auto** for "then", "after that", WARN); a beat repeats the two before it (**auto**, WARN); a detail set up early never matters again; the feeling stays at one level | read each pair of beats with "but" or "so" between them; list every set-up detail and find its payoff |
+| Send | no `logline` (**auto**, WARN), more than one sentence or too long (**auto**, FAIL); no strong `emotion` or one outside the list (**auto**); the logline is not something a viewer would want to retell | say the logline aloud as a message to a friend; would they forward the video? |
+
+**Tension and tone** (read): at least one question is open at every moment; each answer raises the next question; the hook is a concrete fact or a picturable number, not a teaser adjective; the voice speaks to one person, calmly, and no line is stronger than its source.
+
 ## 3. What the advisor judges by reading (not machine-checkable)
 - **The opening is the strongest part of the video.** If a later section has a stronger fact, move it up.
 - **One thread.** Every section moves the one narrative forward. A fact that hangs off the thread is cut.
@@ -69,6 +82,7 @@ In `status.md`, under the notes:
 Script advisor (YYYY-MM-DD): PASS | FIX
 Structure: hook <type> / stakes at <time> / mission "<one line>" / longest gap between re-hooks <n> s / payoff at <time> / tease "<line>"
 Length: <n> words, estimated <time>. Rhythm: <slow moments per scene>, <beats with more than one idea>. Retention risks: <beat ids and why>.
+Story: stop <format> + <break> / question "<first loop>" answered at <time> / logline "<one sentence>" / emotion <word> / weak links <n>.
 Shot list: <n> of <n> beats storyboarded / sizes <establishing n, wide n, medium n, closeup n, insert n> / camera moves <n>, each with a purpose / transitions <cut n, dissolve n>.
 Fixes (on FIX): <beat id>: <what to change>, ...
 ```
