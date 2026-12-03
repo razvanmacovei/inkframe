@@ -6,6 +6,10 @@ Usage (or through the CLI: inkframe check <video>):
   python tools/scriptcheck.py --gate --rendered  the qa-stage gate `script.render`: banned words, loops
                                                  on the real timings, the real runtime, and the claim
                                                  strength list (build/qa/claims.txt, a WARN per run)
+  python tools/scriptcheck.py <short> --fix      a Short: apply the safe fixes to script.json (part marks
+                                                 from the timing, no lead-in or end card, a greeting or
+                                                 filler cut from the first line, the strongest title
+                                                 option, the series label), then the full report
 
 Prints the numbers a script review needs (scenes, beats, words, estimated runtime, gag spacing,
 mechanics scenes, claim-strength words) and FAILS on:
@@ -28,8 +32,12 @@ mechanics scenes, claim-strength words) and FAILS on:
                  with no new information, and a missing logline or emotion
   series         "next_in_series" names a video folder that already has a script.json (teaser
                  rule), with a "handoff": true beat in the last scene
-  Shorts         a first line that is a statement, not a question, and short enough; none of the
-                 banned phrases (a spoken call to action breaks the loop)
+  Shorts         the five parts (tools/shortform.py): cold open, one setting and one rule, escalate in
+                 threes, the snap, the loop ending, each a "part" on its beat and inside its time
+                 window; 40 to 70 spoken words; one line per beat; the first line a short statement
+                 with no greeting or filler; the last frame and line hand back to the first; a title
+                 of about six words with three options in "titles"; a Part N names its series; none of
+                 the banned phrases (a spoken call to action breaks the loop)
 
 Every number is a setting of the `script` module (kit/script/README.md); a value of 0, false or an
 empty list switches that check off, and a profile can override any of them per video.
@@ -40,6 +48,7 @@ Loops (beat fields in script.json, a string or a list of strings):
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -47,40 +56,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kitlib  # noqa: E402
 import pacing  # noqa: E402
+import shortform  # noqa: E402
 from _ctx import ctx  # noqa: E402
 from kitlib import beats_of, ids, mmss, n_words  # noqa: E402
 
 
 # ----------------------------------------------------------------------------- settings
-def voice_speed(script: dict) -> float | None:
-    """The voice speed a script asks for (voice.speed, voice.settings.speed or voice_settings.speed)."""
-    voice = script.get("voice") if isinstance(script.get("voice"), dict) else {}
-    for holder in (voice, voice.get("settings"), script.get("voice_settings")):
-        if isinstance(holder, dict) and holder.get("speed"):
-            try:
-                return float(holder["speed"])
-            except (TypeError, ValueError):
-                pass
-    return None
-
-
-def wps_for(script: dict, m: dict) -> float:
-    """Words per second: the setting wordsPerSecond, or (when wpsBySpeed lists measured
-    [speed, words per second] points and the script names a voice speed) the line through the two
-    nearest points. Underestimating the rate overestimates the runtime, the dangerous direction."""
-    pts = sorted((float(a), float(b)) for a, b in (m.get("wpsBySpeed") or []))
-    sp = voice_speed(script)
-    if sp is None or not pts:
-        return float(m.get("wordsPerSecond") or 3.1)
-    if len(pts) == 1:
-        return pts[0][1]
-    lo = max((i for i in range(len(pts) - 1) if pts[i][0] <= sp), default=0)
-    (a, wa), (b, wb) = pts[lo], pts[lo + 1]
-    return wa + (wb - wa) * (sp - a) / (b - a) if b != a else wa
-
-
-def rules_for(c) -> dict:
-    return kitlib.lint_rules(c.home, c.data(c.setting("script", "lintRules", "lint-rules.json")))
+voice_speed = kitlib.voice_speed  # shared with the Shorts drafts (tools/shorts.py)
+wps_for = kitlib.wps_for
+rules_for = kitlib.script_lint_rules
 
 
 # ----------------------------------------------------------------------------- banned words
@@ -284,7 +268,8 @@ def story_checks(script: dict, bt: list, m: dict, short: bool) -> tuple[list[str
         for k in range(1, len(bt)):
             sid, i, b, _ = bt[k]
             cw = _content(b.get("text", ""))
-            if len(cw) < (st.get("repeatMinWords") or 4) or b.get("loop_payoff") or b.get("tease"):
+            if len(cw) < (st.get("repeatMinWords") or 4) or b.get("loop_payoff") or b.get("tease") or (
+                    short and b.get("part") == "escalate"):  # a Short's escalation repeats the action on purpose
                 continue
             before = set().union(*(_content(x[2].get("text", "")) for x in bt[max(0, k - 2):k]))
             if len(cw & before) / len(cw) >= share:
@@ -431,9 +416,8 @@ def runtime_checks(seconds: float, m: dict, short: bool, measured: bool) -> tupl
     fails, warns = [], []
     what = "runtime" if measured else "estimated runtime"
     if short:
-        lo, hi = (m.get("short") or {}).get("seconds") or (0, 0)
-        if hi and not lo <= seconds <= hi:
-            (fails if measured else warns).append(f"Short {what} {seconds:.0f}s is outside {lo} to {hi} s")
+        for _, status, msg in shortform.length_results(seconds, m.get("short") or {}, measured):
+            (fails if status == "FAIL" else warns).append("Short " + msg)
         return fails, warns
     lg = m.get("long") or {}
     if lg.get("minSeconds") and seconds < lg["minSeconds"]:
@@ -467,9 +451,10 @@ def check(video: Path, c=None) -> tuple[list[str], list[str], list[str]]:
     est = kitlib.estimate_seconds(script, wps, card, float(lg.get("endCardSeconds") or 0), pace)
     notes.append(f"{video.name} ({'Short' if short else 'long video'}, profile {c.profile}): scenes {len(script['scenes'])}, "
                  f"beats {len(beats)}, words {words}, chars {chars}, est. {est / 60:.1f} min ({est:.0f} s) at {wps:.2f} words/s")
-    rf, rw = runtime_checks(est, m, short, measured=False)
-    fails += rf
-    warns += rw
+    if not short:  # a Short's length is one of its own checks below (measured when timeline.json matches)
+        rf, rw = runtime_checks(est, m, short, measured=False)
+        fails += rf
+        warns += rw
     if not beats:
         return fails + ["the script has no beats"], warns, notes
     if not short:
@@ -499,26 +484,18 @@ def check(video: Path, c=None) -> tuple[list[str], list[str], list[str]]:
         notes += mn
         warns += mw
     else:
-        lo, hi = sh.get("words") or (0, 0)
-        if hi and not lo <= words <= hi:
-            warns.append(f"Short has {words} words: aim for about {lo} to {hi}")
-        first = beats[0][2].get("text", "").strip()
-        fw = n_words(first)
-        if sh.get("firstLineMaxWords") and fw > sh["firstLineMaxWords"]:
-            fails.append(f"Short first line has {fw} words: a concrete strange statement, {sh['firstLineMaxWords']} words at most")
-        elif sh.get("firstLineTargetWords") and fw > sh["firstLineTargetWords"]:
-            warns.append(f"Short first line has {fw} words: aim for {sh['firstLineTargetWords']} or fewer")
-        if sh.get("noQuestionOpen") and (first.endswith("?") or re.match(r"(?i)did you know", first)):
-            fails.append("Short opens with a question: the first line is a concrete, strange STATEMENT")
-        for phrase in sh.get("bannedPhrases") or []:
-            if any(re.search(r"(?i)" + re.escape(phrase), b.get("text", "")) for _, _, b in beats):
-                fails.append(f"Short says '{phrase}': no spoken call to action, it breaks the loop "
-                             "(the long video is linked in the description)")
+        bt = kitlib.beat_times(script, wps, card, pace)
+        results, snotes = shortform.short_results(script, bt, est, sh, rules, timeline, c.path("videos"),
+                                                  c.setting("shorts", "dir") or "shorts")
+        for chk, status, msg in results:
+            (fails if status == "FAIL" else warns).append(f"Short {chk}: {msg}")
+        notes += snotes
+        notes.append(shortform.summary(results))
         if sh.get("requireFacts") and not script.get("facts"):
             warns.append('Short has no "facts" list: name the fact-table rows it rests on')
         if sh.get("requireGag") and not any(b.get("gag") for _, _, b in beats):
             warns.append('Short has no beat marked "gag": true (each Short has its own gag)')
-        sf, sw = story_checks(script, kitlib.beat_times(script, wps, card, pace), m, short=True)
+        sf, sw = story_checks(script, bt, m, short=True)
         fails += sf
         warns += sw
 
@@ -574,6 +551,24 @@ def rendered(video: Path, c=None) -> tuple[list[str], list[str], list[str]]:
     return fails, warns, notes
 
 
+def fix_short(video: Path, c=None) -> list[str]:
+    """Apply shortform.fix to a Short's script.json and write it back; return what changed."""
+    c = c or ctx(video)
+    script = kitlib.load_json(video / "script.json")
+    if not isinstance(script, dict) or not kitlib.is_short(script) or not script.get("scenes"):
+        return []
+    m = c.module("script")
+    wps = wps_for(script, m)
+    card = kitlib.card_rules(c.theme_dirs(), c.home)
+    pace = pacing.timing(script, c.module("core"))
+    est = kitlib.estimate_seconds(script, wps, card, 0.0, pace)
+    bt = kitlib.beat_times(script, wps, card, pace)
+    changes = shortform.fix(script, bt, est, m.get("short") or {}, rules_for(c), kitlib.load_json(video / "timeline.json"))
+    if changes:
+        (video / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n")
+    return changes
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     flags = {a for a in argv if a.startswith("--")}
@@ -584,6 +579,9 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(__doc__.strip(), file=sys.stderr)
         return 2
+    if "--fix" in flags and "--rendered" not in flags:
+        for line in fix_short(video):
+            print("fixed: " + line)
     fails, warns, notes = rendered(video) if "--rendered" in flags else check(video)
     for n in notes:
         print(n)

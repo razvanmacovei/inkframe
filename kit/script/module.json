@@ -79,19 +79,63 @@
     },
     "short": {
       "words": [
-        50,
-        80
+        40,
+        70
       ],
       "seconds": [
         20,
-        35
+        30
       ],
-      "firstLineMaxWords": 15,
-      "firstLineTargetWords": 10,
+      "medianSeconds": 24,
+      "maxSeconds": 35,
+      "firstLineMaxWords": 10,
+      "firstLineTargetWords": 7,
       "noQuestionOpen": true,
       "bannedPhrases": [
         "full video"
       ],
+      "fillerPhrases": [
+        "did you know",
+        "wait for it",
+        "hey guys",
+        "hi guys",
+        "what's up guys",
+        "watch till the end",
+        "watch until the end"
+      ],
+      "parts": {
+        "windows": {
+          "cold-open": [0, 2],
+          "setting": [2, 6],
+          "escalate": [6, 18],
+          "snap": [18, 22],
+          "loop": [22, 24]
+        },
+        "toleranceSeconds": 1.5,
+        "escalateSteps": 3,
+        "maxBeats": 7,
+        "maxSentencesPerBeat": 1,
+        "requireVisuals": true
+      },
+      "titlePromise": true,
+      "loopBack": {
+        "visualWords": [
+          "frame 0",
+          "frame-0",
+          "frame zero",
+          "first frame",
+          "opening composition",
+          "loop"
+        ],
+        "echo": true
+      },
+      "title": {
+        "targetWords": 6,
+        "maxWords": 8,
+        "options": 3,
+        "patterns": true,
+        "requireWhenOption": true
+      },
       "requireFacts": true,
       "requireGag": true
     },

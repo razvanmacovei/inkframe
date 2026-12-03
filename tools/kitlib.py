@@ -332,7 +332,40 @@ def stamp_approval(video: Path, what: str, by: str, note: str = "", name: str = 
     return row
 
 
+# ----------------------------------------------------------------------------- speech rate
+def voice_speed(script: dict) -> float | None:
+    """The voice speed a script asks for (voice.speed, voice.settings.speed or voice_settings.speed)."""
+    voice = script.get("voice") if isinstance(script.get("voice"), dict) else {}
+    for holder in (voice, voice.get("settings"), script.get("voice_settings")):
+        if isinstance(holder, dict) and holder.get("speed"):
+            try:
+                return float(holder["speed"])
+            except (TypeError, ValueError):
+                pass
+    return None
+
+
+def wps_for(script: dict, m: dict) -> float:
+    """Words per second: the setting wordsPerSecond, or (when wpsBySpeed lists measured
+    [speed, words per second] points and the script names a voice speed) the line through the two
+    nearest points. Underestimating the rate overestimates the runtime, the dangerous direction."""
+    pts = sorted((float(a), float(b)) for a, b in (m.get("wpsBySpeed") or []))
+    sp = voice_speed(script)
+    if sp is None or not pts:
+        return float(m.get("wordsPerSecond") or 3.1)
+    if len(pts) == 1:
+        return pts[0][1]
+    lo = max((i for i in range(len(pts) - 1) if pts[i][0] <= sp), default=0)
+    (a, wa), (b, wb) = pts[lo], pts[lo + 1]
+    return wa + (wb - wa) * (sp - a) / (b - a) if b != a else wa
+
+
 # ----------------------------------------------------------------------------- banned-word lint
+def script_lint_rules(c) -> dict:
+    """The banned-word lists of a project (tools/lint-rules.json plus the file of setting script.lintRules)."""
+    return lint_rules(c.home, c.data(c.setting("script", "lintRules", "lint-rules.json")))
+
+
 def lint_rules(home: Path, project_file: Path | None = None) -> dict:
     """The banned lists: tools/lint-rules.json, with a project file (same shape) merged over it.
     A project list REPLACES the engine list of the same name; a key `<name>_add` extends it."""

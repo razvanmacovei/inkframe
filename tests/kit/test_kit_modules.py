@@ -27,7 +27,7 @@ REFERENCE = sorted(p.name for p in (TOOLS / "reference").glob("*.py"))
 MODULES = ["topic", "script", "hooks", "assets", "thumbnail", "publish", "shorts", "schedule", "analytics", "owner",
            "preview", "reference", "ops"]
 STAGES = ["check", "voice", "sound", "assets", "typecheck", "design", "render", "docs", "qa", "publish"]
-SHARED = {"_ctx", "kitlib", "pacing"}
+SHARED = {"_ctx", "kitlib", "pacing", "shortform"}
 
 
 def manifest(name: str) -> dict:

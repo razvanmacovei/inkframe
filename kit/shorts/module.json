@@ -1,10 +1,12 @@
 {
   "name": "shorts",
-  "description": "Native vertical Shorts: scaffolding and the anti-template fingerprint against the last N Shorts",
+  "description": "Native vertical Shorts: five-part scaffolding, batch drafts, series parts and the anti-template fingerprint against the last N Shorts",
   "requires": [],
   "defaults": {
     "dir": "shorts",
     "metadata": "metadata.md",
+    "drafts": "drafts.json",
+    "batchMax": 10,
     "compareLast": 10,
     "distinct": true,
     "hashtagsMax": 2,
@@ -48,8 +50,18 @@
         "tools/shorts.py",
         "new"
       ],
-      "args": "<video> <slug>",
-      "help": "Scaffold a native vertical Short inside a video folder"
+      "args": "<video> <slug> [--part2 <video>/<short-slug>]",
+      "help": "Scaffold a native vertical Short in five parts inside a video folder; --part2 makes the next part of a series"
+    },
+    {
+      "name": "short-drafts",
+      "run": [
+        "python",
+        "tools/shorts.py",
+        "drafts"
+      ],
+      "args": "<video> new [--count N] [--part2 <video>/<short-slug>] | check | pick <draft-id> <slug>",
+      "help": "A batch of up to 10 Short scripts in one drafts file, checked and ranked; pick the winners into Short folders"
     },
     {
       "name": "unique",
