@@ -86,7 +86,7 @@ Before a decision that depends on a platform policy (disclosure, audience, monet
 ## Shorts (`shorts/metadata.md`)
 With `shorts` on, the Shorts of the video get their texts in `<video>/shorts/metadata.md` (the `metadata` setting of `shorts`), not in `upload-kit.md`. First line: the Shorts are not published. Then one block per Short:
 - **File:** the path of its `video.mp4`, the duration from QA and the file size.
-- **Title:** a statement, never a question, different from the long video's title.
+- **Title:** the Short's `title`: the cold open in about six words (hashtags and `Part N` not counted), preferably "When [character] [does the thing]", a number or a question, different from the long video's title. Then the three options of `titles`, the chosen one first. A Part N keeps its series label (`Part 2`).
 - **Description** (a fenced block, paste as is): two or three sentences in the narration's own hedged wording, then the long video's title and a placeholder for its link (the assistant fills it in once the long video is public), the one to three key sources, the project's fixed footer lines, and at most `hashtagsMax` hashtags. A Short has no spoken call to action, so this link and the related-video setting are how viewers reach the long video.
 - **Related video:** the long video (the assistant sets it when publishing).
 - **Fingerprint:** hook, gag and drawings, matching `fingerprint` in the Short's `script.json`.

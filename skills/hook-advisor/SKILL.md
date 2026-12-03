@@ -22,7 +22,7 @@ Inputs: the `script.json` of the video or the Short, its fact table (`research.m
 | # | Check | Pass when | How to check |
 |---|---|---|---|
 | 1 | Hook type declared | `hook_type` (long) or `fingerprint.hook` (Short) is an id of the bank's index, allowed for the format | `inkframe hooks`; the `check` stage fails otherwise |
-| 2 | Lands in the first seconds | the first line is at most `hook.maxWords` words (default: 15); for a Short at most `short.firstLineMaxWords` (default: 15), aiming for `short.firstLineTargetWords` (default: 10) | `inkframe check <video>` prints it; count by hand too |
+| 2 | Lands in the first seconds | the first line is at most `hook.maxWords` words (default: 15); for a Short at most `short.firstLineMaxWords` (default: 10), aiming for `short.firstLineTargetWords` (default: 7), said inside the cold open's first two seconds | `inkframe check <video>` prints it; count by hand too |
 | 3 | No intro | no greeting, no channel name, no "welcome back", no "in this video", no definition or context before the hook | the opener and narrator lists of the lint rules; read it |
 | 4 | Concrete image in frame 1 | the first beat's `visual` names one drawable thing that carries the hook, not a title card, not words on paper | read `visual` |
 | 5 | One promise | the cold open makes one promise (the title question plus at most the journey), marked `"promise": true` | read the opening |
@@ -32,7 +32,7 @@ Inputs: the `script.json` of the video or the Short, its fact table (`research.m
 | 9 | Fresh | not the previous video's hook type, not a reworded hook of a recent Short, not a near-quote of an external outlier | recent `script.json` files, the scan data |
 | 10 | Pattern fits | the line follows its type's pattern in the bank and avoids its "do not use when" | the bank |
 
-A Short's first line is a **statement**, never a question (`short.noQuestionOpen`, default: true), and its frame 0 already shows the premise.
+A Short's first line is a **statement**, never a question (`short.noQuestionOpen`, default: true), already in the middle of the problem, and its frame 0 already shows the conflict the title promises. The Short's title is that cold open in about six words; it may be a question, and "When [character] [does the thing]" or a number is stronger still (`make-shorts`, section 1). Score the three `titles` options too: one of them should start with "When".
 
 Then one judgement line: would a curious person from the project's audience, thumb on the screen, stop for this? If not, say why in five words and FIX.
 

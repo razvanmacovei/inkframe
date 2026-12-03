@@ -52,6 +52,8 @@ The five jobs of `research-and-script` (Part 3, after Tuan Le's public article o
 | Finish | a beat starts with "and then" (**auto**, FAIL) or links by list where a "but" or "so" fits (**auto** for "then", "after that", WARN); a beat repeats the two before it (**auto**, WARN); a detail set up early never matters again; the feeling stays at one level | read each pair of beats with "but" or "so" between them; list every set-up detail and find its payoff |
 | Send | no `logline` (**auto**, WARN), more than one sentence or too long (**auto**, FAIL); no strong `emotion` or one outside the list (**auto**); the logline is not something a viewer would want to retell | say the logline aloud as a message to a friend; would they forward the video? |
 
+A Short is not reviewed here (`shortAdvisors`), but its five parts are these same jobs on a clock: cold open (Stop), setting (Stay), escalation in threes (Feel), snap (Finish), loop ending and title (Send). `make-shorts` and `inkframe check` hold them.
+
 **Tension and tone** (read): at least one question is open at every moment; each answer raises the next question; the hook is a concrete fact or a picturable number, not a teaser adjective; the voice speaks to one person, calmly, and no line is stronger than its source.
 
 ## 3. What the advisor judges by reading (not machine-checkable)

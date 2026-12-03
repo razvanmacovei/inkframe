@@ -70,6 +70,8 @@ Every long script follows one retention structure. With `script` on, `inkframe c
 
 The five steps follow the public article "A Masterclass On The Psychology Behind Addictive Storytelling" by Tuan Le (https://x.com/tuanle/status/2127094045239566601), rewritten for this engine.
 
+**In a Short the five jobs are five timed parts** (`make-shorts`, section 1): Stop is the cold open (0 to 2 s, mid-conflict), Stay is one setting and one rule (2 to 6 s, clear on mute), Feel is the escalation in threes (6 to 18 s), Finish is the snap (18 to 22 s), Send is the loop ending (22 to 24 s, back to the first second) together with the six-word title. Mark them with `"part"`; `inkframe check` times and scores them.
+
 
 **The mission.** Give the lead character a goal it chases or a problem it keeps failing to solve, set up in the cold open, advanced by every section and paid off at the end. It must be visual and leave room for gags.
 

@@ -178,7 +178,7 @@ Storyboard fields (core, optional; `docs/storyboard.md`): a beat may carry `stor
 
 Shots read it with `useStoryboard()` (`inkframe/draw/stage`). `inkframe storyboard <video>` (or `--all-in <dir>`; gate `core.storyboard` on `check`, severity fail) fails malformed data where a storyboard is present (unknown keys, wrong types, values outside a list, with the allowed values and a suggestion) and warns on unknown props and backgrounds and on disagreements with `shot`. The storyboard is a picture field: it is part of the segment cache key.
 
-Directing fields (motion, section 7): `lead` and `action` on a beat. Sound fields (section 8, the full sound script in `sound/README.md`): `sound` on a scene and on a beat. Kit modules own their own fields and validate them in their own gates (for example `topic`, `series`, `loop_open`, `gag`, `fingerprint`); core ignores fields it does not know.
+Directing fields (motion, section 7): `lead` and `action` on a beat. Sound fields (section 8, the full sound script in `sound/README.md`): `sound` on a scene and on a beat. Kit modules own their own fields and validate them in their own gates (for example `topic`, `series`, `loop_open`, `gag`, `fingerprint`, and in a Short `part`, `titles` and `reference`); core ignores fields it does not know.
 
 ## 6. Theme
 

@@ -56,6 +56,18 @@ and name their source where they appear.
   (https://x.com/tuanle/status/2127094045239566601): the five jobs of a story in
   `skills/research-and-script` and `skills/script-advisor`, and the `story` checks of
   `tools/scriptcheck.py`.
+- **"I analyzed 500 viral faceless Shorts ($30K+ est.) They all use the same script, and Claude can
+  write"** by Avery (@AveryRunsAI, https://x.com/AveryRunsAI/status/2120192621070930308): the five
+  parts of a Short, its length and word bounds, the title rules, batch drafting and series parts in
+  `skills/make-shorts`, `tools/shortform.py` (the Short checks of `inkframe check`) and
+  `tools/shorts.py` (drafts and `--part2`).
+
+### Research copies
+
+`docs/research/` keeps reference copies of the public articles some rules were adapted from, so the
+reasoning can be checked later. They are the authors' work, not covered by the MIT License of this
+repository; all rights stay with their authors, and the link at the top of each file is the
+original.
 
 ### Sound
 

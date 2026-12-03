@@ -181,7 +181,7 @@ One clip per beat, cached by a hash of provider, voice, settings and text: chang
 
 ### Shorts (9:16)
 
-A Short is composed natively for 1080x1920, never cropped from 16:9: portrait zones (`ZP`, `PortraitFit` from `inkframe/portrait`) keep the subject and the captions inside the platform's safe area, and `inkframe portrait` checks it. Shot code can compose one scene for both ratios with `FZ` from `inkframe/format`. With the `shorts` module, `inkframe new-short <video> <slug>` scaffolds one that reuses the parent's voice cache, and `inkframe unique` keeps Shorts from turning into a template.
+A Short is composed natively for 1080x1920, never cropped from 16:9: portrait zones (`ZP`, `PortraitFit` from `inkframe/portrait`) keep the subject and the captions inside the platform's safe area, and `inkframe portrait` checks it. Shot code can compose one scene for both ratios with `FZ` from `inkframe/format`. With the `shorts` module, `inkframe new-short <video> <slug>` scaffolds one in five timed parts (cold open, setting, escalation in threes, snap, loop ending) that reuses the parent's voice cache, `inkframe check` scores it part by part, `inkframe short-drafts` writes and ranks up to ten scripts in one run, `--part2` continues a winning Short as a series, and `inkframe unique` keeps Shorts from turning into a template.
 
 ### Optional kit modules (`kit/<module>/README.md`)
 
@@ -197,7 +197,7 @@ All off after `inkframe init`; `inkframe modules` lists them. `core`, `draw`, `m
 | `owner` | The owner's touchpoints as data and commands: inbox, pitches, approvals, feedback |
 | `thumbnail` | Three thumbnail concepts and the phone-size check |
 | `publish` | The upload kit: titles, description, chapters, hashtag and tag rules, pinned comment, and the credits gate |
-| `shorts` | Native vertical Shorts: scaffolding and the anti-template fingerprint |
+| `shorts` | Native vertical Shorts: five-part scaffolding, batch drafts, series parts and the anti-template fingerprint |
 | `schedule` | The publishing slots, defined once: days, time and timezone are settings |
 | `analytics` | Own-outlier flags from a results CSV, and the lessons log |
 | `reference` | Measure a reference video and compare a render against it: cut cadence, density, palette, line weight |

@@ -127,9 +127,10 @@ and exits 2. Details in `kit/<module>/README.md`.
 | publish | `credits-check <video>` | The description carries the credit block of `credits.md`. |
 | reference | `reference cuts\|density\|palette\|lineweight\|metrics\|contactsheet\|pair\|measure\|compare ...` | Reference measurements and the comparison of a render against them. |
 | schedule | `slots [--weeks N] [--from YYYY-MM-DD] \| shorts-for YYYY-MM-DD` | The next long-video and Shorts slots in the configured timezone (weekdays, or an interval `cadence`). |
-| script | `check <video>` | Script self-check: words, runtime estimate, structure, loops, gags, banned words. |
+| script | `check <video> [--fix]` | Script self-check: words, runtime estimate, structure, loops, gags, banned words; for a Short the five-part checks, and `--fix` applies the safe Short fixes. |
 | script | `review <video> [status \| stamp <advisor> <verdict> [--by who] [--note text] \| gate]` | Advisor verdicts tied to a hash of the narration; the voice gate. |
-| shorts | `new-short <video> <slug>` | Scaffolds a native vertical Short inside a video folder. |
+| shorts | `new-short <video> <slug> [--part2 <video>/<short-slug>]` | Scaffolds a native vertical Short in five parts inside a video folder; `--part2` makes the next part of a series from a winning Short. |
+| shorts | `short-drafts <video> new [--count N] [--part2 ...] \| check \| pick <draft-id> <slug>` | Up to 10 Short scripts in one drafts file, checked and ranked; a picked draft becomes a Short folder. |
 | shorts | `unique <video>` | Fingerprint check: not too similar to the last Shorts, distinct within the video. |
 | thumbnail | `thumbcheck <video> [--out DIR]` | The three thumbnails at phone size: words, mascot, contrast, clutter, three concepts. |
 | topic | `topic new\|fetch\|outlier\|hunt\|score\|gate\|rank\|seeds\|list\|mark <slug> [...]` | Topic scorecards: create, fetch free evidence, record outliers, score, gate, rank. |
