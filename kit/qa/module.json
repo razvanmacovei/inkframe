@@ -1,6 +1,6 @@
 {
   "name": "qa",
-  "description": "Render checks: streams, runtime, loudness, frame checks, motion density, pops, label fit, contact, physics contact, framing, rig, full-resolution review, contact sheets",
+  "description": "Render checks: streams, runtime, loudness, frame checks, motion density, motion per beat, the render review, pops, label fit, contact, physics contact, framing, rig, full-resolution review, contact sheets",
   "requires": [],
   "defaults": {
     "longMinS": 420,
@@ -38,6 +38,10 @@
      "help": "static design checks on the shots (no render): palette, fonts, motion events, enter and exit, safe area"},
     {"name": "qa", "run": ["python", "tools/qa.py"], "args": "<video> [--file f] [--at 0.6]",
      "help": "checks on the render: streams, runtime, loudness, frames, motion, pops, labels, contact, contact sheets"},
+    {"name": "motionqa", "run": ["python", "tools/motionqa.py"], "args": "<video> [--file f] [--samples N] [--json] [--render]",
+     "help": "motion QA per beat: N frames per beat from the render (or --render: stills, no render needed), FAIL on a static beat longer than tokens motion.beatStaticFailS (\"hold\": true marks an intended still) -> build/qa/motion-beats.txt; the motionqa stage after render"},
+    {"name": "reviewer", "run": ["python", "tools/renderreview.py"], "args": "<video> [--file f]",
+     "help": "the render review before publishing: render vs timeline, motion QA per beat, the inkframe check results, key frames -> build/review/report.md (reviewer: pass|warn|fail); the reviewer stage after qa"},
     {"name": "pops", "run": ["python", "tools/popcheck.py"], "args": "<video> [--file f] [--from N]",
      "help": "pop-in and abrupt-exit check on the render -> build/qa/pops.txt"},
     {"name": "labels", "run": ["python", "tools/textfit.py"], "args": "<video> [--no-render]",

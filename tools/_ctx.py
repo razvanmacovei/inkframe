@@ -105,6 +105,69 @@ def layer_tokens(defaults, base, project, base_id):
     return fit_layout_to_letterbox(out)
 
 
+# The sane ranges of the motion tokens (src/spring.ts SPRING_RANGES for the spring): (low, high], exclusive low.
+SPRING_RANGES = {"damping": (0, 200), "stiffness": (0, 2000), "mass": (0, 50)}
+BEAT_MOTION_RANGES = {"beatSamples": (1, 60), "beatStaticStep": (0, 255), "beatLowStep": (0, 255), "beatStaticFailS": (0, 600)}
+
+
+def _num_errors(o, where, ranges):
+    out = []
+    for k, v in o.items():
+        if k.startswith("_") or k not in ranges:
+            continue
+        lo, hi = ranges[k]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v:
+            out.append(f"{where}.{k} must be a number (got {json.dumps(v)})")
+        elif v <= lo:
+            out.append(f"{where}.{k} must be greater than {lo:g} (got {v:g})")
+        elif v > hi:
+            out.append(f"{where}.{k} is {v:g}, over the sane maximum {hi:g}")
+    return out
+
+
+def spring_errors(group, where="motion.spring"):
+    """The problems of a `motion.spring` token group ([] when valid or absent), the same rules and wording
+    as src/spring.ts springErrors: positive finite numbers under a sane maximum, known keys only."""
+    if group is None:
+        return []
+    if not isinstance(group, dict):
+        return [f'{where} must be an object like {{"damping": 11, "stiffness": 170, "mass": 0.7}}']
+    out = _num_errors(group, where, SPRING_RANGES)
+    out += [f"{where}.{k} is not a spring key (use damping, stiffness, mass or presets)"
+            for k in group if not k.startswith("_") and k != "presets" and k not in SPRING_RANGES]
+    presets = group.get("presets")
+    if presets is None:
+        return out
+    if not isinstance(presets, dict):
+        return out + [f"{where}.presets must be an object of named springs"]
+    for name, p in presets.items():
+        if name.startswith("_"):
+            continue
+        at = f"{where}.presets.{name}"
+        if not isinstance(p, dict):
+            out.append(f'{at} must be an object like {{"damping": 14}}')
+            continue
+        out += _num_errors(p, at, SPRING_RANGES)
+        out += [f"{at}.{k} is not a spring key (use damping, stiffness, mass)" for k in p if not k.startswith("_") and k not in SPRING_RANGES]
+    return out
+
+
+def motion_token_errors(tokens):
+    """The problems of the merged `motion` tokens a tool relies on: the spring group and the per-beat
+    motion QA thresholds (beatSamples, beatStaticStep, beatLowStep, beatStaticFailS)."""
+    m = (tokens or {}).get("motion")
+    if m is None:
+        return []
+    if not isinstance(m, dict):
+        return ["motion must be an object"]
+    out = spring_errors(m.get("spring"))
+    out += _num_errors(m, "motion", BEAT_MOTION_RANGES)
+    lo, hi = m.get("beatStaticStep"), m.get("beatLowStep")
+    if not out and isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and hi < lo:
+        out.append(f"motion.beatLowStep ({hi:g}) must be at least motion.beatStaticStep ({lo:g})")
+    return out
+
+
 class Ctx:
     def __init__(self, cfg, video=None):
         self.cfg = cfg

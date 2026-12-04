@@ -60,6 +60,17 @@ class Report:
             (self.fails if hard else self.warns).append(msg)
 
 
+def masked_diff(x, y, width: int, rows: int) -> float:
+    """The motion metric of every render check: the mean absolute difference (0..255 levels) of two
+    grayscale frames (raw bytes, row major, `width` pixels wide) over their first `rows` rows, the
+    picture above the caption band (tools/motionqa.py uses it per beat)."""
+    import numpy as np
+    n = width * rows
+    a = np.frombuffer(bytes(x[:n]), dtype=np.uint8).astype(np.int16)
+    b = np.frombuffer(bytes(y[:n]), dtype=np.uint8).astype(np.int16)
+    return float(np.abs(a - b).sum()) / n
+
+
 def mmss(t: float) -> str:
     return f"{int(t // 60)}:{int(t % 60):02d}"
 
@@ -275,8 +286,7 @@ def main(argv: list[str]) -> int:
         return [out[i:i + n] for i in range(0, len(out) - n + 1, n)]
 
     def diff(x, y):
-        n = SW * mask_rows
-        return sum(abs(p - q) for p, q in zip(x[:n], y[:n])) / n
+        return masked_diff(x, y, SW, mask_rows)
 
     def spread(x):
         px = x[:SW * mask_rows]

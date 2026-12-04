@@ -102,6 +102,30 @@ describe('inkframe all', () => {
     expect(out).toMatch(/RESULT: PASS with 1 warning/);
   });
 
+  it('runs motionqa right after render and reviewer after qa, and a failing motionqa stops the run', async () => {
+    const withReview = (motionqa: string[] = ['node', 'tools/step.mjs', 'motionqa']) =>
+      kit({
+        qa: {commands: [{name: 'design'}, {name: 'qa'}, {name: 'motionqa', run: motionqa}, {name: 'reviewer'}]},
+        thumbnail: {gates: [{stage: 'qa', id: 'thumbnail.phone'}, {stage: 'publish', id: 'thumbnail.final'}]},
+      });
+    const project = makeProject({modules: {thumbnail: true}});
+    const ok = await run(makeHome(withReview()), project, ['all', 'demo']);
+    expect(ok.code).toBe(0);
+    expect(logOf(project)).toEqual(['voice', 'typecheck', 'design', 'render', 'stills', 'motionqa', 'docs', 'qa', 'gate:thumbnail.phone', 'reviewer', 'gate:thumbnail.final']);
+    expect(ok.out).toMatch(/motionqa\s+motionqa\s+PASS/);
+    expect(ok.out).toMatch(/reviewer\s+reviewer\s+PASS/);
+
+    const failing = makeProject({modules: {thumbnail: true}});
+    const bad = await run(makeHome(withReview(['node', 'tools/step.mjs', 'motionqa', '--boom'])), failing, ['all', 'demo']);
+    expect(bad.code).toBe(1);
+    expect(logOf(failing)).toEqual(['voice', 'typecheck', 'design', 'render', 'stills', 'motionqa']);
+    expect(bad.out).toMatch(/RESULT: FAIL at motionqa: motionqa/);
+
+    const checkOnly = makeProject({modules: {thumbnail: true}});
+    expect((await run(makeHome(withReview()), checkOnly, ['all', 'demo', '--to', 'check'])).code).toBe(0);
+    expect(logOf(checkOnly)).toEqual([]);
+  });
+
   it('gates of a module that is off do not run', async () => {
     const home = makeHome(gated('fail'));
     const project = makeProject();

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const ALWAYS_ON = ['core', 'draw', 'motion', 'sound', 'qa'] as const;
-export const STAGES = ['check', 'voice', 'sound', 'assets', 'typecheck', 'design', 'render', 'docs', 'qa', 'publish'] as const;
+export const STAGES = ['check', 'voice', 'sound', 'assets', 'typecheck', 'design', 'render', 'motionqa', 'docs', 'qa', 'reviewer', 'publish'] as const;
 export type Stage = (typeof STAGES)[number];
 export const RUNNERS = ['python', 'node', 'tsx'] as const;
 /** Commands the CLI implements itself. A module command of the same name is never reached. */

@@ -26,7 +26,7 @@ OWNERS = {
 REFERENCE = sorted(p.name for p in (TOOLS / "reference").glob("*.py"))
 MODULES = ["topic", "script", "hooks", "assets", "thumbnail", "publish", "shorts", "schedule", "analytics", "owner",
            "preview", "reference", "ops"]
-STAGES = ["check", "voice", "sound", "assets", "typecheck", "design", "render", "docs", "qa", "publish"]
+STAGES = ["check", "voice", "sound", "assets", "typecheck", "design", "render", "motionqa", "docs", "qa", "reviewer", "publish"]
 SHARED = {"_ctx", "kitlib", "pacing", "shortform"}
 
 
