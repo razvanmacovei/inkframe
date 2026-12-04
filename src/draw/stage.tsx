@@ -26,7 +26,7 @@
 // Frames are relative to the component's Sequence: inside a shot, 0 is the start of the beat; inside a
 // SceneDef.stage, 0 is the start of the scene and `b(i, off)` converts "beat i, frame off" to it.
 import React, {createContext, useContext} from 'react';
-import {Easing, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {Easing, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {C, FONT_HAND, FONT_MARKER} from '../theme';
 import {T} from '../tokens';
 import {Mascot} from '../slots';
@@ -34,6 +34,7 @@ import {Arms, CharProps, Character, Expr, Legs, rigPose} from './Character';
 import {RigPt, RigReport, RigSeen, rigHead, rigToScreen} from './rig';
 import {RRect} from './rough';
 import {fitPill} from './text';
+import {springAt} from './anim';
 import {backOut, cubicIn, cubicOut} from '../motion/curves';
 import {Act, MotionDecl, idleFrame} from '../motion/isolate';
 import {castOf, positionX, type Storyboard} from '../storyboard';
@@ -91,30 +92,31 @@ const REST: Pose = {dx: 0, dy: 0, sx: 1, sy: 1, rot: 0, o: 1};
 /** The pose of an entering element, t = frames since its enter started. */
 export const enterPose = (kind: Enter, t: number, fps: number, dur = EX.enterFrames): Pose => {
   if (t >= dur * 2.5) return REST;
-  const sp = (damping: number, stiffness = 120) => spring({frame: t, fps, config: {damping, stiffness, mass: 0.7}});
+  // the theme's enter springs (tokens motion.spring.presets enterPop, enterGrow, ...)
+  const sp = (preset: string) => springAt(t, fps, preset);
   const o = clamp01(t / 6);
   switch (kind) {
     case 'pop': {
-      const k = sp(12);
+      const k = sp('enterPop');
       return {...REST, sx: k, sy: k, o};
     }
     case 'grow': {
       // stretch up from the base, then settle: anchor at the element's bottom (pass y = its base)
-      const k = sp(10, 100);
+      const k = sp('enterGrow');
       return {...REST, sx: 0.6 + 0.4 * k, sy: k, o};
     }
     case 'rise': {
-      const k = sp(14);
+      const k = sp('enterRise');
       return {...REST, dy: 70 * (1 - k), o: clamp01(t / 6)};
     }
     case 'slideL':
     case 'slideR': {
-      const k = sp(15);
+      const k = sp('enterSlide');
       const s = kind === 'slideL' ? -1 : 1;
       return {...REST, dx: s * 340 * (1 - k), o: clamp01(t / 5), rot: s * 4 * (1 - k)};
     }
     case 'swing': {
-      const k = sp(9, 110);
+      const k = sp('enterSwing');
       return {...REST, rot: -18 * (1 - k), sx: 0.85 + 0.15 * k, sy: 0.85 + 0.15 * k, o};
     }
     case 'drop': {

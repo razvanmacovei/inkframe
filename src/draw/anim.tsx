@@ -4,11 +4,29 @@ import {C, FONT_HAND, FONT_MARKER} from '../theme';
 import {RRect} from './rough';
 import {fitPill} from './text';
 import {idleFrame} from '../motion/isolate';
+import {T} from '../tokens';
+import {resolveSpring, type SpringConfig, type SpringGroup} from '../spring';
 
-export const usePop = (delay = 0, damping = 11) => {
+/**
+ * The spring config of a theme preset (tokens `motion.spring`, src/spring.ts): the base values, the
+ * preset's, then `over`. Every engine spring goes through here, so a theme makes motion calmer or
+ * snappier with numbers.
+ */
+export const springConfig = (preset?: string, over?: Partial<SpringConfig>): SpringConfig =>
+  resolveSpring((T.motion as {spring?: SpringGroup}).spring, preset, over);
+
+/** Remotion spring() at `frame` with a theme preset (see springConfig). */
+export const springAt = (frame: number, fps: number, preset?: string, over?: Partial<SpringConfig>): number =>
+  spring({frame, fps, config: springConfig(preset, over)});
+
+/**
+ * 0 to 1 with overshoot, starting `delay` frames into the Sequence. `preset` names a theme spring
+ * (default "pop"); a number is an explicit damping over the base (the older call form usePop(d, 14)).
+ */
+export const usePop = (delay = 0, preset: string | number = 'pop') => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  return spring({frame: f - delay, fps, config: {damping, stiffness: 170, mass: 0.7}});
+  return typeof preset === 'number' ? springAt(f - delay, fps, 'pop', {damping: preset}) : springAt(f - delay, fps, preset);
 };
 
 /** Pop-in (scale with overshoot) around an anchor point. */
@@ -23,7 +41,7 @@ export const Pop: React.FC<{x?: number; y?: number; d?: number; children: React.
 
 /** Slide in from an offset. */
 export const Slide: React.FC<{dx?: number; dy?: number; d?: number; children: React.ReactNode}> = ({dx = 0, dy = 200, d = 0, children}) => {
-  const k = usePop(d, 14);
+  const k = usePop(d, 'slide');
   if (k <= 0.001) return null;
   return <g transform={`translate(${dx * (1 - k)},${dy * (1 - k)})`} opacity={Math.min(1, k * 2)}>{children}</g>;
 };
@@ -69,7 +87,7 @@ export const Word: React.FC<{
   text: string; x?: number; y?: number; size?: number; color?: string; rot?: number; d?: number; font?: 'marker' | 'hand';
   anchor?: 'middle' | 'start' | 'end';
 }> = ({text, x = 960, y = 200, size = 110, color = C.white, rot = -3, d = 0, font = 'marker', anchor = 'middle'}) => {
-  const k = usePop(d, 9);
+  const k = usePop(d, 'word');
   if (k <= 0.001) return null;
   return (
     <g transform={`translate(${x},${y}) rotate(${rot}) scale(${k})`}>
@@ -101,7 +119,7 @@ export const Word: React.FC<{
 export const Pill: React.FC<{text: string; x?: number; y?: number; size?: number; color?: string; textColor?: string; d?: number; rot?: number; maxW?: number}> = ({
   text, x = 960, y = 140, size = 60, color = C.red, textColor = C.white, d = 0, rot = -2, maxW,
 }) => {
-  const k = usePop(d, 10);
+  const k = usePop(d, 'pill');
   if (k <= 0.001) return null;
   const L = fitPill(text, size, 'pill', maxW);
   return (

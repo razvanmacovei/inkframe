@@ -6,6 +6,7 @@ import path from 'node:path';
 import {isAlwaysOn, type Registry} from './modules';
 import {satisfies, validRange} from './semver';
 import {layerTokens} from '../src/merge';
+import {springErrors} from '../src/spring';
 import {baseThemeDir, baseThemeId, engineThemeIds} from '../src/webpack-aliases.mjs';
 
 export const CONFIG_FILE = 'inkframe.config.json';
@@ -108,7 +109,15 @@ export function loadTokens(home: string, themeDir: string, base: {id: string; di
   const defaults: Obj = fs.existsSync(dflt) ? (readJson(dflt) as Obj) : {};
   const baseTokens = base ? read(base.dir, `base theme ${base.id} tokens.json`) : null;
   const own = base && path.resolve(themeDir) === path.resolve(base.dir) ? null : read(themeDir, 'theme tokens.json');
-  return layerTokens(defaults, baseTokens, own, base?.id ?? null);
+  const merged = layerTokens(defaults, baseTokens, own, base?.id ?? null);
+  // motion.spring drives every engine spring: a bad number would render nonsense, so stop here
+  const motion = merged.motion;
+  const bad = springErrors(isObj(motion) ? motion.spring : undefined);
+  if (bad.length) {
+    const where = [own && 'the project theme', baseTokens && `base theme ${base?.id}`].filter(Boolean).join(' or ') || 'themes/default';
+    throw new ConfigError(`theme tokens.json (${where}): ${bad.join('; ')}`);
+  }
+  return merged;
 }
 
 /** The base theme of an id (a profile's or a video's "theme"): an engine theme folder, else a ConfigError naming the valid ids. */
