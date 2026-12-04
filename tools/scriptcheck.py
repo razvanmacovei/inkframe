@@ -6,6 +6,8 @@ Usage (or through the CLI: inkframe check <video>):
   python tools/scriptcheck.py --gate --rendered  the qa-stage gate `script.render`: banned words, loops
                                                  on the real timings, the real runtime, and the claim
                                                  strength list (build/qa/claims.txt, a WARN per run)
+  python tools/scriptcheck.py <video> --json     the same results as one JSON object {verdict, fails, warns,
+                                                 notes} (what `inkframe reviewer` reads)
   python tools/scriptcheck.py <short> --fix      a Short: apply the safe fixes to script.json (part marks
                                                  from the timing, no lead-in or end card, a greeting or
                                                  filler cut from the first line, the strongest title
@@ -29,7 +31,9 @@ mechanics scenes, claim-strength words) and FAILS on:
   story          the first question opened in the first seconds (story.questionWindowSeconds), no beat
                  that starts with "and then" (story.failLinks), a one-sentence "logline" and a known
                  "emotion" when given; WARN on list links, an early "orient" beat missing, a beat
-                 with no new information, and a missing logline or emotion
+                 with no new information, and a missing logline or emotion; WARN when a long video
+                 over story.curiosityAtSeconds (45) has no curiosity loop (a loop_open, "rehook": true,
+                 a "hook" or a question) starting within story.curiosityWindowSeconds (15) of it
   series         "next_in_series" names a video folder that already has a script.json (teaser
                  rule), with a "handoff": true beat in the last scene
   Shorts         the five parts (tools/shortform.py): cold open, one setting and one rule, escalate in
@@ -293,6 +297,33 @@ def story_checks(script: dict, bt: list, m: dict, short: bool) -> tuple[list[str
     return fails, warns
 
 
+def _is_question(text: str) -> bool:
+    """A narration line that asks: it ends with "?" once inline rhythm marks and closing quotes are gone."""
+    return re.sub(r"\[[^\]]*\]", "", text or "").strip().rstrip("\"'”’) ").endswith("?")
+
+
+def curiosity_mark(b: dict) -> bool:
+    """A beat that opens or renews a question: a loop_open, "rehook": true, a "hook" field, or a question."""
+    return bool(ids(b.get("loop_open")) or b.get("rehook") or b.get("hook") or _is_question(b.get("text", "")))
+
+
+def curiosity_checks(script: dict, bt: list, m: dict, total: float, timeline: dict | None = None) -> list[str]:
+    """WARNS for the mid-video drop: a long video over story.curiosityAtSeconds needs a curiosity loop (a
+    curiosity_mark beat) starting within story.curiosityWindowSeconds of that moment. Beat starts come
+    from timeline.json when it has the beat, else the estimate in `bt`. Shorts are skipped; 0 is off."""
+    st = m.get("story") or {}
+    at, win = float(st.get("curiosityAtSeconds") or 0), float(st.get("curiosityWindowSeconds") or 0)
+    if not at or not win or not bt or kitlib.is_short(script) or total <= at:
+        return []
+    real = {(sc.get("id"), i): float(b.get("start", 0)) for sc in (timeline or {}).get("scenes") or []
+            for i, b in enumerate(sc.get("beats") or [])}
+    lo, hi = max(0.0, at - win), at + win
+    if any(lo <= real.get((sid, i), t0) <= hi and curiosity_mark(b) for sid, i, b, t0 in bt):
+        return []
+    return [f"no curiosity loop around {at:g} s (a beat starting {lo:g} to {hi:g} s with a loop_open, \"rehook\": true, a "
+            "\"hook\" or a question): viewers drift here; open a new question or renew the old one"]
+
+
 def structure_checks(script: dict, bt: list, m: dict) -> tuple[list[str], list[str]]:
     """(fails, warns) for the fixed long-video structure: the required loops span the whole video,
     a re-hook often enough, and a tease at the end."""
@@ -469,6 +500,8 @@ def check(video: Path, c=None) -> tuple[list[str], list[str], list[str]]:
                      staging_checks(script, bt, m), story_checks(script, bt, m, short=False)):
             fails += part[0]
             warns += part[1]
+        real_total = float(timeline.get("total") or 0) if isinstance(timeline, dict) else 0.0
+        warns += curiosity_checks(script, bt, m, real_total or est, timeline if isinstance(timeline, dict) else None)
         gf, gw, gnote = gag_checks(bt, m, wps)
         fails += gf
         warns += gw
@@ -583,6 +616,9 @@ def main(argv: list[str] | None = None) -> int:
         for line in fix_short(video):
             print("fixed: " + line)
     fails, warns, notes = rendered(video) if "--rendered" in flags else check(video)
+    if "--json" in flags:  # the same results, machine-read (inkframe reviewer runs `check <video> --json`)
+        print(json.dumps({"verdict": "fail" if fails else "warn" if warns else "pass", "fails": fails, "warns": warns, "notes": notes}))
+        return 1 if fails else 0
     for n in notes:
         print(n)
     return kitlib.emit(fails, warns, "script on the render" if "--rendered" in flags else "script")

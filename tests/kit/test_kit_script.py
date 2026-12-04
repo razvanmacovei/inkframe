@@ -341,3 +341,74 @@ def test_story_is_on_in_the_engine_defaults(project):
     fails, warns, _ = scriptcheck.check(video)
     assert any("starts with 'and then'" in f for f in fails)
     assert any('no "logline"' in w for w in warns)
+
+
+# ----------------------------------------------------------------------------- curiosity around 45 s
+CURIOUS = {"story": {"curiosityAtSeconds": 45, "curiosityWindowSeconds": 15}}
+
+
+def _timed(beats_at):
+    """A long script with one beat per (start seconds, beat dict), and its beat times."""
+    beats = [dict(b) for _, b in beats_at]
+    script = {"title": "T", "format": "long", "scenes": [{"id": "s", "chapter": "S", "beats": beats}]}
+    return script, [("s", i, b, t) for i, (t, b) in enumerate(zip([t for t, _ in beats_at], beats))]
+
+
+def test_curiosity_warns_without_a_loop_around_45_s():
+    s, bt = _timed([(0, {"text": "Why?", "loop_open": "why"}), (20, {"text": "A fact."}), (40, {"text": "Another fact."}),
+                    (70, {"text": "So it works.", "loop_payoff": "why"})])
+    warns = scriptcheck.curiosity_checks(s, bt, CURIOUS, total=90)
+    assert len(warns) == 1 and "no curiosity loop around 45 s" in warns[0] and "30 to 60 s" in warns[0]
+
+
+@pytest.mark.parametrize("mark", [{"loop_open": "next"}, {"rehook": True}, {"hook": True},
+                                  {"text": "But what happens when it rains? [pause]"}, {"text": 'She asked, "why not?"'}])
+def test_curiosity_passes_with_any_mark_in_the_window(mark):
+    s, bt = _timed([(0, {"text": "Why?", "loop_open": "why"}), (40, {"text": "Another fact.", **mark}), (70, {"text": "So."})])
+    assert scriptcheck.curiosity_checks(s, bt, CURIOUS, total=90) == []
+
+
+def test_curiosity_window_bounds_shorts_short_videos_and_off():
+    s, bt = _timed([(0, {"text": "Hi."}), (25, {"text": "Too early?"}), (65, {"text": "Too late?"})])
+    assert scriptcheck.curiosity_checks(s, bt, CURIOUS, total=90)  # both questions fall outside 30..60
+    assert scriptcheck.curiosity_checks(s, bt, CURIOUS, total=44) == []  # under the threshold
+    assert scriptcheck.curiosity_checks({**s, "format": "short"}, bt, CURIOUS, total=90) == []
+    assert scriptcheck.curiosity_checks(s, bt, {"story": {"curiosityAtSeconds": 0, "curiosityWindowSeconds": 15}}, total=90) == []
+    assert scriptcheck.curiosity_checks(s, bt, {"story": {}}, total=90) == []
+
+
+def test_curiosity_uses_the_real_timings_when_there_are_some():
+    s, bt = _timed([(0, {"text": "Hi."}), (20, {"text": "What now?"}), (70, {"text": "So."})])
+    assert scriptcheck.curiosity_checks(s, bt, CURIOUS, total=90)  # estimated at 20 s
+    tl = {"scenes": [{"id": "s", "beats": [{"start": 0}, {"start": 33.0}, {"start": 80}]}]}
+    assert scriptcheck.curiosity_checks(s, bt, CURIOUS, total=90, timeline=tl) == []  # voiced at 33 s
+
+
+def test_curiosity_is_on_in_the_engine_defaults(project):
+    s = long_script()
+    for sc in s["scenes"]:
+        for b in sc["beats"]:
+            b.pop("loop_open", None)
+            b.pop("loop_payoff", None)
+            b["text"] = b["text"].rstrip("?") + "."
+    s["scenes"][0]["beats"][0]["loop_open"] = ["title", "mission"]
+    s["scenes"][2]["beats"][0]["loop_payoff"] = ["title", "mission"]
+    _, video = project(config={"modules": RELAXED}, script=s)
+    (video / "timeline.json").write_text(json.dumps({"total": 120, "scenes": [
+        {"id": "open", "beats": [{"start": 0}, {"start": 10}]}, {"id": "mid", "beats": [{"start": 50}]},
+        {"id": "end", "beats": [{"start": 80}, {"start": 100}]}]}))
+    _, warns, _ = scriptcheck.check(video)
+    assert any("no curiosity loop around 45 s" in w for w in warns)
+    s["scenes"][1]["beats"][0]["rehook"] = True
+    (video / "script.json").write_text(json.dumps(s))
+    _, warns, _ = scriptcheck.check(video)
+    assert not any("curiosity loop around" in w for w in warns)
+
+
+def test_check_json_prints_the_same_lists(project, capsys):
+    _, video = project(config={"modules": RELAXED}, script=long_script())
+    fails, warns, notes = scriptcheck.check(video)
+    code = scriptcheck.main([str(video), "--json"])
+    out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert out == {"verdict": "fail" if fails else "warn" if warns else "pass", "fails": fails, "warns": warns, "notes": notes}
+    assert code == (1 if fails else 0)

@@ -53,7 +53,9 @@
       "requireLogline": true,
       "loglineMaxWords": 25,
       "requireEmotion": true,
-      "emotions": ["surprise", "humor", "awe", "delight", "curiosity", "tension", "relief"]
+      "emotions": ["surprise", "humor", "awe", "delight", "curiosity", "tension", "relief"],
+      "curiosityAtSeconds": 45,
+      "curiosityWindowSeconds": 15
     },
     "gags": {
       "maxGapSeconds": 30,
