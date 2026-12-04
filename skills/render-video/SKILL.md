@@ -50,7 +50,9 @@ inkframe stills <video>     # the thumbnails, when shots/thumbnails.tsx exists (
 ```
 A full render takes several minutes. Run it in the background and wait for it. Never start a second render in parallel. The generated docs are never edited by hand: edit `script.json` and regenerate.
 
-Or run the whole chain with its gates: `inkframe all <video> --from typecheck --to qa`.
+Or run the whole chain with its gates: `inkframe all <video> --from typecheck --to qa` (it runs `motionqa` right after `render`).
+
+**Does every beat move.** Right after the render, run `inkframe motionqa <video>` (the `motionqa` stage does it inside `inkframe all`). It samples five frames across every beat and reports the motion of each in `build/qa/motion-beats.txt`. A FAIL is a beat that holds still for longer than `motion.beatStaticFailS` (3 s): fix the shot, never the threshold. Give it visible action that carries the line (a build, a move, a reaction, a camera push), re-render the scene and run `motionqa` again. A WARN is a short static beat or low motion: look at it and fix it, or explain it in `status.md`. Mark a beat `"hold": true` (or a reason, `"hold": "the punchline lands on silence"`) in `script.json` only for a still you intend, never to silence the check. Before a render exists, `inkframe motionqa <video> --render` measures stills of the same frames.
 
 **Render hygiene** (our wording of the render advice in Remotion's agent skills, https://github.com/remotion-dev/skills, and of the review discipline of Stickman Video Director, https://github.com/kaomei/stickman-video-director, MIT):
 - **Frames before the film.** Anything new is first seen as single frames (`inkframe frame <video> <s>`) and a short range (`inkframe render <video> --frames=a-b`, kept as `build/sample.mp4`), at the moments that matter: first contact, the change, the result, the reaction. The full render comes once those look right.
@@ -88,10 +90,12 @@ Run QA a second time early in the beats to catch entrance problems (`inkframe qa
 
 The agent cannot hear. Say so in the report, and list in `status.md` what a human should listen to: the music level under the opening, each risky pronunciation with its timestamp, the end card.
 
+**The reviewer, before publishing.** `inkframe reviewer <video>` (the `reviewer` stage, after `qa`) writes `build/review/report.md`: the verdict line `reviewer: pass|warn|fail`, the render against the timeline, motion QA per beat, the `inkframe check` results and key frames (first, each scene's midpoint, last). Read the whole report and open every key frame before handing the video on; a FAIL blocks `publish`, and every WARN is fixed or explained in `status.md`. Not to be confused with `inkframe review`, the script advisors' stamps before the voice.
+
 ## 6. Fix and repeat
 | Changed | Re-run |
 |---|---|
-| A shot | `typecheck`, `design`, `render`, `qa` (with `qa.contact`), `framereview export` and the review |
+| A shot | `typecheck`, `design`, `render`, `motionqa`, `qa` (with `qa.contact`), `framereview export` and the review, then `reviewer` |
 | Narration text | the advisors (with `script` on), `voice`, `sound`, `render`, `docs`, `qa` |
 | Only the sound | `sound`, `mux`, `qa` |
 | A thumbnail | `stills` (and `thumbcheck` with `thumbnail` on) |
@@ -108,5 +112,5 @@ A Short (`<video>/shorts/<slug>/`, `"format": "short"` in its `script.json`, mad
 - **Frames to look at:** frame 0, half a second in, the middle, the most label-heavy beat and the last frame. Put frame 0 and the last frame side by side: the same composition. The hook is already on screen at frame 0, no cropped heads, no text overflowing its pill, captions inside the band, characters touching their props, nothing left over from a landscape layout.
 
 ## 8. Close
-- `status.md`: QA passed, runtime, loudness, every warning and its explanation, the listen-check list.
+- `status.md`: QA passed, runtime, loudness, the `reviewer:` verdict line of `build/review/report.md`, every warning and its explanation, the listen-check list.
 - Delete partial renders left in `build/`. Keep `audio/` until the assistant confirmed the upload, then `inkframe clean <video>`.

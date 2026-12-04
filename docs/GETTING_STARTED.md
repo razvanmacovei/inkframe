@@ -99,8 +99,9 @@ inkframe new 001-my-first-video
    `SCENES` from `shots/index.tsx`. `inkframe frames 001-my-first-video` renders one still per beat
    into a contact sheet; `inkframe studio 001-my-first-video` opens Remotion Studio.
 4. **Everything else.** `inkframe all 001-my-first-video --from sound` runs sound, assets,
-   typecheck, design, render, docs, qa and publish, each with the gates of the modules that are on,
-   and prints a table. `inkframe draft 001-my-first-video` is a half-size render for a quick look.
+   typecheck, design, render, motionqa, docs, qa, reviewer and publish, each with the gates of the
+   modules that are on, and prints a table. Read `build/review/report.md` (the reviewer's verdict,
+   motion per beat, the checks and key frames) before publishing. `inkframe draft 001-my-first-video` is a half-size render for a quick look.
 
 The result is `video.mp4` (picture plus the mix), `captions.srt`, `chapters.txt`, `credits.md` and,
 with `publish` on, the checks on `upload-kit.md`. A changed scene re-renders alone; a new mix is

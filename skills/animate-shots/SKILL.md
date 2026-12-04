@@ -94,6 +94,7 @@ Our own wording of the rules in Remotion's public agent skills (https://github.c
 - **Seconds to frames with the real rate.** Use `fps` from `useVideoConfig()` (or `FPS` from the tokens), never a literal 30.
 - **Clamp interpolations** (`extrapolateLeft` and `extrapolateRight: 'clamp'`) unless the overshoot is the point; an unclamped range keeps moving after its mark.
 - **Ease every move.** A push or a slide eases with no bounce (a damped spring, the `inOut` curves of `track`); only something that lands bounces. Linear motion is for a constant drift.
+- **Spring feel is a theme setting, not a shot setting.** Every engine spring (`Pop`, `usePop`, `Slide`, `Word`, `Pill`, the `Show` enter presets) reads `motion.spring` from the theme tokens: the base `damping`, `stiffness`, `mass` and named `presets` (`pop`, `slide`, `word`, `pill`, `enterPop`, `enterGrow`, `enterRise`, `enterSlide`, `enterSwing`). For calmer motion raise damping (or mass), for snappier motion lower damping or raise stiffness, in the project's `theme/tokens.json`, never with numbers inside a shot. A spring of your own reads a preset too: `springAt(frame, fps, 'slide')` from `inkframe/draw/anim`.
 - **Zoom in proportion.** A scale reads evenly when interpolated in log space: 1 to 2 should feel like 2 to 4. The shot cameras do it; a hand-made zoom must too.
 - **A stepped look is a posterized frame** (`Math.floor(f / 2) * 2` for drawing on twos), not a lower frame rate.
 - **Keep `useCurrentFrame()` in the smallest component that needs it**, so a frame tick does not re-render a whole scene: a moving label is its own component.
@@ -117,6 +118,7 @@ inkframe studio <video>              # live preview, when a human is watching
 - Check: nothing cut off, nothing under the captions, text readable, the entrance finished by the late frame, the visual matches the words.
 - **Visual checklist per scene, by eye, on full-size frames (never only on sheets):** the mascot's expression changed since the previous beat; something is moving at the early frame and something else has happened by the late frame; every character touches what it uses (head on the pillow, body on the mattress, hands on what they hold, feet on the floor), every wire ends in something at both ends, every object rests on a support; no prop teleported from the previous shot; nothing floats by accident; one focus; the palette and fonts look like every other video of the project; the composition differs from the neighbouring beats.
 - A missing shot shows up as an empty background, a missing scene id as a render error naming the scene.
+- **Every beat moves.** Before the full render, `inkframe motionqa <video> --render` samples stills across every beat and fails a beat that stays static for more than 3 s; after the render, `inkframe motionqa <video>` measures the mp4 (`build/qa/motion-beats.txt`). Fix a static beat with action that carries its line. Mark `"hold": true` in `script.json` only on a still you intend (a punchline that lands on silence), never to quiet the check.
 
 The render needs the audio to exist: `inkframe voice <video>` and `inkframe sound <video>` first.
 

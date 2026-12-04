@@ -96,10 +96,10 @@ Every owner decision reaches the engine as a file or a recorded stamp, never as 
 The pipeline is a fixed list of stages, each with the gates of the modules that are on:
 
 ```text
-check → voice → sound → assets → typecheck → design → render → docs → qa → publish
+check → voice → sound → assets → typecheck → design → render → motionqa → docs → qa → reviewer → publish
 ```
 
-`inkframe all <video>` runs them in order and prints a table of every step and gate with its result and time. A failing gate stops the run unless its severity is `warn`.
+`inkframe all <video>` runs them in order and prints a table of every step and gate with its result and time. A failing gate stops the run unless its severity is `warn`. `motionqa` checks that every beat of the render actually moves, and `reviewer` writes one report (`build/review/report.md`) to read before publishing.
 
 ## 🧰 What's in the toolkit
 
@@ -171,6 +171,8 @@ One clip per beat, cached by a hash of provider, voice, settings and text: chang
 |---|---|
 | `inkframe design` | Static checks on the shots, no render: palette and font tokens, motion events, enter and exit, one focus, safe area, continuity |
 | `inkframe qa` | The render: codec, resolution, duration, runtime bounds, loudness, frame 0, the ending, a Short's loop seam, motion density, pops, label fit, contact sheets |
+| `inkframe motionqa` | Every beat of the render moves: frames sampled across each beat, a static beat longer than 3 s fails (`"hold": true` marks an intended still), `build/qa/motion-beats.txt`; `--render` measures stills when there is no render yet |
+| `inkframe reviewer` | The render review before publishing: the render against the timeline, motion QA per beat, the `inkframe check` results and key frames in `build/review/report.md`, verdict `reviewer: pass\|warn\|fail` |
 | `inkframe framing` | Labels in title-safe, no text or key element cut by the edge, no prop shown half inside the picture, captions in action-safe, after every camera move |
 | `inkframe contrast` | Caption, label and character contrast on rendered stills (WCAG 4.5:1 and 3:1), with protanopia and deuteranopia simulated |
 | `inkframe contactcheck`, `contact` | Heads on pillows, bodies on supports, held props touching the hand, wires with two anchored ends |
@@ -287,7 +289,7 @@ inkframe new 001-my-first-video
 inkframe voice 001-my-first-video --dry-run    # beats, characters, estimated cost, free
 inkframe voice 001-my-first-video              # audio/narration.wav and timeline.json
 inkframe frames 001-my-first-video             # one still per beat, as a contact sheet
-inkframe all 001-my-first-video --from sound   # sound, assets, typecheck, design, render, docs, qa, publish
+inkframe all 001-my-first-video --from sound   # sound, assets, typecheck, design, render, motionqa, docs, qa, reviewer, publish
 inkframe draft 001-my-first-video              # a half-size render for a quick look
 ```
 
@@ -346,6 +348,8 @@ The showcase's first `all` takes a while (the motion module's isolate checks ren
 ## 🎨 Themes
 
 A theme is a folder with `tokens.json` (palette, line weights and boil, type, spacing, timing, motion thresholds) and an `index.tsx` that exports its `Mascot` and, optionally, `ChapterCard`, `EndCard`, `Wordmark`, `Overlay`, extra `props` and the brand stills. A video picks a base theme with `"theme": "<id>"` in `script.json` or in its profile; a project theme laid on top overrides only the files and keys it contains.
+
+Motion feel is numbers too: `motion.spring` in `tokens.json` holds the damping, stiffness and mass of every engine spring (pop-ins, slides, the `Show` enter presets), with named presets. Raise damping or mass for calmer motion, lower damping or raise stiffness for snappier motion; the defaults reproduce the engine's look frame for frame, and a bad number is a config error.
 
 | id | Look |
 |---|---|

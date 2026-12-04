@@ -60,7 +60,7 @@ inkframe reference pair ...                                   # one image, the r
 The subcommands and their arguments are in `kit/reference/README.md`. Then look at contact sheets of the reference. Numbers that were not measured do not go into the brief.
 3. Fill six rows, each with what the reference does and its translation into the engine:
    - **Timing:** seconds per visual change. The beats are frozen after the voice, so the brief adjusts what changes inside a beat (a second entrance timed to a word, a build step) to reach the reference's rhythm.
-   - **Easing:** snappy means entrances with overshoot; soft means rises and fades; weight means anticipation before a move and a settle after it.
+   - **Easing:** snappy means entrances with overshoot; soft means rises and fades; weight means anticipation before a move and a settle after it. Translate it into numbers in the project theme's `motion.spring` (base `damping`, `stiffness`, `mass` and the presets `pop`, `slide`, `enterPop` ...): more damping or mass is calmer, less damping or more stiffness is snappier. The defaults are the engine's own look.
    - **Camera:** push-ins on the key word, pans, depth through parallax layers and the set camera.
    - **Transitions:** match moves through a shared prop that travels or a morph; every exit overlaps the next entrance, so there are no hard cuts.
    - **Color:** the mood of each section, with the palette tokens and the library's backgrounds only (extra colors within the theme's limit).
@@ -69,7 +69,7 @@ The subcommands and their arguments are in `kit/reference/README.md`. Then look 
 4. Write the brief next to the reference note, with the scenes where it applies, and note it in `status.md`. If the reference asks for something the engine cannot do, that is this video's one craft upgrade: small and reusable, never a rewrite.
 
 ## 5. Check
-The sample stills and clips of `render-video` (the hook, a mid section, a transition) are compared with the brief: does it move the way the reference does, inside the project's rules (one focus, safe areas, physics, entrances and exits)? With `reference` on and a target set (`target` setting), the `qa` stage reports the comparison as a warning. With `owner` on, `owner-feedback` pre-reviews the same samples. Then the full render.
+`inkframe motionqa <video>` after the render (or `--render` on stills before it) shows the motion of every beat; a reference with a busy rhythm and a beat our render holds still disagree there first. The sample stills and clips of `render-video` (the hook, a mid section, a transition) are compared with the brief: does it move the way the reference does, inside the project's rules (one focus, safe areas, physics, entrances and exits)? With `reference` on and a target set (`target` setting), the `qa` stage reports the comparison as a warning. With `owner` on, `owner-feedback` pre-reviews the same samples. Then the full render.
 
 ## Do not
 - Do not trace, redraw or imitate a reference's characters, mascot, layouts or signature visuals.
