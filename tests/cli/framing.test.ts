@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {beatAt, judge, onScreen, report, runs, sampleFrames, type Item, type Sample} from '../../cli/framing';
+import {beatAt, judge, onScreen, report, runs, sampleFrames, textBoxes, type Item, type Sample} from '../../cli/framing';
 import {framingAreas} from '../../src/framing';
 
 const tokens = {letterbox: 92, titleSafe: 0.05, actionSafe: 0.035, minOpacity: 0.15, tolerance: 2};
@@ -98,5 +98,22 @@ describe('onScreen', () => {
     const got = onScreen([sample([lab('DAY 2'), key], 0), sample([lab('DAY 2'), lab('faint', 0.05)], 30),
       sample([lab('PROBLEM 1'), {role: 'text', id: '30', box: [10, 10, 40, 40], o: 1}], 60)], tl);
     expect(got).toEqual({'a[0]': ['DAY 2'], 'a[1]': ['30', 'PROBLEM 1']});
+  });
+});
+
+describe('textBoxes', () => {
+  it('keeps the visible text items of each sample with its beat and safe areas, in frame order', () => {
+    const tl = {fps: 30, total: 4, scenes: [{id: 'a', start: 0, beats: [{start: 0}, {start: 2}]}]};
+    const lab: Item = {role: 'label', id: 'DAY 2', box: [400, 300, 600, 360], o: 1};
+    const sign: Item = {role: 'set', id: 'EXIT', box: [900, 300, 980, 340], o: 0.8};
+    const cap: Item = {role: 'caption', id: 'caption', box: [600, 960, 1300, 1030], o: 1};
+    const key: Item = {role: 'key', id: 'hero', box: [100, 100, 200, 200], o: 1};
+    const faint: Item = {role: 'text', id: 'faint', box: [10, 10, 40, 40], o: 0.05};
+    const got = textBoxes([sample([cap], 60), sample([lab, sign, key, faint], 0)], tl);
+    expect(got.map((s) => [s.beat, s.frame, s.items.map((i) => i.id)])).toEqual([['a[0]', 0, ['DAY 2', 'EXIT']], ['a[1]', 60, ['caption']]]);
+    expect(got[0].title).toEqual(areas.title);
+    expect(got[0].captionSafe).toEqual(areas.frameAction);
+    expect(got[0].view).toEqual([1920, 1080]);
+    expect(got[0].tolerance).toBe(2);
   });
 });

@@ -43,6 +43,11 @@ mechanics scenes, claim-strength words) and FAILS on:
                  of about six words with three options in "titles"; a Part N names its series; none of
                  the banned phrases (a spoken call to action breaks the loop)
 
+and WARNS (never fails) with the readcheck (tools/readcheck.py, from the text boxes `inkframe framing`
+measured): a text box of a beat outside the safe zone of the aspect (16:9 or 9:16), or two text boxes
+overlapping by more than the qa setting readcheck.overlapMax (0.32) of the smaller one. --json lists
+those lines again under "readcheck".
+
 Every number is a setting of the `script` module (kit/script/README.md); a value of 0, false or an
 empty list switches that check off, and a profile can override any of them per video.
 
@@ -54,6 +59,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -460,6 +466,19 @@ def runtime_checks(seconds: float, m: dict, short: bool, measured: bool) -> tupl
     return fails, warns
 
 
+# ----------------------------------------------------------------------------- readcheck
+def readcheck_results(video: Path) -> tuple[list[str], list[str]]:
+    """(warns, notes) of the readcheck (tools/readcheck.py, a core tool of the qa module). It runs as its
+    own process, the way a gate runs, so this kit tool never imports a core tool. Never a failure."""
+    tool = Path(__file__).resolve().with_name("readcheck.py")
+    try:
+        out = subprocess.run([sys.executable, str(tool), str(video), "--json"], capture_output=True, text=True, timeout=120)
+        data = json.loads(out.stdout.strip().splitlines()[-1])
+        return [str(w) for w in data.get("warns") or []], [str(n) for n in data.get("notes") or []]
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError, AttributeError) as e:
+        return [], [f"readcheck: not run ({type(e).__name__})"]
+
+
 # ----------------------------------------------------------------------------- the report
 def check(video: Path, c=None) -> tuple[list[str], list[str], list[str]]:
     """(fails, warns, notes) of the full script self-check."""
@@ -550,6 +569,9 @@ def check(video: Path, c=None) -> tuple[list[str], list[str], list[str]]:
     if not short and not summary:
         warns.append("no curiosity loops marked: mark loop_open / loop_payoff so every opened question is paid off")
     fails += lint(video, script, rules)
+    rw, rn = readcheck_results(video)  # WARN only: text outside the safe zone, text over text
+    warns += rw
+    notes += rn
     return fails, warns, notes
 
 
@@ -617,7 +639,8 @@ def main(argv: list[str] | None = None) -> int:
             print("fixed: " + line)
     fails, warns, notes = rendered(video) if "--rendered" in flags else check(video)
     if "--json" in flags:  # the same results, machine-read (inkframe reviewer runs `check <video> --json`)
-        print(json.dumps({"verdict": "fail" if fails else "warn" if warns else "pass", "fails": fails, "warns": warns, "notes": notes}))
+        print(json.dumps({"verdict": "fail" if fails else "warn" if warns else "pass", "fails": fails, "warns": warns, "notes": notes,
+                          "readcheck": [w for w in warns if w.startswith("readcheck ")]}))
         return 1 if fails else 0
     for n in notes:
         print(n)

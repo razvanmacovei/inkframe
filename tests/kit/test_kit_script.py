@@ -410,5 +410,32 @@ def test_check_json_prints_the_same_lists(project, capsys):
     fails, warns, notes = scriptcheck.check(video)
     code = scriptcheck.main([str(video), "--json"])
     out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
-    assert out == {"verdict": "fail" if fails else "warn" if warns else "pass", "fails": fails, "warns": warns, "notes": notes}
+    assert out == {"verdict": "fail" if fails else "warn" if warns else "pass", "fails": fails, "warns": warns, "notes": notes,
+                   "readcheck": []}
     assert code == (1 if fails else 0)
+
+
+def _texts(beat, items, frame=0):
+    """One measured frame of build/qa/onscreen.json "texts" (16:9, default framing areas)."""
+    return {"beat": beat, "frame": frame, "view": [1920, 1080], "tolerance": 2, "title": [96, 146, 1824, 934],
+            "captionSafe": [67.2, 37.8, 1852.8, 1042.2], "items": items}
+
+
+def test_check_adds_the_readcheck_warns_and_never_fails_on_them(project, capsys):
+    _, video = project(config={"modules": RELAXED}, script=long_script())
+    fails0, warns0, notes0 = scriptcheck.check(video)
+    assert any("no measured text boxes yet" in n for n in notes0)
+    assert not any(w.startswith("readcheck ") for w in warns0)
+    (video / "build" / "qa").mkdir(parents=True)
+    (video / "build" / "qa" / "onscreen.json").write_text(json.dumps({"every": 3, "beats": {}, "texts": [
+        _texts("open[0]", [{"role": "label", "id": "WEDGE", "box": [20, 300, 300, 360], "o": 1},
+                           {"role": "text", "id": "A", "box": [800, 400, 1000, 460], "o": 1},
+                           {"role": "text", "id": "B", "box": [820, 410, 1010, 470], "o": 1}])]}))
+    fails, warns, _ = scriptcheck.check(video)
+    assert fails == fails0
+    rc = [w for w in warns if w.startswith("readcheck ")]
+    assert len(rc) == 2 and "WEDGE" in rc[0] + rc[1] and any("overlap" in w for w in rc)
+    code = scriptcheck.main([str(video), "--json"])
+    out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert out["readcheck"] == rc and out["verdict"] in ("warn", "fail")
+    assert code == (1 if fails0 else 0)

@@ -12,7 +12,8 @@
 //   caption  fully inside the frame's action-safe area
 // The picture, title-safe and action-safe come from the theme tokens `framing` (letterbox, titleSafe,
 // actionSafe). Samples: every N frames (qa setting framingEvery, default 3) plus the first frame of every
-// beat and the last frame. Writes build/qa/framing.txt and build/qa/framing.json. Exit 1 on any FAIL.
+// beat and the last frame. Writes build/qa/framing.txt, build/qa/framing.json and build/qa/onscreen.json (the
+// text ids per beat and every measured text box, read by the rhythm check and the readcheck). Exit 1 on any FAIL.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -127,6 +128,22 @@ export function onScreen(samples: Sample[], tl: Tl): Record<string, string[]> {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort()]));
 }
 
+const TEXT_ROLES = new Set<Item['role']>(['label', 'text', 'set', 'caption']);
+export type TextSample = {beat: string; frame: number; view: [number, number]; tolerance: number; title: Box; captionSafe: Box; items: Item[]};
+/** The measured text boxes of every sample (labels, texts, set texts, captions at opacity minOpacity or more),
+ * with the beat they fall in and the safe areas of the frame, in frame order. Read by the readcheck
+ * (tools/readcheck.py: text outside the safe zone of the aspect, text over text). */
+export function textBoxes(samples: Sample[], tl: Tl): TextSample[] {
+  return [...samples].sort((a, b) => a.frame - b.frame).map((s) => {
+    const minO = s.tokens?.minOpacity ?? 0.15;
+    return {
+      beat: beatAt(tl, s.frame), frame: s.frame, view: s.view, tolerance: s.tokens?.tolerance ?? 2,
+      title: s.areas.title, captionSafe: s.areas.frameAction,
+      items: s.items.filter((it) => TEXT_ROLES.has(it.role) && it.o >= minO),
+    };
+  });
+}
+
 export function report(rs: Run[], tl: Tl, nSamples: number): {lines: string[]; failed: boolean} {
   const fps = tl.fps ?? 30;
   const lines = rs.map((x) => {
@@ -215,8 +232,10 @@ async function main(argv: string[]): Promise<number> {
   fs.mkdirSync(out, {recursive: true});
   fs.writeFileSync(path.join(out, 'framing.txt'), lines.join('\n') + '\n');
   fs.writeFileSync(path.join(out, 'framing.json'), JSON.stringify({every, frames: frames.length, runs: rs}, null, 1));
-  // the text each shot shows, for the rhythm check (inkframe rhythm: labels per shot)
-  fs.writeFileSync(path.join(out, 'onscreen.json'), JSON.stringify({every, beats: onScreen([...samples.values()], tl)}, null, 1));
+  // the text each shot shows, for the rhythm check (inkframe rhythm: labels per shot), and the measured
+  // text boxes, for the readcheck (inkframe readcheck, inkframe check)
+  const all = [...samples.values()];
+  fs.writeFileSync(path.join(out, 'onscreen.json'), JSON.stringify({every, beats: onScreen(all, tl), texts: textBoxes(all, tl)}, null, 1));
   // --dump: every sample as measured, for debugging a probe or a shot
   if (args.includes('--dump')) fs.writeFileSync(path.join(out, 'framing-samples.json'), JSON.stringify([...samples.values()].sort((a, b) => a.frame - b.frame)));
   for (const l of lines) console.log(l);
