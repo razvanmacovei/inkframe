@@ -1,0 +1,5 @@
+[
+ {"id": "beat-16x9-enter", "video": "beat", "frame": 40},
+ {"id": "beat-16x9", "video": "beat", "frame": 110},
+ {"id": "beat-9x16", "video": "beat-short", "frame": 110}
+]

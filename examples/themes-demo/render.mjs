@@ -25,7 +25,11 @@ const arg = (n, d) => {
   const i = process.argv.indexOf('--' + n);
   return i > -1 ? process.argv[i + 1] : d;
 };
-export const THEMES = ['notebook', 'ink-minimal', 'warm-watercolor', 'chalkboard', 'blueprint', 'retro-broadcast', 'pixel-quest', 'midnight-noir', 'paper-cut', 'pop-burst', 'survival-diorama'];
+export const THEMES = [
+  'notebook', 'ink-minimal', 'warm-watercolor', 'chalkboard', 'blueprint', 'retro-broadcast', 'pixel-quest', 'midnight-noir', 'paper-cut', 'pop-burst', 'survival-diorama',
+  // v2.2, adapted from explainer-video (MIT, see NOTICE.md)
+  'bento-keynote', 'flat-cosmos', 'declassified', 'neon-timeline', 'liquid-glass', 'zine', 'microfiche', 'isometric', 'terminal', 'exploded-view', 'fluid-field', 'quant-terminal',
+];
 const themes = arg('themes', THEMES.join(',')).split(',');
 const formats = arg('formats', '16x9,9x16').split(',');
 const stillsOnly = process.argv.includes('--stills-only');

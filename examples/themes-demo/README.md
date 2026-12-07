@@ -1,6 +1,6 @@
 # Themes demo
 
-One 5 second beat rendered under each of the eleven themes in `themes/`, at 16:9 and 9:16. The mascot
+One 5 second beat rendered under each of the themes in `themes/`, at 16:9 and 9:16. The mascot
 enters, a light bulb arrives and lights up, a label appears, the caption reads the line "Every big
 idea starts with one small spark." Nothing in the beat names a color, a line width or a timing: the
 theme decides all of it.
@@ -26,7 +26,7 @@ has no voice: the timeline is written by hand and the render is muted.
 - `render.mjs`: one bundle per theme and format, built without the persistent webpack cache into a
   temp folder that is deleted.
 
-## The eleven themes
+## The themes
 
 | id | look |
 |---|---|
@@ -41,3 +41,24 @@ has no voice: the timeline is written by hand and the render is muted.
 | `paper-cut` | layered cut paper with soft shadows and parallax on a puppet stage, a rod puppet that rises in, a bulb lowered on a thread |
 | `pop-burst` | saturated colors, thick outlines, a fast boil, a turning ray burst with halftone dots that cuts every 20 frames, big squash and stretch |
 | `survival-diorama` | a painted room set in depth (plank wall, a night window, shelves, foreground silhouettes), warm practical lights with soft pools, haze, film grain, a letterboxed wide frame with small figures, a slow push-in |
+
+### Adapted in v2.2
+
+Twelve opt-in looks adapted from explainer-video (github.com/kaomei/explainer-video, MIT License,
+Copyright (c) 2026 Crazy Mei; see `NOTICE.md`), each re-drawn per frame in the theme architecture.
+A project or a video picks one with `"theme": "<id>"`; nothing changes for a video that does not.
+
+| id | adapted from | look |
+|---|---|---|
+| `bento-keynote` | Keynote Bento Grid | a daylight launch stage: six satin tiles that snap in on a spring, each with a quiet instrument, a titanium sheen, slate type and one orange accent |
+| `flat-cosmos` | Flat-Vector Cosmos | flat-vector space in deep violet: diamond stars, pill nebulae, a ringed coral planet with a night side, a mint planet horizon, an astronaut in a bubble helmet, an iris-wipe chapter card |
+| `declassified` | Declassified UV Dossier | a manila dossier on a steel desk: a typed cable whose redaction bars dissolve under a sweeping cyan scan, red rubber stamps, a stamp-slam chapter card |
+| `neon-timeline` | Rain and Spotlight Chronicle | a rainy neon night: lit skyline, teal and pink signs, a wet street that mirrors them, two rain layers, a searchlight, a timeline rail with a running clock |
+| `liquid-glass` | Liquid Glass Manifesto | an alabaster gallery with an optical mobile: swinging crimson and cobalt spheres, glass lenses that turn edge-on, soft shadows, a magnifying-lens chapter card |
+| `zine` | Halftone Zine and Cutout Collage | a two-ink zine on newsprint: torn strips, masking tape, halftone plates, a blue plate printed off register on a 128 BPM pulse, a ransom-letter chapter card |
+| `microfiche` | Press Archive and Loupe | a sepia archive table: brass rulers, tilted newspaper clippings, a gliding loupe that magnifies one of them, a front-page chapter card |
+| `isometric` | Miniature Logistics City | a sunlit isometric model city on a stone base: roads, a sawtooth hub, glass towers, parks, vans driving the loop, blocks that pop up on a spring |
+| `terminal` | Frosted CLI Walkthrough | a dark glass terminal over drifting aurora light: a command types out, a progress bar fills, a live graph, a blinking cursor, a new-tab chapter card |
+| `exploded-view` | Silicon Teardown | a bright engineering spec sheet: a five-layer isometric stack that separates along guide rails and closes again, numbered balloons, a parts list |
+| `fluid-field` | Iridescent Wavefield | a dark flowing noise field (seeded SVG turbulence, no WebGL) with two-source interference rings and emitter reticles |
+| `quant-terminal` | Institutional Quant Desk | an amber-on-black market terminal: a ticker tape, four panes of seeded candles, a depth ladder, a curve and risk figures, scanlines |
