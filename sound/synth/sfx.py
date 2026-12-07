@@ -265,6 +265,70 @@ def coin(rng):
     return out * _env(len(t), 0.0005, 0)
 
 
+# the launch kinds -----------------------------------------------------------------------------
+# Adapted from explainer-video (github.com/kaomei/explainer-video), MIT License, Copyright (c) 2026 Crazy Mei. See NOTICE.md.
+# The cue set of its synthesizer (marker, keystroke, riser, sub_drop, radar_ping, glitch, shutter), rewritten
+# here on the engine's own filters and seeded generator; the cues it shares with the kinds above are not repeated.
+def marker(rng):
+    """One felt-tip or highlighter stroke: soft bright noise, a single smooth pass."""
+    n = int(0.28 * _v(rng, 0.12) * SR)
+    u = np.linspace(0, 1, n)
+    felt = _band(rng.standard_normal(n), 1600 * _v(rng, 0.1), 6200)
+    return felt * np.sin(np.pi * u) ** 0.7 * (0.85 + 0.15 * np.sin(2 * np.pi * 5 * u))
+
+
+def keystroke(rng):
+    """One key of a keyboard: a short clacky noise burst on a low thock."""
+    t = _t(0.055)
+    burst = _band(rng.standard_normal(len(t)), 900, 5500) * _env(len(t), 0.0002, 9)
+    thock = 0.3 * np.sin(2 * np.pi * 920 * _v(rng, 0.08) * t) * _env(len(t), 0.0003, 7.5)
+    return burst + thock
+
+
+def riser(rng):
+    """A build toward a reveal: a tone that climbs about two octaves, shimmer opening under it."""
+    n = int(0.85 * _v(rng, 0.06) * SR)
+    u = np.linspace(0, 1, n)
+    f = 140 * _v(rng, 0.05) * 4.2 ** (u ** 1.7)
+    shimmer = _band(rng.standard_normal(n), 400, 4500) * u ** 2.2 * 0.35
+    return (0.55 * _sweep(f) + shimmer) * u ** 1.6 * (1 - u) ** 0.12
+
+
+def sub_drop(rng):
+    """A deep cinematic boom: a sub tone falling to about 44 Hz with a soft punch, saturated a little."""
+    t = _t(0.58)
+    f = (44 + 125 * np.exp(-t * 19)) * _v(rng, 0.05)
+    punch = 0.25 * rng.standard_normal(len(t)) * _env(len(t), 0.0005, 49)
+    return np.tanh(1.35 * (_sweep(f) * np.exp(-t * 6.2) + punch))
+
+
+def radar_ping(rng):
+    """A sonar or radar ping: one pure tone with a long clean tail."""
+    t = _t(0.52)
+    return np.sin(2 * np.pi * 1480 * _v(rng, 0.03) * t) * np.exp(-t * 7.5) * (1 - np.exp(-t * 250))
+
+
+def glitch(rng):
+    """A digital glitch: a stuttering square wave whose pitch jumps, cut into short slices."""
+    t = _t(0.14 * _v(rng, 0.1))
+    f = 320 + 900 * ((t * 37 * _v(rng, 0.15)) % 1)
+    sq = np.sign(_sweep(f))
+    gate = (rng.random(len(t) // 240 + 1) > 0.25).repeat(240)[: len(t)].astype(float)
+    k = int(0.002 * SR)
+    gate = np.convolve(gate, np.ones(k) / k, mode="same")
+    return _onepole(sq, 5000) * gate * np.exp(-t * 18)
+
+
+def shutter(rng):
+    """A camera shutter: two close mechanical clicks, open then close."""
+    t = _t(0.12)
+    gap = int(0.042 * _v(rng, 0.1) * SR)
+    c1 = rng.standard_normal(len(t)) * np.exp(-t * 160)
+    c2 = np.zeros(len(t))
+    c2[gap:] = (rng.standard_normal(len(t)) * np.exp(-t * 180))[: len(t) - gap]
+    return _band(c1 + 0.8 * c2, 600, 7000)
+
+
 # name: (generator, default dB, placement, align, description)
 KINDS = {
     "sting": (sting, -11, "pause", "onset", "two soft music-box notes: a signature mark"),
@@ -291,6 +355,13 @@ KINDS = {
     "step": (step, -16, "overlap", "onset", "one footstep"),
     "drop": (drop, -12, "overlap", "onset", "a water drop"),
     "coin": (coin, -13, "overlap", "onset", "a coin ping"),
+    "marker": (marker, -20, "overlap", "peak", "one felt-tip or highlighter stroke"),
+    "keystroke": (keystroke, -20, "overlap", "onset", "one key of a keyboard, for typing"),
+    "riser": (riser, -16, "overlap", "peak", "a climbing build into a reveal"),
+    "sub-drop": (sub_drop, -10, "pause", "onset", "a deep boom for a big number or a launch"),
+    "radar-ping": (radar_ping, -14, "overlap", "onset", "a sonar ping for a scan or a found item"),
+    "glitch": (glitch, -18, "overlap", "onset", "a short digital stutter"),
+    "shutter": (shutter, -16, "overlap", "onset", "a camera shutter for a snapshot"),
 }
 
 

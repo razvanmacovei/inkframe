@@ -187,7 +187,7 @@ Aliases: `tension` = `tense`, `prop-handoff` = `handoff`, `paper-handoff` = `pap
 
 ### Effects (`synth/sfx.py`)
 
-24 kinds. `python sound/synth/sfx.py list` prints this table; `python sound/synth/sfx.py <kind> out.wav` writes one to listen to.
+31 kinds. `python sound/synth/sfx.py list` prints this table; `python sound/synth/sfx.py <kind> out.wav` writes one to listen to.
 
 | Kind | What it is | Level | Placement | Aligned on |
 |---|---|---|---|---|
@@ -215,6 +215,15 @@ Aliases: `tension` = `tense`, `prop-handoff` = `handoff`, `paper-handoff` = `pap
 | `step` | one footstep | -16 | overlap | onset |
 | `drop` | a water drop | -12 | overlap | onset |
 | `coin` | a coin ping | -13 | overlap | onset |
+| `marker` | one felt-tip or highlighter stroke | -20 | overlap | peak |
+| `keystroke` | one key of a keyboard, for typing | -20 | overlap | onset |
+| `riser` | a climbing build into a reveal | -16 | overlap | peak |
+| `sub-drop` | a deep boom for a big number or a launch | -10 | pause | onset |
+| `radar-ping` | a sonar ping for a scan or a found item | -14 | overlap | onset |
+| `glitch` | a short digital stutter | -18 | overlap | onset |
+| `shutter` | a camera shutter for a snapshot | -16 | overlap | onset |
+
+The last seven are adapted from the cue set of explainer-video (MIT, see NOTICE.md); its other cues already had a kind here (`paper_flip` is `paper`, `chime` is `ding`, `data_tick` is `tick`, `stamp` is `thud`, and `whoosh`, `pop`, `click` share the name).
 
 Two more cue kinds come from the music synth: `stinger` (three rising music-box notes) and `stinger-payoff` (four, the last one held). They play in the chord of the scene's mood, at -11, pause-only.
 
