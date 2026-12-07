@@ -41,6 +41,59 @@ rehan-remade, MIT License. The PixelFX gallery font is not covered by the PixelF
 **not** included here; `core/font.js` is PixelFX's own 3x5 and 5x7 bitmap glyph table under its MIT
 license, not that font.
 
+### explainer-video
+
+Parts of Inkframe v2.2 are adapted from explainer-video (https://github.com/kaomei/explainer-video,
+commit `dde4483be8b1276cc06ebeeaae5a454604dfe6f8`), MIT License, Copyright (c) 2026 Crazy Mei. No
+file is copied: each part is rewritten for this engine (drawn per frame in React and SVG, or written
+in Python with numpy), and every adapted file carries the line "Adapted from explainer-video
+(github.com/kaomei/explainer-video), MIT License, Copyright (c) 2026 Crazy Mei. See NOTICE.md."
+What was adapted:
+
+- **Twelve themes** after its styles: `themes/bento-keynote`, `terminal`, `quant-terminal`,
+  `liquid-glass`, `exploded-view`, `isometric`, `fluid-field`, `flat-cosmos`, `declassified`,
+  `neon-timeline`, `zine` and `microfiche` (`index.tsx` and `tokens.json` each), with their render
+  tests in `tests/themes/`.
+- **The readcheck** (`tools/readcheck.py`, reported by `inkframe check`): text outside the safe zone
+  of 16:9 and 9:16, and text over text above 32% of the smaller box, after its
+  `core/render/readcheck.mjs`, on the boxes our framing probe already measures.
+- **The launch module** (`kit/launch/`, the shot helpers in `src/launch.tsx`): the launch beats and
+  the bento grid, terminal typing, before/after wipe, versus split, pricing tier and stat counter
+  shots, after its launch styles (`bento-keynote`, `cli-terminal-launch`, `product-hunt-teaser`,
+  `pricing-tier-magnet`, `versus-head2head`, `before-after-ux-slider`).
+- **Seven synth sound effects** in `sound/synth/sfx.py` (`marker`, `keystroke`, `riser`, `sub-drop`,
+  `radar-ping`, `glitch`, `shutter`), after the cues of its `core/audio/synth_audio.py`.
+- **The director rules** (the one-sentence visual brief, the two-second no-text test, the type
+  budget, the progressive build timing, the motivated camera, varied light, dual-aspect safe zones)
+  in the Direction sections of `skills/motion-graphics`, `skills/animate-shots` and
+  `skills/create-video`, after its `DIRECTOR.md` and `skills/explainer-video`.
+
+The license of explainer-video, in full:
+
+```text
+MIT License
+
+Copyright (c) 2026 Crazy Mei (@CrazyKaomei / github.com/kaomei)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### Ideas adapted in our own words
 
 No text or code of these sources is copied; the rules they inspired are rewritten for this engine

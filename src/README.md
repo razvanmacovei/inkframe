@@ -55,6 +55,7 @@ One function builds this map for every caller: `src/webpack-aliases.mjs` (`engin
 | `draw/text.ts` | Text measurement from `@theme/fonts/metrics.json`: `measure`, `fitPill`, `splitTwo`. |
 | `draw/label-rules.json` | Pill sizing rules, shared with the label fit check. |
 | `draw/thumb.tsx` | Thumbnail pieces: `ThumbFrame`, `Big`, `PillS`. |
+| `launch.tsx` | `inkframe/launch`: the launch shot helpers of the `launch` module (`BentoGrid`, `Terminal`, `BeforeAfter`, `Versus`, `PricingTiers`, `StatCounter`, and the pure `bentoCells`, `typedLines`, `countAt`, `formatCount`, `launchBox`), each a pure function of the frame, in the theme palette, for 16:9 and 9:16. `kit/launch/README.md`. |
 | `motion/` | `inkframe/motion`: directing primitives (track, curves, Relay and Lead, Stagger, Gesture, Connector, atWord, IK and rig assertions, SquashHit and Flatten, the action card, face helpers, the isolate render mode, `StoryboardCam`). See `src/motion/README.md`. |
 
 ## Theme API

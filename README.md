@@ -153,7 +153,7 @@ One clip per beat, cached by a hash of provider, voice, settings and text: chang
 ### Sound (`sound/README.md`)
 
 - **A licensed library**, fetched and never committed: `inkframe sounds fetch` downloads it into `~/.cache/inkframe/sounds/` from a pinned commit, checking every file's size and sha256 against `sound/library.lock.json`. Only CC0-1.0, CC-BY-3.0 and CC-BY-4.0 assets.
-- **A synth fallback**: music moods, 24 effect kinds and ambience beds generated in code, deterministic, nothing to credit. Music and sfx each pick `library` or `synth` separately.
+- **A synth fallback**: music moods, 31 effect kinds (among them `marker`, `keystroke`, `riser`, `sub-drop`, `radar-ping`, `glitch` and `shutter`) and ambience beds generated in code, deterministic, nothing to credit. Music and sfx each pick `library` or `synth` separately.
 - **A sound script** in `script.json`: music and beds per scene, cues per beat by intent (`reveal`, `gag`, `payoff`, `walk`, ...), placed on a word, before or after the line, and motivated silences (`"cut"`).
 - **The mixer** (`inkframe sound`): ducking that follows the voice's envelope, -14 LUFS integrated, a true-peak limiter, a mono fold-down check, and `credits.md` with every attribution the used assets require.
 
@@ -174,6 +174,7 @@ One clip per beat, cached by a hash of provider, voice, settings and text: chang
 | `inkframe motionqa` | Every beat of the render moves: frames sampled across each beat, a static beat longer than 3 s fails (`"hold": true` marks an intended still), `build/qa/motion-beats.txt`; `--render` measures stills when there is no render yet |
 | `inkframe reviewer` | The render review before publishing: the render against the timeline, motion QA per beat, the `inkframe check` results and key frames in `build/review/report.md`, verdict `reviewer: pass\|warn\|fail` |
 | `inkframe framing` | Labels in title-safe, no text or key element cut by the edge, no prop shown half inside the picture, captions in action-safe, after every camera move |
+| `inkframe readcheck` | Readability per beat from the text boxes `framing` measured: a WARN when a text leaves the safe zone of its aspect (16:9 or 9:16) or two texts overlap by more than 32% of the smaller one; never fails, and `inkframe check` (and `check --json`) reports the same lines |
 | `inkframe contrast` | Caption, label and character contrast on rendered stills (WCAG 4.5:1 and 3:1), with protanopia and deuteranopia simulated |
 | `inkframe contactcheck`, `contact` | Heads on pillows, bodies on supports, held props touching the hand, wires with two anchored ends |
 | `inkframe rigcheck` | Anything a theme's Mascot draws beside the Character that would drift against the breathing body |
@@ -204,6 +205,7 @@ All off after `inkframe init`; `inkframe modules` lists them. `core`, `draw`, `m
 | `analytics` | Own-outlier flags from a results CSV, and the lessons log |
 | `reference` | Measure a reference video and compare a render against it: cut cadence, density, palette, line weight |
 | `ops` | Headless launcher for an agent run: lock file, log, keep-awake |
+| `launch` | A product or open-source launch video: `inkframe launch new <slug> [--theme <id>] [--versus]` from a template (hook, problem, reveal, three features, proof, pricing or versus, call to action), a launch profile, the warn gate `launch.beats`, and per-frame shot helpers from `inkframe/launch` (`BentoGrid`, `Terminal`, `BeforeAfter`, `Versus`, `PricingTiers`, `StatCounter`) for 16:9 and 9:16 |
 
 ### Claude Code skills (`skills/README.md`)
 
@@ -340,7 +342,7 @@ re-voice only what changed, re-render only that scene and run `inkframe rhythm` 
 |---|---|---|
 | `examples/minimal` | Core only: three tiny videos (two long ones and a Short), every kit module off | `bash make-audio.sh` (silent narration for each video), then `inkframe render <video>` from its folder |
 | `examples/motion-demo` | The same three beats authored the old way and with `inkframe/motion`, plus a worked-example scene, with the numbers of every check | `bash make-audio.sh` then `../../bin/inkframe render demo` (and `qa demo`, `motion check demo`) from its folder |
-| `examples/themes-demo` | One 5 s beat under each of the eleven themes, at 16:9 and 9:16, into `~/.cache/inkframe/themes-demo/` | `node examples/themes-demo/render.mjs` from the engine root (`--themes chalkboard --formats 16x9 --stills-only` for one) |
+| `examples/themes-demo` | One 5 s beat under each of the 23 themes, at 16:9 and 9:16, into `~/.cache/inkframe/themes-demo/` | `node examples/themes-demo/render.mjs` from the engine root (`--themes chalkboard --formats 16x9 --stills-only` for one) |
 | `examples/showcase` | Everything on: a one-minute video and its Short, library music with credits, three thumbnails, the upload kit | `../../bin/inkframe sounds fetch`, then `../../bin/inkframe all how-a-pencil-writes` from its folder |
 
 The showcase's first `all` takes a while (the motion module's isolate checks render every declared layer alone, about 15 minutes); `inkframe all <video> --to render` stops before them, and `inkframe draft` is under a minute.
@@ -365,6 +367,23 @@ Motion feel is numbers too: `motion.spring` in `tokens.json` holds the damping, 
 | `pop-burst` | Saturated colors, thick outlines, a fast boil, a turning ray burst with halftone dots, big squash and stretch |
 | `survival-diorama` | A painted room set in depth, warm practical lights, haze, film grain, a letterboxed wide frame, a slow push-in |
 
+Twelve more looks adapted from explainer-video (MIT, see `NOTICE.md`), opt-in like the rest; the `create-video` skill says which subject each one suits:
+
+| id | Look |
+|---|---|
+| `bento-keynote` | A daylight launch stage: satin tiles that snap in on a spring, slate type, one orange accent |
+| `terminal` | A frosted dark terminal over drifting aurora light: a command types out, a progress bar fills |
+| `quant-terminal` | An amber-on-black market terminal: a ticker, seeded candles, a depth ladder, scanlines |
+| `liquid-glass` | An alabaster gallery with an optical mobile: swinging spheres, glass lenses, soft shadows |
+| `exploded-view` | A bright engineering spec sheet: a layered stack that separates along guide rails, numbered balloons |
+| `isometric` | A sunlit isometric model city on a stone base: roads, towers, parks, vans driving the loop |
+| `fluid-field` | A dark flowing noise field with two-source interference rings and emitter reticles |
+| `flat-cosmos` | Flat-vector space in deep violet: diamond stars, pill nebulae, a ringed planet, an iris-wipe card |
+| `declassified` | A manila dossier on a steel desk: redaction bars that dissolve under a cyan scan, red stamps |
+| `neon-timeline` | A rainy neon night: a lit skyline, a wet street that mirrors the signs, a timeline rail |
+| `zine` | A two-ink zine on newsprint: torn strips, masking tape, halftone plates printed off register |
+| `microfiche` | A sepia archive table: brass rulers, tilted clippings, a gliding loupe that magnifies one |
+
 ## ❓ FAQ
 
 ### Is it free?
@@ -385,7 +404,7 @@ A machine with Node 20+, Python 3.10+ and ffmpeg (the install guide shows a Mac 
 
 ### Can I bring my own theme or mascot?
 
-Yes. Copy `themes/default` into your project's `theme/`, change `tokens.json` and export your own `Mascot` from `index.tsx`, built on the engine's `Character` (a custom hair shape, `bodyOverlay`, `headOverlay`). Or stand on one of the eleven themes and override only what you need. The contract is `docs/CONTRACT.md`, section 6; `inkframe rigcheck` tells you when something you drew drifts against the body.
+Yes. Copy `themes/default` into your project's `theme/`, change `tokens.json` and export your own `Mascot` from `index.tsx`, built on the engine's `Character` (a custom hair shape, `bodyOverlay`, `headOverlay`). Or stand on one of the 23 themes and override only what you need. The contract is `docs/CONTRACT.md`, section 6; `inkframe rigcheck` tells you when something you drew drifts against the body.
 
 ## 📚 Where to read next
 
@@ -398,7 +417,7 @@ Yes. Copy `themes/default` into your project's `theme/`, change `tokens.json` an
 | `cli/README.md` | Every command, the stages and gates, the voice settings, the render cache |
 | `examples/minimal` | Core only: three tiny videos (two long ones and a Short), every kit module off |
 | `examples/motion-demo` | The directing primitives: the same beats authored twice, plus a worked example |
-| `examples/themes-demo` | One beat under each of the eleven themes, at 16:9 and 9:16 |
+| `examples/themes-demo` | One beat under each of the 23 themes, at 16:9 and 9:16 |
 | `examples/showcase` | Everything on: a one-minute video and its Short, library sound with credits, the upload kit |
 | `kit/<module>/README.md` | One optional module each |
 | `kit/owner/ASSISTANT.md` | The assistant's playbook |

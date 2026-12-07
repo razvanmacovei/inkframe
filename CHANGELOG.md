@@ -1,5 +1,31 @@
 # Changelog
 
+## v2.2.0 (2026-12-08)
+
+Adapted from explainer-video (github.com/kaomei/explainer-video), MIT License, Copyright (c) 2026 Crazy Mei; what and where is listed in `NOTICE.md`. Everything is added beside what was there: PixelFX, motion QA, the reviewer, the story checks, the springs, Shorts and the existing themes are unchanged, and the golden stills of `examples/minimal` pass untouched.
+
+### Twelve new themes
+- **Opt-in looks** `bento-keynote`, `terminal`, `quant-terminal`, `liquid-glass`, `exploded-view`, `isometric`, `fluid-field`, `flat-cosmos`, `declassified`, `neon-timeline`, `zine` and `microfiche`, each a `themes/<id>/` folder (`tokens.json`, `index.tsx` with its set, Mascot, chapter and end cards, Overlay), drawn per frame and deterministic. A video picks one with `"theme": "<id>"`; nothing changes for a video that does not. Seven are light and five dark, so a channel can vary the light.
+- **Tests.** `tests/themes/` draws every slot of each theme at 16:9 and 9:16 (no error, the same markup for the same frame, the CLI accepts every id, no banned names), and the new golden stills of `tests/golden/themes` sit beside the untouched `tests/golden/minimal`. `examples/themes-demo` renders all 23 themes.
+
+### Readcheck (WARN only)
+- **`inkframe readcheck <video> [--json]`** (`tools/readcheck.py`, qa module, gate `qa.readcheck` on `qa` after `qa.framing`, severity warn): per beat, a WARN when a label, text, set text or caption leaves the safe zone of the aspect (16:9: title-safe, captions the action-safe area; 9:16: tokens `short.safeFrac`) or when two text boxes of one frame overlap by more than 32% of the smaller box. It never fails. Settings: qa `readcheck` (`overlapMax` 0.32, `minOpacity` 0.45).
+- **No second measurement.** `inkframe framing` now also writes every measured text box to `build/qa/onscreen.json` (`texts`, beside the `beats` the rhythm check reads); readcheck judges those boxes.
+- **In `inkframe check`.** The script check runs the readcheck as its own process (a kit tool never imports a core tool) and adds its lines to the warnings; `check --json` lists them again under `readcheck`. Before a render has been measured it adds a note only, so existing projects keep passing.
+
+### The launch module
+- **New optional module `launch`** (off by default; `"modules": {"launch": true}` and the profile of `kit/launch/profile.json` under `profiles.launch`): `inkframe launch new <slug> [--theme <id>] [--versus]` writes a launch video from the template (hook, problem, reveal, three feature beats, proof, pricing or versus, call to action), `inkframe launch check <video>` and the warn gate `launch.beats` check the beat plan of a `"launch": true` script.
+- **Shot helpers in `inkframe/launch`** (`src/launch.tsx`): `BentoGrid`, `Terminal` (typing), `BeforeAfter` (a wipe), `Versus` (a split), `PricingTiers` (a spotlight on one tier), `StatCounter`, each a pure function of the frame in the theme palette, at 16:9 and 9:16. Tests in `tests/launch/` and `tests/kit/test_kit_launch.py`.
+
+### Sound
+- **Seven new synth effects**: `marker`, `keystroke`, `riser`, `sub-drop`, `radar-ping`, `glitch` and `shutter` (31 kinds in all), seeded and deterministic, each usable as a bare cue name. The other upstream cues map to kinds we had (`paper`, `whoosh`, `pop`, `click`, `ding`, `tick`, `thud`). Tests in `tests/sound/test_sound_sfx_launch.py`.
+
+### Direction in the skills
+- A short **Direction** section in `motion-graphics`, `animate-shots` and `create-video`: a one-sentence visual brief per beat, the two-second no-text test, a type budget (one main phrase or number plus one short line), the progressive build (container 0 to 0.3 s, main motion 0.3 to 1.6 s, punch 1.6 to 2.4 s with a sound cue, hold 0.8 to 1.2 s), a motivated camera, varied light, dual-aspect safe zones, and which new theme suits which subject. `create-video` points launch videos at the `launch` module.
+
+### Docs
+- `README.md` (the new themes, `readcheck`, the `launch` module, the new effects), `docs/CONTRACT.md` (the readcheck, `onscreen.json`, the `launch` module and its fields), `cli/README.md`, `src/README.md`, `skills/README.md`, `sound/README.md`, `kit/launch/README.md` and `NOTICE.md` (the explainer-video entry with its license).
+
 ## v2.1.0
 
 ### Motion feel in the theme
