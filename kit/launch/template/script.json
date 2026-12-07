@@ -1,0 +1,63 @@
+{
+  "title": "WORKING TITLE: the one change your tool makes",
+  "logline": "A tool that turns a slow chore into one command, shown in under two minutes.",
+  "emotion": "relief",
+  "format": "long",
+  "launch": true,
+  "music": true,
+  "beatGap": 0.15,
+  "scenes": [
+    {
+      "id": "hook",
+      "chapter": "One command",
+      "beats": [
+        {"text": "This used to take an afternoon. Now it takes one line.", "launch": "hook", "visual": "A terminal types the one command and the result lands", "loop_open": "title", "stakes": true, "promise": true, "orient": true,
+         "storyboard": {"shot": "medium", "camera": "push-in", "action": "The command types itself and the result snaps in", "intent": "The viewer wants to know how"}}
+      ]
+    },
+    {
+      "id": "problem",
+      "chapter": "The chore",
+      "beats": [
+        {"text": "But the old way is six tools, four tabs and a checklist nobody trusts.", "launch": "problem", "visual": "The cluttered before picture, piling up"}
+      ]
+    },
+    {
+      "id": "reveal",
+      "chapter": "The reveal",
+      "beats": [
+        {"text": "So we folded the whole chore into one step you can watch.", "launch": "reveal", "visual": "A wipe slides from the cluttered before to the clean after", "reveal": true}
+      ]
+    },
+    {
+      "id": "features",
+      "chapter": "What it does",
+      "beats": [
+        {"text": "It runs on your own machine, so nothing leaves it.", "launch": "feature", "visual": "The bento wall, the local tile in the spotlight"},
+        {"text": "One command sets it up and one command undoes it.", "launch": "feature", "visual": "The terminal types install, then undo"},
+        {"text": "And it works the same on a laptop and on a server.", "launch": "feature", "visual": "The bento wall, the everywhere tile in the spotlight"}
+      ]
+    },
+    {
+      "id": "proof",
+      "chapter": "The number",
+      "beats": [
+        {"text": "In our tests the same job went from forty minutes to under one.", "launch": "proof", "visual": "A counter runs down from forty to one", "loop_payoff": "title"}
+      ]
+    },
+    {
+      "id": "offer",
+      "chapter": "The plans",
+      "beats": [
+        {"text": "The core is free and open source; teams pay for the shared dashboard.", "launch": "offer", "visual": "Three plans, the middle one in the spotlight"}
+      ]
+    },
+    {
+      "id": "cta",
+      "chapter": "Try it",
+      "beats": [
+        {"text": "Copy the line on screen and try it on your next chore.", "launch": "cta", "visual": "The install line, typed and held"}
+      ]
+    }
+  ]
+}

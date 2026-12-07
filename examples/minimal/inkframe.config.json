@@ -8,6 +8,6 @@
   "modules": {
     "script": false, "hooks": false, "topic": false, "assets": false, "thumbnail": false,
     "publish": false, "shorts": false, "schedule": false, "analytics": false,
-    "preview": false, "reference": false, "owner": false, "ops": false
+    "preview": false, "reference": false, "owner": false, "ops": false, "launch": false
   }
 }

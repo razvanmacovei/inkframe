@@ -21,11 +21,11 @@ OWNERS = {
     "hookbank.py": "hooks", "assets.py": "assets", "thumbcheck.py": "thumbnail",
     "publishkit.py": "publish", "meta.py": "publish",
     "shorts.py": "shorts", "schedule.py": "schedule", "analytics.py": "analytics",
-    "owner.py": "owner", "preview.py": "preview", "launch.py": "ops",
+    "owner.py": "owner", "preview.py": "preview", "launch.py": "ops", "launchkit.py": "launch",
 }
 REFERENCE = sorted(p.name for p in (TOOLS / "reference").glob("*.py"))
 MODULES = ["topic", "script", "hooks", "assets", "thumbnail", "publish", "shorts", "schedule", "analytics", "owner",
-           "preview", "reference", "ops"]
+           "preview", "reference", "ops", "launch"]
 STAGES = ["check", "voice", "sound", "assets", "typecheck", "design", "render", "motionqa", "docs", "qa", "reviewer", "publish"]
 SHARED = {"_ctx", "kitlib", "pacing", "shortform"}
 

@@ -24,6 +24,6 @@
     "topic": true, "script": true, "hooks": true, "assets": true, "thumbnail": true,
     "publish": true, "shorts": true, "analytics": true,
     "schedule": {"enabled": true, "shortDays": {"Mon": ["Tue"], "Fri": ["Sat"]}},
-    "owner": true, "preview": true, "reference": true, "ops": true
+    "owner": true, "preview": true, "reference": true, "ops": true, "launch": true
   }
 }

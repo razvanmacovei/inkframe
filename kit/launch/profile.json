@@ -1,0 +1,13 @@
+{
+  "_doc": "The launch profile: copy this object under profiles.launch in inkframe.config.json (inkframe launch new sets \"profile\": \"launch\" on the video when the project defines it). It keeps the script checks of a long video and resizes them for a launch film of about one to two minutes. Every key is a setting of the script module (kit/script/README.md).",
+  "theme": "bento-keynote",
+  "script": {
+    "long": {"minSeconds": 30, "targetMaxSeconds": 120, "warnSeconds": 150, "words": [80, 320], "sections": [5, 8], "maxBeatWords": 25},
+    "hook": {"maxWords": 15, "requireVisual": true, "windowSeconds": 10, "minLoops": 1, "targetLoops": 1, "stakesWindowSeconds": 10, "promiseWindowSeconds": 10},
+    "loops": {"required": [], "maxSpanSeconds": 0, "rehookWarnSeconds": 0, "rehookFailSeconds": 0},
+    "ending": {"requireTease": false},
+    "story": {"curiosityAtSeconds": 0},
+    "gags": {"maxGapSeconds": 0, "warnGapSeconds": 0},
+    "staging": {"requireSets": false, "maxDiagramBeatShare": 0, "minBuilds": 0}
+  }
+}

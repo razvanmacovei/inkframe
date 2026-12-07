@@ -20,5 +20,5 @@
       "@base-theme/*": ["./themes/default/*"]
     }
   },
-  "include": ["cli", "src/motion", "tests", "themes", "tools/rig", "examples/themes-demo/shared", "src/assets.d.ts"]
+  "include": ["cli", "src/motion", "tests", "themes", "tools/rig", "examples/themes-demo/shared", "kit/launch/template", "src/assets.d.ts"]
 }

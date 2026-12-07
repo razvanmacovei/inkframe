@@ -1,0 +1,24 @@
+{
+  "name": "launch",
+  "description": "Product and open-source launch videos: the launch template (hook, problem, reveal, three features, proof, offer, call to action), the launch profile, and the beat-plan check; the shot helpers are inkframe/launch",
+  "requires": [],
+  "defaults": {
+    "theme": "bento-keynote",
+    "profile": "launch",
+    "template": "kit/launch/template",
+    "beats": ["hook", "problem", "reveal", "feature", "proof", "offer", "cta"],
+    "features": 3
+  },
+  "commands": [
+    {
+      "name": "launch",
+      "run": ["python", "tools/launchkit.py"],
+      "args": "new <slug> [--theme <id>] [--versus] | check <video>",
+      "help": "A launch video from the template (hook, problem, reveal, three features, proof, pricing or versus, call to action), or its beat-plan check"
+    }
+  ],
+  "gates": [
+    {"stage": "check", "id": "launch.beats", "run": ["python", "tools/launchkit.py", "--gate"], "severity": "warn"}
+  ],
+  "skills": []
+}
