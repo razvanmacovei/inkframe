@@ -26,6 +26,9 @@ Adapted from explainer-video (github.com/kaomei/explainer-video), MIT License, C
 ### Docs
 - `README.md` (the new themes, `readcheck`, the `launch` module, the new effects), `docs/CONTRACT.md` (the readcheck, `onscreen.json`, the `launch` module and its fields), `cli/README.md`, `src/README.md`, `skills/README.md`, `sound/README.md`, `kit/launch/README.md` and `NOTICE.md` (the explainer-video entry with its license).
 
+### Fixed
+- `inkframe motionqa --file` no longer crashes when the file sits outside the video folder; the report then names its absolute path.
+
 ## v2.1.0
 
 ### Motion feel in the theme
