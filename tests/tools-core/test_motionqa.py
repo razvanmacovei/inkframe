@@ -157,6 +157,18 @@ def test_samples_flag_and_picture_fallback(video):
     assert motionqa.main([str(v), "--samples", "1"]) == 2
 
 
+@needs_ffmpeg
+def test_file_outside_the_video_reports_the_absolute_path(video, tmp_path):
+    v = video(render=False)
+    outside = tmp_path / "elsewhere" / "cut.mp4"
+    outside.parent.mkdir()
+    make_render(outside)
+    assert motionqa.main([str(v), "--file", str(outside), "--json"]) == 1
+    rep = json.loads((v / "build" / "qa" / "motion-beats.json").read_text())
+    assert rep["source"] == str(outside)
+    assert motionqa.fresh_report(v) == rep  # the absolute source still resolves
+
+
 def test_no_render_says_so_and_fails(video, capsys):
     v = video(render=False)
     assert motionqa.main([str(v)]) == 1

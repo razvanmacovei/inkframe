@@ -213,7 +213,8 @@ def measure(video: Path, c, th: dict, name: str | None = None, use_stills: bool 
         rows_out.append({"id": w["id"], "scene": w["scene"], "index": w["index"], "start": w["start"], "end": w["end"],
                          "seconds": round(seconds, 3), "frames": fs, "maxStep": round(mx, 3), "meanStep": round(mean, 3),
                          "verdict": v, "note": note, "hold": w["hold"], "text": w["text"]})
-    return {"video": video.name, "source": "stills" if use_stills else str(src.relative_to(video)), "samples": th["beatSamples"],
+    source = "stills" if use_stills else str(src.relative_to(video) if src.is_relative_to(video) else src.resolve())
+    return {"video": video.name, "source": source, "samples": th["beatSamples"],
             "thresholds": th, "verdict": overall(rows_out), "beats": rows_out}
 
 
