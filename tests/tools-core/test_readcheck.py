@@ -80,7 +80,7 @@ def test_findings_merge_per_beat_with_a_count_and_the_worst_value():
     assert [(g["beat"], g["frames"], g["frame"], g["worst"]) for g in got] == [("a[0]", 2, 0, 56), ("a[1]", 1, 60, 56)]
     msg = rc.message(got[0])
     assert msg.startswith('readcheck a[0] at 0.00s: label "TAG" leaves the 16:9 safe zone (left by 56 px) in 2 sampled frames')
-    assert "—" not in msg
+    assert "\u2014" not in msg
 
 
 def _video(project, texts, fmt="long", qa=None):
