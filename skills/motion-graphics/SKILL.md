@@ -68,7 +68,19 @@ The subcommands and their arguments are in `kit/reference/README.md`. Then look 
    Name the primitive for each translation as `src/motion/README.md` names it, and where the beat's `lead` and `action` fields carry it.
 4. Write the brief next to the reference note, with the scenes where it applies, and note it in `status.md`. If the reference asks for something the engine cannot do, that is this video's one craft upgrade: small and reusable, never a rewrite.
 
-## 5. Check
+## 5. Direction
+Every beat is directed before it is drawn, with or without a reference.
+- **A one-sentence visual brief per beat:** "the viewer sees [object] do [action] in [place], revealing [idea]". Write it in the beat's `storyboard.intent`. No sentence, no shot.
+- **The two-second no-text test.** Picture the first two seconds of the beat with no captions and no labels: the viewer still sees what changed. If only the words carry it, change the action, not the text.
+- **Type budget:** one main phrase or number plus one short line per beat, at most. The rest is said, not written.
+- **Progressive build** (from the beat start; frames at 30 fps): the container (panel, set, card) 0 to 0.3 s (0 to 9), the main motion 0.3 to 1.6 s (9 to 48), the punch 1.6 to 2.4 s (48 to 72) with a sound cue on it (`pop`, `ding`, `thud`, `sub-drop`), then a hold of 0.8 to 1.2 s with only small life. Never everything at frame 0.
+- **Motivated camera.** A move reveals, follows or lands on the punch, with its `purpose` in `storyboard.camera`; otherwise the camera holds.
+- **Vary the light.** Pick light or dark for the subject, not by habit: not every video is dark neon. The themes and what each is best for: `create-video`, Direction.
+- **Dual-aspect safe zones.** Text stays in title-safe on 16:9 and inside `short.safeFrac` on 9:16; compose each format natively (`FZ`, `ZP`). `inkframe readcheck` (also inside `inkframe check`) warns on text outside the zone or text over text, from the boxes `inkframe framing` measured.
+
+Adapted from explainer-video (github.com/kaomei/explainer-video), MIT License, Copyright (c) 2026 Crazy Mei. See NOTICE.md. The director rules, in our words.
+
+## 6. Check
 `inkframe motionqa <video>` after the render (or `--render` on stills before it) shows the motion of every beat; a reference with a busy rhythm and a beat our render holds still disagree there first. The sample stills and clips of `render-video` (the hook, a mid section, a transition) are compared with the brief: does it move the way the reference does, inside the project's rules (one focus, safe areas, physics, entrances and exits)? With `reference` on and a target set (`target` setting), the `qa` stage reports the comparison as a warning. With `owner` on, `owner-feedback` pre-reviews the same samples. Then the full render.
 
 ## Do not

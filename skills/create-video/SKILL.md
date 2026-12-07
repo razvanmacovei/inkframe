@@ -96,10 +96,37 @@ Never pass a gate that failed, and never edit a stamp or a generated file by han
 - Do the sample check before the full render (`render-video`): stills and short clips of the hook, one mid section and one section transition, looked at by eye.
 - After every render: motion QA per beat (`inkframe motionqa <video>`: fix every static beat, `"hold": true` only for an intended still), the full-resolution review (`inkframe framereview export <video>`, gate `qa.review`) and the contact gate (`qa.contact`); before the handoff, `inkframe reviewer <video>` and a full read of `build/review/report.md`. Every error found runs the **self-fixing loop** (`docs/contact.md`): detect, fix the shot, patch the root cause in the engine, add a regression test, re-run the check. Nothing is shown to the owner before both gates pass.
 
-## 6. `status.md`
+## 6. Direction
+Decided with the script, drawn in the shots (`motion-graphics` and `animate-shots` carry the details):
+- **Each beat has a one-sentence visual brief:** "the viewer sees [object] do [action] in [place], revealing [idea]" (its `storyboard.intent`), and passes the **two-second no-text test**: with captions and labels hidden, its first two seconds still show what changed.
+- **Type budget:** one main phrase or number plus one short line per beat.
+- **Progressive build:** container 0 to 0.3 s, main motion 0.3 to 1.6 s, punch 1.6 to 2.4 s with a sound cue, hold 0.8 to 1.2 s. A **motivated camera** moves only to reveal, follow or land the punch.
+- **Both aspects:** text inside the safe zone of 16:9 and of 9:16; `inkframe check` reports the readcheck warnings once `inkframe framing` has measured a render.
+- **Vary the light.** Choose the theme for the subject (`"theme": "<id>"` in `script.json`, or the profile's), and do not default every video to dark neon. Engine themes added in v2.2:
+
+| Theme | Light | Best for |
+|---|---|---|
+| `bento-keynote` | light | product launches, feature tours, release notes |
+| `terminal` | dark | developer tools, CLI and open-source launches, code walkthroughs |
+| `quant-terminal` | dark | markets, money, data-dense numbers stories |
+| `liquid-glass` | light | design, calm premium explainers, manifestos |
+| `exploded-view` | light | how a thing is built: teardowns, layers, architecture |
+| `isometric` | light | systems and flows: logistics, cities, networks |
+| `fluid-field` | dark | waves, signals, physics, abstract science |
+| `flat-cosmos` | dark | space, scale, astronomy, playful science |
+| `declassified` | light | history, secrets, investigations |
+| `neon-timeline` | dark | chronologies, tech history, night city stories |
+| `zine` | light | culture, opinion, punchy lists |
+| `microfiche` | light | archives, old news, sources, the history of an idea |
+
+A product or open-source launch video, with the `launch` module on: `inkframe launch new <slug> [--theme <id>] [--versus]` writes it from the template (hook, problem, reveal, three features, proof, pricing or versus, call to action), and its shots draw with `inkframe/launch` (`BentoGrid`, `Terminal`, `BeforeAfter`, `Versus`, `PricingTiers`, `StatCounter`); `bento-keynote`, `terminal`, `quant-terminal` and `liquid-glass` suit it. Details: `kit/launch/README.md` in the engine. With `launch` off, skip it.
+
+Adapted from explainer-video (github.com/kaomei/explainer-video), MIT License, Copyright (c) 2026 Crazy Mei. See NOTICE.md. The director rules, in our words.
+
+## 7. `status.md`
 The human-readable state of the video, updated by the agent at every stage. Keep in it: the state (`research`, `voice`, `shots`, `render`, `qa`, `ready-to-upload`, later `scheduled` and `published`), the profile in use, the lessons applied, the craft upgrades, each advisor verdict with its date, the voice provider and the credits spent and left, warnings and how each was resolved or why it stands, the listen-check list (risky words with timestamps), a "For the owner" list (what the assistant must ask or show, and what waits on it), pending items, and later the results. Approval stamps are not written here: they live in `<video>/status.json`, written only by `inkframe owner approve`.
 
-## 7. Finish
+## 8. Finish
 1. Keep `audio/` until the assistant confirmed the upload, so small fixes re-render fast (`inkframe clean <video>` afterwards). Delete scratch renders in `build/`.
 2. Commit the folder's sources as the project's `CLAUDE.md` prescribes. Never audio, video or `build/`.
 3. Report to the assistant: title, runtime, the slot (from `inkframe slots` when `schedule` is on), the voice used, credits spent and left, the craft upgrades, the lessons applied, what a human should listen to, anything hedged or compromised, every warning that stands, the Shorts (paths, durations, titles, approval state), and the upload checklist. State plainly what was not verified. The agent cannot hear: say that the audio was never heard.

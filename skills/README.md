@@ -35,7 +35,7 @@ Each skill is `skills/<name>/SKILL.md` with YAML frontmatter (`name`, `descripti
 | `publish-and-track` | analytics | Hands a finished video to the assistant and keeps status, results, own-outlier flags and lessons current |
 | `owner-feedback` | owner | Pre-reviews work in the owner's voice from the feedback log, and files new feedback |
 
-Modules without a skill of their own (`preview`, `schedule`, `reference`, `ops`) are covered inside the skills that meet them: `create-video` and `voiceover` for the preview, `upload-kit` and `publish-and-track` for the slots, `motion-graphics` for references, `create-video` and `idea-ritual` for the headless runs.
+Modules without a skill of their own (`preview`, `schedule`, `reference`, `ops`, `launch`) are covered inside the skills that meet them: `create-video` and `voiceover` for the preview, `upload-kit` and `publish-and-track` for the slots, `motion-graphics` for references, `create-video` and `idea-ritual` for the headless runs, `create-video` for launch videos. The director rules (visual brief, two-second no-text test, type budget, build timing, camera, light, dual-aspect safe zones) are the Direction sections of `motion-graphics`, `animate-shots` and `create-video`.
 
 ## Conventions every template follows
 

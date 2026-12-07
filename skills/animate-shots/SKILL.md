@@ -58,6 +58,17 @@ The full rules are in `src/motion/README.md`. In short:
 
 These directing rules are written in our words after the directing notes of Stickman Video Director (https://github.com/kaomei/stickman-video-director, MIT License).
 
+### Direction
+- **Brief first.** Before drawing, the beat's `storyboard.intent` reads "the viewer sees [object] do [action] in [place], revealing [idea]". Draw that sentence.
+- **The two-second no-text test.** With captions and labels hidden, the first two seconds still show what changed.
+- **Type budget:** one main phrase or number plus one short line per beat.
+- **Build in steps** (from the beat start): container 0 to 0.3 s, main motion 0.3 to 1.6 s, punch 1.6 to 2.4 s with a sound cue (the beat's `sound`), hold 0.8 to 1.2 s. In frames: `Math.round(s * fps)`.
+- **Motivated camera:** push or pan only to reveal, follow or land the punch; else hold.
+- **Light:** the video's theme sets it; do not darken a light theme into neon. Picking a theme: `create-video`, Direction.
+- **Both aspects:** text inside title-safe (16:9) or `short.safeFrac` (9:16), never two texts on top of each other. `inkframe framing` then `inkframe readcheck` warn on both.
+
+Adapted from explainer-video (github.com/kaomei/explainer-video), MIT License, Copyright (c) 2026 Crazy Mei. See NOTICE.md. The director rules, in our words.
+
 ## 5. Composition rules
 - **Every element enters and exits.** Nothing pops in and nothing vanishes in one frame. Use the enter and exit presets (`Show` and the stage text components). Exits play at the end of the beat while the next beat enters, so there is no hard cut. The design check fails a top-level element without an entrance and an exit, and the pop check fails a pop-in or a cut on the render.
 - **One focus at a time.** One new thing per beat, entering on the word that names it. When two things share the screen, the one not named dims (`Focus`, `Dim`).
